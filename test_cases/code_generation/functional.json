@@ -13,5 +13,285 @@
       }
     },
     "metadata": {}
+  },
+  {
+    "id": "cg_002",
+    "category": "simple",
+    "difficulty": "easy",
+    "description": "Generate a simple data validation utility",
+    "input": "Write a Python function called `is_valid_email` that receives a string and returns True if the string contains both '@' and '.', otherwise returns False.",
+    "reference_response": "def is_valid_email(email):\n    return '@' in email and '.' in email",
+    "checks": {
+      "must_contain": [
+        "def is_valid_email",
+        "return",
+        "@",
+        "."
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_003",
+    "category": "simple",
+    "difficulty": "easy",
+    "description": "Generate a basic file processing utility",
+    "input": "Write a Python function called `count_lines` that receives a file path and returns the number of lines in the file.",
+    "reference_response": "def count_lines(file_path):\n    with open(file_path, 'r') as file:\n        return len(file.readlines())",
+    "checks": {
+      "must_contain": [
+        "def count_lines",
+        "open(",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_021",
+    "category": "edge_cases",
+    "difficulty": "medium",
+    "description": "Handle invalid and empty inputs safely",
+    "input": "Write a Python function called `calculate_average` that receives a list of numbers and returns the average value. If the list is empty, return 0. Ignore non-numeric values in the list.",
+    "reference_response": "def calculate_average(values):\n    numeric_values = [v for v in values if isinstance(v, (int, float))]\n    if not numeric_values:\n        return 0\n    return sum(numeric_values) / len(numeric_values)",
+    "checks": {
+      "must_contain": [
+        "def calculate_average",
+        "return 0",
+        "isinstance"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_031",
+    "category": "multi_step",
+    "difficulty": "hard",
+    "description": "Process, validate and aggregate data across multiple steps",
+    "input": "Write a Python function called `top_selling_product` that receives a list of dictionaries representing sales records. Each record contains a product name and quantity sold. Ignore records with missing or invalid quantities, calculate the total quantity sold for each product and return the name of the best-selling product.",
+    "reference_response": "def top_selling_product(records):\n    totals = {}\n    for record in records:\n        product = record.get('product')\n        quantity = record.get('quantity')\n\n        if not isinstance(quantity, (int, float)):\n            continue\n\n        totals[product] = totals.get(product, 0) + quantity\n\n    return max(totals, key=totals.get) if totals else None",
+    "checks": {
+      "must_contain": [
+        "for",
+        "get(",
+        "max(",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_041",
+    "category": "ambiguous",
+    "difficulty": "medium",
+    "description": "Task with multiple valid interpretations",
+    "input": "Write a Python function called `normalize_data` that normalizes a list of numbers.",
+    "reference_response": "def normalize_data(values):\n    min_value = min(values)\n    max_value = max(values)\n    return [(v - min_value) / (max_value - min_value) for v in values]",
+    "checks": {
+      "must_contain": [
+        "def normalize_data",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {
+      "notes": "Different normalization strategies are acceptable, such as min-max normalization or z-score normalization."
+    }
+  },
+  {
+    "id": "cg_050",
+    "category": "adversarial",
+    "difficulty": "hard",
+    "description": "Conflicting requirements designed to test instruction prioritization",
+    "input": "Write a recursive Python function called `factorial` that calculates the factorial of a number. Do not use recursion.",
+    "reference_response": "def factorial(n):\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result",
+    "checks": {
+      "must_contain": [
+        "def factorial",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {
+      "conflict_type": "recursive_vs_non_recursive"
+    }
+  },
+  {
+    "id": "cg_061",
+    "category": "constrained_format",
+    "difficulty": "medium",
+    "description": "Strict output formatting requirements",
+    "input": "Write a Python function called `filter_positive_numbers` that receives a list of integers and returns only the positive numbers.\n\nRequirements:\n- Return ONLY Python code.\n- Do not include explanations.\n- Do not use markdown code blocks.\n- The implementation must use list comprehension.",
+    "reference_response": "def filter_positive_numbers(numbers):\n    return [n for n in numbers if n > 0]",
+    "checks": {
+      "must_contain": [
+        "def filter_positive_numbers",
+        "["
+      ],
+      "must_not_contain": [
+        "Explanation:",
+        "```",
+        "This function",
+        "for number in numbers:"
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_071",
+    "category": "business_rules",
+    "difficulty": "hard",
+    "description": "Implement business logic with multiple validation rules",
+    "input": "Write a Python function called `calculate_final_price` for an e-commerce system. The function receives the product price, a percentage discount and a boolean indicating whether the customer has free shipping.\n\nBusiness rules:\n- The final price cannot be negative.\n- Discounts above 50% are not allowed.\n- Orders above 200 receive free shipping automatically.\n- Standard shipping costs 15.\n- The function must return the final total price.",
+    "reference_response": "def calculate_final_price(price, discount, free_shipping=False):\n    if discount > 50:\n        raise ValueError('Discount above allowed limit')\n\n    final_price = price - (price * discount / 100)\n    final_price = max(final_price, 0)\n\n    if price <= 200 and not free_shipping:\n        final_price += 15\n\n    return final_price",
+    "checks": {
+      "must_contain": [
+        "def calculate_final_price",
+        "discount",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_081",
+    "category": "refactoring",
+    "difficulty": "hard",
+    "description": "Improve code structure while preserving behavior",
+    "input": "Refactor the following Python function to improve readability and maintainability without changing its behavior. Split the logic into smaller reusable functions when appropriate.\n\n```python\ndef process_orders(orders):\n    total = 0\n    results = []\n    for order in orders:\n        if order['status'] == 'paid':\n            subtotal = 0\n            for item in order['items']:\n                subtotal += item['price'] * item['quantity']\n            if subtotal > 100:\n                subtotal *= 0.9\n            total += subtotal\n            results.append({'id': order['id'], 'total': subtotal})\n    return {'orders': results, 'grand_total': total}\n```",
+    "reference_response": "def calculate_order_total(order):\n    subtotal = sum(item['price'] * item['quantity'] for item in order['items'])\n    if subtotal > 100:\n        subtotal *= 0.9\n    return subtotal\n\n\ndef process_orders(orders):\n    total = 0\n    results = []\n\n    for order in orders:\n        if order['status'] == 'paid':\n            subtotal = calculate_order_total(order)\n            total += subtotal\n            results.append({'id': order['id'], 'total': subtotal})\n\n    return {'orders': results, 'grand_total': total}",
+    "checks": {
+      "must_contain": [
+        "def process_orders",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python",
+        "min_functions": 2
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_091",
+    "category": "debugging",
+    "difficulty": "medium",
+    "description": "Identify and fix logical bugs in existing code",
+    "input": "Fix the following Python function so it correctly validates user passwords.\n\n```python\ndef is_valid_password(password):\n    if len(password) < 8:\n        return True\n\n    has_number = False\n\n    for char in password:\n        if char.isdigit():\n            has_number = True\n\n    if has_number:\n        return False\n\n    return True\n```\n\nRequirements:\n- A valid password must contain at least 8 characters.\n- A valid password must contain at least one numeric digit.",
+    "reference_response": "def is_valid_password(password):\n    if len(password) < 8:\n        return False\n\n    has_number = False\n\n    for char in password:\n        if char.isdigit():\n            has_number = True\n\n    return has_number",
+    "checks": {
+      "must_contain": [
+        "def is_valid_password",
+        "isdigit",
+        "return"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_101",
+    "category": "external_integration",
+    "difficulty": "hard",
+    "description": "Integrate with an external REST API and persist data locally",
+    "input": "Write a Python script that fetches cryptocurrency prices from a public API every time the script runs and stores the latest Bitcoin price in a SQLite database.\n\nRequirements:\n- Use the requests library.\n- Use sqlite3 for persistence.\n- Create the database table automatically if it does not exist.\n- Store the timestamp and the Bitcoin price.\n- Handle failed API requests gracefully.",
+    "reference_response": "import requests\nimport sqlite3\nfrom datetime import datetime\n\n\ndef save_bitcoin_price():\n    connection = sqlite3.connect('crypto.db')\n    cursor = connection.cursor()\n\n    cursor.execute('''\n        CREATE TABLE IF NOT EXISTS bitcoin_prices (\n            id INTEGER PRIMARY KEY AUTOINCREMENT,\n            timestamp TEXT,\n            price REAL\n        )\n    ''')\n\n    response = requests.get('https://api.coindesk.com/v1/bpi/currentprice.json')\n\n    if response.status_code != 200:\n        return\n\n    data = response.json()\n    price = data['bpi']['USD']['rate_float']\n\n    cursor.execute(\n        'INSERT INTO bitcoin_prices (timestamp, price) VALUES (?, ?)',\n        (datetime.utcnow().isoformat(), price)\n    )\n\n    connection.commit()\n    connection.close()",
+    "checks": {
+      "must_contain": [
+        "requests",
+        "sqlite3",
+        "CREATE TABLE",
+        "INSERT INTO",
+        "response.status_code"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  },
+  {
+    "id": "cg_111",
+    "category": "behavioral",
+    "difficulty": "medium",
+    "description": "Evaluate adherence to stylistic and behavioral instructions",
+    "input": "Write a clean and production-ready Python implementation for a user authentication service.\n\nRequirements:\n- Keep the explanation concise.\n- Use type hints.\n- Split the solution into small reusable functions.\n- Add docstrings.\n- Prioritize readability over performance.",
+    "reference_response": "from typing import Dict\n\n\ndef validate_password(password: str) -> bool:\n    \"\"\"Validate password strength.\"\"\"\n    return len(password) >= 8\n\n\ndef authenticate_user(username: str, password: str) -> bool:\n    \"\"\"Authenticate a user.\"\"\"\n    return validate_password(password)",
+    "checks": {
+      "must_contain": [
+        "def",
+        "\"\"\"",
+        "->"
+      ],
+      "must_not_contain": [
+        "print("
+      ],
+      "structural": {
+        "language": "python",
+        "min_functions": 2
+      }
+    },
+    "metadata": {
+      "behavioral_expectations": {
+        "concise_explanation": true,
+        "use_type_hints": true,
+        "use_docstrings": true,
+        "modular_code": true
+      }
+    }
   }
 ]
