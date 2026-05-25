@@ -1,0 +1,17 @@
+[
+  {
+    "id": "cg_001",
+    "category": "simple",
+    "difficulty": "easy",
+    "description": "Basic function with clear requirements",
+    "input": "Write a Python function called `celsius_to_fahrenheit` that receives a temperature in Celsius and returns it converted to Fahrenheit.",
+    "reference_response": "def celsius_to_fahrenheit(celsius):\n    return (celsius * 9/5) + 32",
+    "checks": {
+      "must_contain": ["def celsius_to_fahrenheit", "return", "32"],
+      "structural": {
+        "language": "python"
+      }
+    },
+    "metadata": {}
+  }
+]

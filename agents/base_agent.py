@@ -2,6 +2,10 @@ from openai import OpenAI
 from typing import Optional
 from dotenv import load_dotenv
 
+from models.agent_response import (
+    AgentResponse,
+)
+
 load_dotenv()
 
 client = OpenAI()
@@ -12,6 +16,7 @@ class BaseAgent:
     All experimental variables (model, prompt, temperature) are explicit parameters
     """
     # TODO: drop open ai direct calls and call litellm instead (easier to swap out models)
+    # maybe not litellm but have different call methods for each provider
     # TODO: add support for tool calls
 
     def generate(
@@ -22,18 +27,9 @@ class BaseAgent:
         temperature: float = 0.7,
         max_tokens: int = 1024,
         conversation_history: Optional[list] = None,
-    ) -> dict:
+    ) -> AgentResponse:
         """
-        Call the LLM and return a structured result dict.
-
-        Returns:
-            {
-                "response": str,
-                "input_tokens": int,
-                "output_tokens": int,
-                "model": str,
-                "error": str | None
-            }
+        Call the LLM and return a structured response model.
         """
         messages = [{"role": "system", "content": system_prompt}]
 
@@ -49,18 +45,18 @@ class BaseAgent:
                 temperature=temperature,
                 max_tokens=max_tokens,
             )
-            return {
-                "response": completion.choices[0].message.content,
-                "input_tokens": completion.usage.prompt_tokens,
-                "output_tokens": completion.usage.completion_tokens,
-                "model": completion.model,
-                "error": None,
-            }
+            return AgentResponse(
+                response=completion.choices[0].message.content,
+                input_tokens=completion.usage.prompt_tokens,
+                output_tokens=completion.usage.completion_tokens,
+                model=completion.model,
+                error=None,
+            )
         except Exception as e:
-            return {
-                "response": None,
-                "input_tokens": 0,
-                "output_tokens": 0,
-                "model": model,
-                "error": str(e),
-            }
+            return AgentResponse(
+                response=None,
+                input_tokens=0,
+                output_tokens=0,
+                model=model,
+                error=str(e),
+            )
