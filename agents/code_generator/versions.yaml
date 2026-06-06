@@ -1,0 +1,84 @@
+versions:
+  - name: code_baseline_gpt54
+    prompt: baseline
+    model: GPT54
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_baseline_sonnet46
+    prompt: baseline
+    model: SONNET46
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_baseline_gemini25
+    prompt: baseline
+    model: GEMINI25
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_planning_gpt54
+    prompt: planning
+    model: GPT54
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_planning_sonnet46
+    prompt: planning
+    model: SONNET46
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_planning_gemini25
+    prompt: planning
+    model: GEMINI25
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_regression_gpt54
+    prompt: regression
+    model: GPT54
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_regression_sonnet46
+    prompt: regression
+    model: SONNET46
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_regression_gemini25
+    prompt: regression
+    model: GEMINI25
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_baseline_gpt4o
+    prompt: baseline
+    model: GPT4o
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_planning_gpt4o
+    prompt: planning
+    model: GPT4o
+    generation:
+      temperature: 0.2
+      max_tokens: 500
+
+  - name: code_regression_gpt4o
+    prompt: regression
+    model: GPT4o
+    generation:
+      temperature: 0.2
+      max_tokens: 500

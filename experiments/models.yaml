@@ -1,0 +1,16 @@
+models:
+  GPT54:
+    provider: openai
+    model: openai/gpt-5.4
+
+  GPT4o:
+    provider: openai
+    model: openai/gpt-4o
+
+  SONNET46:
+    provider: anthropic
+    model: anthropic/claude-sonnet-4-6
+
+  GEMINI25:
+    provider: google
+    model: gemini/gemini-2.5-pro

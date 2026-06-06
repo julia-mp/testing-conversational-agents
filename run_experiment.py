@@ -3,13 +3,26 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from experiments.loaders import load_experiment_config
+from experiments.loaders import load_experiment_config, load_agent_version
 from experiments.storage import get_output_path, find_latest_raw_path, parse_run_id_from_raw_path
 from experiments.runner import run_generation_phase, run_evaluation_phase
+
+CONFIGS_DIR = Path("experiments/configs")
+
+def pick_config_interactively() -> str:
+    configs = sorted(CONFIGS_DIR.rglob("*.yaml"))
+    if not configs:
+        raise FileNotFoundError(f"No experiment configs found under {CONFIGS_DIR}/")
+    print("Available experiments:")
+    for i, path in enumerate(configs, 1):
+        label = path.relative_to(CONFIGS_DIR).with_suffix("")
+        print(f"  {i}. {label}")
+    default = 1
+    raw = input(f"\nSelect [{default}]: ").strip()
+    index = int(raw) - 1 if raw else default - 1
+    if not (0 <= index < len(configs)):
+        raise ValueError(f"Invalid selection: {raw!r}")
+    return str(configs[index])
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -17,8 +30,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--config",
-        default="experiments/configs/pilot/code_prompt_comparison.yaml",
-        help="Path to experiment config yaml",
+        default=None,
+        help="Path to experiment config yaml (omit to pick interactively)",
     )
     parser.add_argument(
         "--mode",
@@ -45,17 +58,20 @@ def parse_args() -> argparse.Namespace:
 
 def main():
     args = parse_args()
-    config = load_experiment_config(args.config)
+    config_path = args.config if args.config else pick_config_interactively()
+    config = load_experiment_config(config_path)
+    versions = [load_agent_version(v) for v in config.versions]
 
     if args.mode in {"all", "generate"}:
         run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
         print(f"run_id={run_id}")
-        raw_path = run_generation_phase(config, run_id)
+        raw_path = run_generation_phase(config, versions, run_id)
         print(f"[generate] raw_output={raw_path}")
 
         if args.mode == "all":
             processed_path = run_evaluation_phase(
                 config,
+                versions,
                 raw_path=raw_path,
                 run_id=run_id,
                 overwrite_processed=args.overwrite_processed,
@@ -85,6 +101,7 @@ def main():
     print(f"[evaluate] raw_input={raw_path}")
     processed_path = run_evaluation_phase(
         config,
+        versions,
         raw_path=raw_path,
         run_id=run_id,
         overwrite_processed=args.overwrite_processed,

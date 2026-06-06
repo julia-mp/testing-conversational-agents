@@ -7,14 +7,40 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from models import ExperimentConfig, Case
+from models.agent_version import AgentVersion
+
+MODELS_PATH = ROOT / "experiments" / "models.yaml"
+
+def _load_models_registry() -> dict:
+    with open(MODELS_PATH, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)["models"]
 
 def load_experiment_config(config_path: str) -> ExperimentConfig:
     with open(config_path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return ExperimentConfig(**data)
 
+def load_agent_version(name: str) -> AgentVersion:
+    models = _load_models_registry()
+    for agent_dir in (ROOT / "agents").iterdir():
+        if not agent_dir.is_dir():
+            continue
+        versions_file = agent_dir / "versions.yaml"
+        if not versions_file.exists():
+            continue
+        data = yaml.safe_load(versions_file.read_text(encoding="utf-8"))
+        for entry in data.get("versions", []):
+            if entry["name"] == name:
+                model_tag = entry["model"]
+                if model_tag not in models:
+                    raise ValueError(f"Model tag '{model_tag}' not found in models.yaml")
+                entry["model"] = models[model_tag]["model"]
+                entry["agent"] = agent_dir.name
+                return AgentVersion(**entry)
+    raise ValueError(f"Version '{name}' not found in any agent versions.yaml")
+
 def load_test_cases(agent_name: str) -> list[Case]:
-    directory = Path("test_cases") / agent_name
+    directory = ROOT / "test_cases" / agent_name
     cases = []
     for path in sorted(directory.glob("*.yaml")):
         with open(path, "r", encoding="utf-8") as f:
@@ -22,6 +48,6 @@ def load_test_cases(agent_name: str) -> list[Case]:
     return cases
 
 def load_prompt(agent_name: str, prompt_name: str) -> str:
-    path = Path("agents") / agent_name / "prompts" / f"{prompt_name}.txt"
+    path = ROOT / "agents" / agent_name / "prompts" / f"{prompt_name}.yaml"
     with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+        return yaml.safe_load(f)["system_prompt"]

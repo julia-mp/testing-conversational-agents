@@ -8,6 +8,7 @@ if str(ROOT) not in sys.path:
 
 from agents.base_agent import BaseAgent
 from models import ExperimentConfig, ExecutionResult, AgentResponse, EvaluationResult
+from models.agent_version import AgentVersion
 from evaluation.functional.base import BaseEvaluator
 from evaluation.functional.checks_evaluator import ChecksEvaluator
 from evaluation.functional.code_evaluator import CodeEvaluator
@@ -34,62 +35,71 @@ def _print_evaluation_failure(
     print(
         f"[fail] case_id={execution.case_id} "
         f"run={execution.run_number} "
+        f"version={execution.version} "
         f"model={execution.model} "
         f"prompt={execution.prompt}"
     )
     print("[fail] failed_checks=" + ", ".join(failed_checks))
-    print("[fail] output:")
-    print(_truncate_text(execution.response))
+    # print("[fail] output:")
+    # print(_truncate_text(execution.response))
 
-def run_generation_phase(config: ExperimentConfig, run_id: str) -> Path:
-    test_cases = load_test_cases(config.agent)
+def run_generation_phase(
+    config: ExperimentConfig,
+    versions: list[AgentVersion],
+    run_id: str,
+) -> Path:
+    agent_name = versions[0].agent
+    test_cases = load_test_cases(agent_name)
     agent = BaseAgent()
 
-    for model in config.models:
-        for prompt_name in config.prompts:
-            system_prompt = load_prompt(config.agent, prompt_name)
-            for test_case in test_cases:
-                for run_number in range(config.runs_per_case):
-                    print(
-                        f"[generate][{test_case.id}] "
-                        f"model={model} "
-                        f"prompt={prompt_name} "
-                        f"run={run_number + 1}"
-                    )
-                    raw_result = agent.generate(
-                        system_prompt=system_prompt,
-                        user_message=test_case.input,
-                        model=model,
-                        temperature=config.generation.temperature,
-                        max_tokens=config.generation.max_tokens,
-                    )
-                    result = AgentResponse.model_validate(raw_result)
-                    execution = ExecutionResult(
-                        experiment=config.name,
-                        agent=config.agent,
-                        model=result.model,
-                        prompt=prompt_name,
-                        case_id=test_case.id,
-                        run_number=run_number + 1,
-                        input=test_case.input,
-                        response=result.response,
-                        input_tokens=result.input_tokens,
-                        output_tokens=result.output_tokens,
-                        error=result.error,
-                        timestamp=datetime.now(),
-                    )
-                    save_results(config.name, execution, run_id)
+    for version in versions:
+        system_prompt = load_prompt(version.agent, version.prompt)
+        for test_case in test_cases:
+            for run_number in range(config.runs_per_case):
+                print(
+                    f"[generate][{test_case.id}] "
+                    f"version={version.name} "
+                    f"model={version.model} "
+                    f"prompt={version.prompt} "
+                    f"run={run_number + 1}"
+                )
+                raw_result = agent.generate(
+                    system_prompt=system_prompt,
+                    user_message=test_case.input,
+                    model=version.model,
+                    temperature=version.generation.temperature,
+                    max_tokens=version.generation.max_tokens,
+                )
+                result = AgentResponse.model_validate(raw_result)
+                execution = ExecutionResult(
+                    experiment=config.name,
+                    agent=version.agent,
+                    version=version.name,
+                    model=result.model,
+                    prompt=version.prompt,
+                    case_id=test_case.id,
+                    run_number=run_number + 1,
+                    input=test_case.input,
+                    response=result.response,
+                    input_tokens=result.input_tokens,
+                    output_tokens=result.output_tokens,
+                    error=result.error,
+                    timestamp=datetime.now(),
+                )
+                save_results(config.name, execution, run_id)
 
     return get_output_path(config.name, run_id, processed=False)
 
 def run_evaluation_phase(
     config: ExperimentConfig,
+    versions: list[AgentVersion],
     raw_path: Path,
     run_id: str,
     overwrite_processed: bool = False,
 ) -> Path:
     summary = EvaluationSummary()
-    test_cases = load_test_cases(config.agent)
+    agent_name = versions[0].agent
+    test_cases = load_test_cases(agent_name)
     test_cases_by_id = {case.id: case for case in test_cases}
 
     processed_path = get_output_path(config.name, run_id, processed=True)
@@ -137,6 +147,7 @@ def run_evaluation_phase(
             evaluation_result = EvaluationResult(
                 experiment=config.name,
                 case_id=execution.case_id,
+                version=execution.version,
                 model=execution.model,
                 prompt=execution.prompt,
                 run_number=execution.run_number,
@@ -151,6 +162,7 @@ def run_evaluation_phase(
                     checks=evaluation_result.checks,
                 )
             summary.add(
+                version=execution.version,
                 model=execution.model,
                 prompt=execution.prompt,
                 case_id=execution.case_id,

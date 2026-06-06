@@ -1,18 +1,11 @@
 name: code_prompt_comparison
 
-agent: code_generation
-
-models:
-  - gpt-4.1
-
-prompts:
-  - baseline
-  - cot
+versions:
+  - code_baseline_gpt54
+  - code_planning_gpt54
+  - code_regression_gpt54
 
 test_suite:
   - functional
 
-runs_per_case: 5
-
-generation:
-  temperature: 0.2
+runs_per_case: 1

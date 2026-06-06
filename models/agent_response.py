@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 class AgentResponse(BaseModel):
-    response: str
+    response: str | None = None
     input_tokens: float | None = None
     output_tokens: float | None = None
     model: str | None = None

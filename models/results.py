@@ -8,6 +8,7 @@ class EvaluatorResult(BaseModel):
 class ExecutionResult(BaseModel):
     experiment: str
     agent: str
+    version: str = ""
     model: str
     prompt: str
     case_id: str
@@ -22,6 +23,7 @@ class ExecutionResult(BaseModel):
 class EvaluationResult(BaseModel):
     experiment: str
     case_id: str
+    version: str = ""
     model: str
     prompt: str
     run_number: int

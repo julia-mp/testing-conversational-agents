@@ -13,7 +13,7 @@ def get_output_path(
     run_id: str,
     processed: bool = False,
 ) -> Path:
-    output_dir = Path("storage/processed") if processed else Path("storage/raw")
+    output_dir = ROOT / "storage" / ("processed" if processed else "raw")
     output_dir.mkdir(parents=True, exist_ok=True)
     return output_dir / f"{experiment_name}_{run_id}.jsonl"
 
@@ -29,7 +29,7 @@ def save_results(
         f.write("\n")
 
 def load_processed_results(experiment_name: str) -> list[dict]:
-    path = Path("storage/processed") / f"{experiment_name}.jsonl"
+    path = ROOT / "storage" / "processed" / f"{experiment_name}.jsonl"
     results = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
@@ -38,7 +38,7 @@ def load_processed_results(experiment_name: str) -> list[dict]:
 
 def find_latest_raw_path(experiment_name: str) -> Path | None:
     candidates = sorted(
-        Path("storage/raw").glob(f"{experiment_name}_*.jsonl"),
+        (ROOT / "storage" / "raw").glob(f"{experiment_name}_*.jsonl"),
         key=lambda p: p.stat().st_mtime,
     )
     return candidates[-1] if candidates else None

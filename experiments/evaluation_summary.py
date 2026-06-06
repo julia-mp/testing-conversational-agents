@@ -8,6 +8,7 @@ class Stats(TypedDict):
     passed: int
 
 class ResultRow(TypedDict):
+    version: str
     model: str
     prompt: str
     case_id: str
@@ -24,9 +25,9 @@ class EvaluationSummary:
         self.total = 0
         self.passed = 0
 
+        self.by_version: defaultdict[str, Stats] = defaultdict(_new_stats)
         self.by_model: defaultdict[str, Stats] = defaultdict(_new_stats)
         self.by_prompt: defaultdict[str, Stats] = defaultdict(_new_stats)
-        self.by_configuration: defaultdict[str, Stats] = defaultdict(_new_stats)
         self.by_category: defaultdict[str, Stats] = defaultdict(_new_stats)
         self.by_difficulty: defaultdict[str, Stats] = defaultdict(_new_stats)
         self.by_case: defaultdict[str, Stats] = defaultdict(_new_stats)
@@ -45,6 +46,7 @@ class EvaluationSummary:
 
     def add(
         self,
+        version: str,
         model: str,
         prompt: str,
         case_id: str,
@@ -58,9 +60,9 @@ class EvaluationSummary:
             self.passed += 1
 
         for store, key in [
+            (self.by_version, version),
             (self.by_model, model),
             (self.by_prompt, prompt),
-            (self.by_configuration, f"{model}/{prompt}"),
             (self.by_case, case_id),
         ]:
             self._bump_stats(store, key, passed)
@@ -79,7 +81,7 @@ class EvaluationSummary:
                     all(checks.values()),
                 )
 
-        self._results.append({"model": model, "prompt": prompt, "case_id": case_id, "passed": passed})
+        self._results.append({"version": version, "model": model, "prompt": prompt, "case_id": case_id, "passed": passed})
 
     @staticmethod
     def _rate(stats: Stats) -> float:
@@ -158,17 +160,14 @@ class EvaluationSummary:
             print(f"Pass@{k:<2} {results:.1f}%")
 
         self._print_stats_section("BY EVALUATOR", self.by_evaluator)
+        self._print_stats_section("BY VERSION", self.by_version)
         self._print_stats_section("BY MODEL", self.by_model)
         self._print_stats_section("BY PROMPT", self.by_prompt)
-        self._print_stats_section("BY CONFIGURATION", self.by_configuration)
         self._print_stats_section("BY CATEGORY", self.by_category)
         self._print_stats_section("BY DIFFICULTY", self.by_difficulty)
 
+        self._print_pass_at_k("PASS@K BY VERSION", lambda result: result["version"])
         self._print_pass_at_k("PASS@K BY PROMPT", lambda result: result["prompt"])
-        self._print_pass_at_k(
-            "PASS@K BY CONFIGURATION",
-            lambda result: f"{result['model']}/{result['prompt']}",
-        )
 
         self._print_stats_section(
             "BY TEST CASE",
