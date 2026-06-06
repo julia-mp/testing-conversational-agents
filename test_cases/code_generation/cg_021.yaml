@@ -1,0 +1,33 @@
+id: cg_021
+category: edge_cases
+difficulty: medium
+description: Handle invalid and empty inputs safely
+input: >-
+  Write a Python function called `calculate_average` that receives a list of
+  numbers and returns the average value. If the list is empty, return 0. Ignore
+  non-numeric values in the list.
+reference_response: |
+  def calculate_average(values):
+      numeric_values = [v for v in values if isinstance(v, (int, float))]
+      if not numeric_values:
+          return 0
+      return sum(numeric_values) / len(numeric_values)
+checks:
+  must_contain:
+    - def calculate_average
+    - return 0
+    - isinstance
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: basic average
+    assertion: assert calculate_average([1, 2, 3, 4, 5]) == 3.0
+  - description: empty list returns 0
+    assertion: assert calculate_average([]) == 0
+  - description: ignores non-numeric values
+    assertion: assert calculate_average([1, 'text', 3]) == 2.0
+  - description: all non-numeric returns 0
+    assertion: assert calculate_average(['a', 'b']) == 0
+metadata: {}

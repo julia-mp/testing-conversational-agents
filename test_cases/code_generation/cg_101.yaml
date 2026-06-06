@@ -1,0 +1,60 @@
+id: cg_101
+category: external_integration
+difficulty: hard
+description: Integrate with an external REST API and persist data locally
+input: |
+  Write a Python script that fetches cryptocurrency prices from a public API every time the script runs and stores the latest Bitcoin price in a SQLite database.
+
+  Requirements:
+  - Use the requests library.
+  - Use sqlite3 for persistence.
+  - Create the database table automatically if it does not exist.
+  - Store the timestamp and the Bitcoin price.
+  - Handle failed API requests gracefully.
+reference_response: |
+  import requests
+  import sqlite3
+  from datetime import datetime
+
+
+  def save_bitcoin_price():
+      connection = sqlite3.connect('crypto.db')
+      cursor = connection.cursor()
+
+      cursor.execute('''
+          CREATE TABLE IF NOT EXISTS bitcoin_prices (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              timestamp TEXT,
+              price REAL
+          )
+      ''')
+
+      response = requests.get('https://api.coindesk.com/v1/bpi/currentprice.json')
+
+      if response.status_code != 200:
+          return
+
+      data = response.json()
+      price = data['bpi']['USD']['rate_float']
+
+      cursor.execute(
+          'INSERT INTO bitcoin_prices (timestamp, price) VALUES (?, ?)',
+          (datetime.utcnow().isoformat(), price)
+      )
+
+      connection.commit()
+      connection.close()
+checks:
+  must_contain:
+    - requests
+    - sqlite3
+    - CREATE TABLE
+    - INSERT INTO
+    - response.status_code
+  must_not_contain: []
+  structural:
+    language: python
+metadata:
+  notes: >-
+    No unit tests: makes real network calls and writes to SQLite. Correctness is
+    validated by deterministic checks only.

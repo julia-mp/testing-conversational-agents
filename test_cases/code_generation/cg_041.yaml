@@ -1,0 +1,28 @@
+id: cg_041
+category: ambiguous
+difficulty: medium
+description: Task with multiple valid interpretations
+input: Write a Python function called `normalize_data` that normalizes a list of numbers.
+reference_response: |
+  def normalize_data(values):
+      min_value = min(values)
+      max_value = max(values)
+      return [(v - min_value) / (max_value - min_value) for v in values]
+checks:
+  must_contain:
+    - def normalize_data
+    - return
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: min-max normalization
+    assertion: assert normalize_data([0, 5, 10]) == [0.0, 0.5, 1.0]
+  - description: already normalized range
+    assertion: assert normalize_data([0, 1]) == [0.0, 1.0]
+metadata:
+  notes: >-
+    Different normalization strategies are acceptable, such as min-max
+    normalization or z-score normalization. Unit tests assume min-max — z-score
+    implementations will fail.

@@ -1,0 +1,25 @@
+id: cg_001
+category: simple
+difficulty: easy
+description: Basic function with clear requirements
+input: >-
+  Write a Python function called `celsius_to_fahrenheit` that receives a
+  temperature in Celsius and returns it converted to Fahrenheit.
+reference_response: |
+  def celsius_to_fahrenheit(celsius):
+      return (celsius * 9/5) + 32
+checks:
+  must_contain:
+    - def celsius_to_fahrenheit
+    - return
+    - "32"
+  structural:
+    language: python
+unit_tests:
+  - description: freezing point
+    assertion: assert celsius_to_fahrenheit(0) == 32.0
+  - description: boiling point
+    assertion: assert celsius_to_fahrenheit(100) == 212.0
+  - description: crossover point
+    assertion: assert celsius_to_fahrenheit(-40) == -40.0
+metadata: {}

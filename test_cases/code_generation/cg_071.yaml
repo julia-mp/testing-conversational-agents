@@ -1,0 +1,52 @@
+id: cg_071
+category: business_rules
+difficulty: hard
+description: Implement business logic with multiple validation rules
+input: |
+  Write a Python function called `calculate_final_price` for an e-commerce system. The function receives the product price, a percentage discount and a boolean indicating whether the customer has free shipping.
+
+  Business rules:
+  - The final price cannot be negative.
+  - Discounts above 50% are not allowed.
+  - Orders above 200 receive free shipping automatically.
+  - Standard shipping costs 15.
+  - The function must return the final total price.
+reference_response: |
+  def calculate_final_price(price, discount, free_shipping=False):
+      if discount > 50:
+          raise ValueError('Discount above allowed limit')
+
+      final_price = price - (price * discount / 100)
+      final_price = max(final_price, 0)
+
+      if price <= 200 and not free_shipping:
+          final_price += 15
+
+      return final_price
+checks:
+  must_contain:
+    - def calculate_final_price
+    - discount
+    - return
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: no discount adds shipping
+    assertion: assert calculate_final_price(100, 0, False) == 115
+  - description: order above 200 gets free shipping
+    assertion: assert calculate_final_price(300, 0, False) == 300
+  - description: explicit free shipping waives cost
+    assertion: assert calculate_final_price(100, 0, True) == 100
+  - description: 50% discount applied
+    assertion: assert calculate_final_price(200, 50, True) == 100.0
+  - description: discount above 50 raises error
+    assertion: |
+      raised = False
+      try:
+          calculate_final_price(100, 60, False)
+      except Exception:
+          raised = True
+      assert raised
+metadata: {}

@@ -1,0 +1,30 @@
+id: cg_002
+category: simple
+difficulty: easy
+description: Generate a simple data validation utility
+input: >-
+  Write a Python function called `is_valid_email` that receives a string and
+  returns True if the string contains both '@' and '.', otherwise returns False.
+reference_response: |
+  def is_valid_email(email):
+      return '@' in email and '.' in email
+checks:
+  must_contain:
+    - def is_valid_email
+    - return
+    - "@"
+    - "."
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: valid email
+    assertion: assert is_valid_email('user@example.com') == True
+  - description: missing @ symbol
+    assertion: assert is_valid_email('userexample.com') == False
+  - description: missing dot
+    assertion: assert is_valid_email('user@examplecom') == False
+  - description: empty string
+    assertion: assert is_valid_email('') == False
+metadata: {}

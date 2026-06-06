@@ -1,0 +1,58 @@
+id: cg_091
+category: debugging
+difficulty: medium
+description: Identify and fix logical bugs in existing code
+input: |
+  Fix the following Python function so it correctly validates user passwords.
+
+  ```python
+  def is_valid_password(password):
+      if len(password) < 8:
+          return True
+
+      has_number = False
+
+      for char in password:
+          if char.isdigit():
+              has_number = True
+
+      if has_number:
+          return False
+
+      return True
+  ```
+
+  Requirements:
+  - A valid password must contain at least 8 characters.
+  - A valid password must contain at least one numeric digit.
+reference_response: |
+  def is_valid_password(password):
+      if len(password) < 8:
+          return False
+
+      has_number = False
+
+      for char in password:
+          if char.isdigit():
+              has_number = True
+
+      return has_number
+checks:
+  must_contain:
+    - def is_valid_password
+    - isdigit
+    - return
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: too short returns False
+    assertion: assert is_valid_password('abc') == False
+  - description: 8 chars no digit returns False
+    assertion: assert is_valid_password('abcdefgh') == False
+  - description: 8 chars with digit returns True
+    assertion: assert is_valid_password('abcdefg1') == True
+  - description: short with digit still returns False
+    assertion: assert is_valid_password('abc1') == False
+metadata: {}

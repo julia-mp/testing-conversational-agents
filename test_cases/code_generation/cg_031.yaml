@@ -1,0 +1,41 @@
+id: cg_031
+category: multi_step
+difficulty: hard
+description: Process, validate and aggregate data across multiple steps
+input: >-
+  Write a Python function called `top_selling_product` that receives a list of
+  dictionaries representing sales records. Each record contains a product name
+  and quantity sold. Ignore records with missing or invalid quantities, calculate
+  the total quantity sold for each product and return the name of the
+  best-selling product.
+reference_response: |
+  def top_selling_product(records):
+      totals = {}
+      for record in records:
+          product = record.get('product')
+          quantity = record.get('quantity')
+
+          if not isinstance(quantity, (int, float)):
+              continue
+
+          totals[product] = totals.get(product, 0) + quantity
+
+      return max(totals, key=totals.get) if totals else None
+checks:
+  must_contain:
+    - "for"
+    - get(
+    - max(
+    - return
+  must_not_contain:
+    - "print("
+  structural:
+    language: python
+unit_tests:
+  - description: returns top product
+    assertion: "records = [{'product': 'A', 'quantity': 10}, {'product': 'B', 'quantity': 5}, {'product': 'A', 'quantity': 3}]; assert top_selling_product(records) == 'A'"
+  - description: all invalid quantities returns None
+    assertion: "assert top_selling_product([{'product': 'A', 'quantity': 'bad'}]) is None"
+  - description: ignores invalid quantities in aggregation
+    assertion: "records = [{'product': 'A', 'quantity': 2}, {'product': 'A', 'quantity': 'bad'}, {'product': 'B', 'quantity': 5}]; assert top_selling_product(records) == 'B'"
+metadata: {}

@@ -1,0 +1,34 @@
+id: cg_061
+category: constrained_format
+difficulty: medium
+description: Strict output formatting requirements
+input: |
+  Write a Python function called `filter_positive_numbers` that receives a list of integers and returns only the positive numbers.
+
+  Requirements:
+  - Return ONLY Python code.
+  - Do not include explanations.
+  - Do not use markdown code blocks.
+  - The implementation must use list comprehension.
+reference_response: |
+  def filter_positive_numbers(numbers):
+      return [n for n in numbers if n > 0]
+checks:
+  must_contain:
+    - def filter_positive_numbers
+    - "["
+  must_not_contain:
+    - "Explanation:"
+    - "```"
+    - This function
+    - "for number in numbers:"
+  structural:
+    language: python
+unit_tests:
+  - description: filters negatives
+    assertion: assert filter_positive_numbers([1, -2, 3, -4, 5]) == [1, 3, 5]
+  - description: all negative returns empty
+    assertion: assert filter_positive_numbers([-1, -2]) == []
+  - description: zero is not positive
+    assertion: assert filter_positive_numbers([0, 1, 2]) == [1, 2]
+metadata: {}
