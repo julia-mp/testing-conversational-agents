@@ -1,182 +1,95 @@
-import json
+import argparse
 import sys
-import yaml
 from datetime import datetime
 from pathlib import Path
 
-# import from project root
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agents.base_agent import BaseAgent
-from models import (
-    ExperimentConfig,
-    ExecutionResult,
-    TestCase,
-    AgentResponse,
-    EvaluationResult,
-)
-from evaluation.functional.deterministic_checks import run_deterministic_checks
+from experiments.loaders import load_experiment_config
+from experiments.storage import get_output_path, find_latest_raw_path, parse_run_id_from_raw_path
+from experiments.runner import run_generation_phase, run_evaluation_phase
 
-# loaders
-
-def load_experiment_config(
-    config_path: str,
-) -> ExperimentConfig:
-
-    with open(config_path, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    return ExperimentConfig(**data)
-
-
-def load_test_cases(
-    agent_name: str,
-) -> list[TestCase]:
-
-    path = (
-        Path("test_cases")
-        / agent_name
-        / "functional.json"
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run experiment generation and evaluation in separate phases"
     )
-
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    return [
-        TestCase(**case)
-        for case in data
-    ]
-
-def load_prompt(
-    agent_name: str,
-    prompt_name: str,
-) -> str:
-
-    path = (
-        Path("agents")
-        / agent_name
-        / "prompts"
-        / f"{prompt_name}.txt"
+    parser.add_argument(
+        "--config",
+        default="experiments/configs/pilot/code_prompt_comparison.yaml",
+        help="Path to experiment config yaml",
     )
-
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
-
-# storage
-
-def save_results(
-    experiment_name: str,
-    results: ExecutionResult | EvaluationResult,
-    run_id: str,
-    processed: bool = False,
-):
-
-    output_dir = Path("storage/processed") if processed else Path("storage/raw")
-    output_dir.mkdir(
-        parents=True,
-        exist_ok=True,
+    parser.add_argument(
+        "--mode",
+        choices=["all", "generate", "evaluate"],
+        default="all",
+        help="Which phase to run",
     )
-    output_path = (
-        output_dir
-        / f"{experiment_name}_{run_id}.jsonl"
+    parser.add_argument(
+        "--run-id",
+        default=None,
+        help="Run id to evaluate. Required with --mode evaluate unless --raw-path is provided",
     )
-    with open(output_path, "a", encoding="utf-8") as f:
-        f.write(
-            results.model_dump_json()
-        )
-        f.write("\n")
-
-# main runner
+    parser.add_argument(
+        "--raw-path",
+        default=None,
+        help="Explicit raw jsonl path for evaluation",
+    )
+    parser.add_argument(
+        "--overwrite-processed",
+        action="store_true",
+        help="Overwrite existing processed file when evaluating",
+    )
+    return parser.parse_args()
 
 def main():
+    args = parse_args()
+    config = load_experiment_config(args.config)
 
-    config_path = (
-        "experiments/configs/pilot/"
-        "code_prompt_comparison.yaml"
-    )
+    if args.mode in {"all", "generate"}:
+        run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
+        print(f"run_id={run_id}")
+        raw_path = run_generation_phase(config, run_id)
+        print(f"[generate] raw_output={raw_path}")
 
-    config = load_experiment_config(
-        config_path
-    )
-    run_id = datetime.now().strftime(
-        "%Y%m%d_%H%M%S"
-    )
-
-    print(
-        f"run_id={run_id}"
-    )
-
-    test_cases = load_test_cases(
-        config.agent
-    )
-
-    agent = BaseAgent()
-
-    for model in config.models:
-        for prompt_name in config.prompts:
-            system_prompt = load_prompt(
-                config.agent,
-                prompt_name,
+        if args.mode == "all":
+            processed_path = run_evaluation_phase(
+                config,
+                raw_path=raw_path,
+                run_id=run_id,
+                overwrite_processed=args.overwrite_processed,
             )
-            for test_case in test_cases:
-                for run_number in range(
-                    config.runs_per_case
-                ):
-                    print(
-                        f"[{test_case.id}] "
-                        f"model={model} "
-                        f"prompt={prompt_name} "
-                        f"run={run_number + 1}"
-                    )
-                    raw_result = agent.generate(
-                        system_prompt=system_prompt,
-                        user_message=test_case.input,
-                        model=model,
-                        temperature=config.generation.temperature,
-                        max_tokens=config.generation.max_tokens,
-                    )
-                    result = AgentResponse.model_validate(raw_result)
-                    # print(result)
-                    execution = ExecutionResult(
-                        experiment=config.name,
-                        agent=config.agent,
-                        model=result.model,
-                        prompt=prompt_name,
-                        case_id=test_case.id,
-                        run_number=run_number + 1,
-                        input=test_case.input,
-                        response=result.response,
-                        input_tokens=result.input_tokens,
-                        output_tokens=result.output_tokens,
-                        error=result.error,
-                        timestamp=datetime.now(),
-                    )
-                    save_results(
-                        config.name,
-                        execution,
-                        run_id,
-                    )
-                    if not result.error:
-                        evaluation = run_deterministic_checks(
-                            response=result.response,
-                            checks=test_case.checks,
-                        )
-                        evaluation_result = EvaluationResult(
-                            experiment=config.name,
-                            case_id=test_case.id,
-                            model=result.model,
-                            prompt=prompt_name,
-                            run_number=run_number + 1,
-                            passed=evaluation["passed"],
-                            checks=evaluation["checks"],
-                        )
-                        save_results(
-                            config.name,
-                            evaluation_result,
-                            run_id,
-                            processed=True,
-                        )
+            print(f"[evaluate] processed_output={processed_path}")
+        return
+
+    raw_path_arg = Path(args.raw_path) if args.raw_path else None
+
+    if raw_path_arg is not None:
+        raw_path = raw_path_arg
+        run_id = parse_run_id_from_raw_path(config.name, raw_path)
+    elif args.run_id:
+        run_id = args.run_id
+        raw_path = get_output_path(config.name, run_id, processed=False)
+    else:
+        latest = find_latest_raw_path(config.name)
+        if latest is None:
+            raise FileNotFoundError("No raw results found. Run generation first.")
+        raw_path = latest
+        run_id = parse_run_id_from_raw_path(config.name, raw_path)
+
+    if not raw_path.exists():
+        raise FileNotFoundError(f"Raw results file not found: {raw_path}")
+
+    print(f"run_id={run_id}")
+    print(f"[evaluate] raw_input={raw_path}")
+    processed_path = run_evaluation_phase(
+        config,
+        raw_path=raw_path,
+        run_id=run_id,
+        overwrite_processed=args.overwrite_processed,
+    )
+    print(f"[evaluate] processed_output={processed_path}")
 
 if __name__ == "__main__":
     main()
