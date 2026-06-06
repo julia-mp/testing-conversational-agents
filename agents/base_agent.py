@@ -1,4 +1,5 @@
-from openai import OpenAI
+import litellm
+
 from typing import Optional
 from dotenv import load_dotenv
 
@@ -8,15 +9,11 @@ from models.agent_response import (
 
 load_dotenv()
 
-client = OpenAI()
-
 class BaseAgent:
     """
-    Minimal agent wrapper around the OpenAI SDK
+    Minimal agent wrapper around litellm
     All experimental variables (model, prompt, temperature) are explicit parameters
     """
-    # TODO: drop open ai direct calls and call litellm instead (easier to swap out models)
-    # maybe not litellm but have different call methods for each provider
     # TODO: add support for tool calls
 
     def generate(
@@ -39,17 +36,17 @@ class BaseAgent:
         messages.append({"role": "user", "content": user_message})
 
         try:
-            completion = client.chat.completions.create(
+            response = litellm.completion(
                 model=model,
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
             )
             return AgentResponse(
-                response=completion.choices[0].message.content,
-                input_tokens=completion.usage.prompt_tokens,
-                output_tokens=completion.usage.completion_tokens,
-                model=completion.model,
+                response=response.choices[0].message.content,
+                input_tokens=response.usage.prompt_tokens,
+                output_tokens=response.usage.completion_tokens,
+                model=response.model,
                 error=None,
             )
         except Exception as e:
