@@ -1,3 +1,8 @@
 openai
 dotenv
 PyYAML
+litellm
+google-auth
+google-cloud-aiplatform
+sentence-transformers
+pytest
