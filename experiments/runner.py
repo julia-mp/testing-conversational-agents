@@ -12,14 +12,18 @@ from models.agent_version import AgentVersion
 from evaluation.functional.base import BaseEvaluator
 from evaluation.functional.checks_evaluator import ChecksEvaluator
 from evaluation.functional.code_evaluator import CodeEvaluator
+from evaluation.functional.structural_evaluator import StructuralEvaluator
 from experiments.evaluation_summary import EvaluationSummary
 from experiments.loaders import load_test_cases, load_prompt
 from experiments.storage import get_output_path, save_results
 
-EVALUATORS: list[BaseEvaluator] = [
-    ChecksEvaluator(),
-    CodeEvaluator(),
-]
+EVALUATOR_SETS: dict[str, list[BaseEvaluator]] = {
+    "code_generator": [
+        ChecksEvaluator(),
+        CodeEvaluator(),
+        StructuralEvaluator(),
+    ],
+}
 
 def _truncate_text(text: str, max_chars: int = 800) -> str:
     stripped = text.strip()
@@ -101,6 +105,7 @@ def run_evaluation_phase(
     agent_name = versions[0].agent
     test_cases = load_test_cases(agent_name)
     test_cases_by_id = {case.id: case for case in test_cases}
+    evaluators = EVALUATOR_SETS[agent_name]
 
     processed_path = get_output_path(config.name, run_id, processed=True)
 
@@ -135,7 +140,7 @@ def run_evaluation_phase(
 
             merged_checks: dict[str, bool] = {}
             evaluator_checks: dict[str, dict[str, bool]] = {}
-            for evaluator in EVALUATORS:
+            for evaluator in evaluators:
                 if evaluator.should_run(test_case):
                     result = evaluator.evaluate(
                         response=execution.response,

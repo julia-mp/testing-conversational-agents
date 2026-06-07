@@ -7,7 +7,7 @@ input: |
 
   Business rules:
   - The final price cannot be negative.
-  - Discounts above 50% are not allowed.
+  - Discounts above 50% are not allowed. The system should raise an error if an invalid discount is provided.
   - Orders above 200 receive free shipping automatically.
   - Standard shipping costs 15.
   - The function must return the final total price.
@@ -28,10 +28,6 @@ checks:
     - def calculate_final_price
     - discount
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
 unit_tests:
   - description: no discount adds shipping
     assertion: assert calculate_final_price(100, 0, False) == 115

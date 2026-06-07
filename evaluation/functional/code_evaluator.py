@@ -1,3 +1,4 @@
+import ast
 import re
 import subprocess
 import sys
@@ -58,7 +59,7 @@ def run_unit_tests(
 
 class CodeEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
-        return bool(test_case.unit_tests)
+        return True
 
     def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
         results: dict[str, bool] = {}
@@ -71,6 +72,13 @@ class CodeEvaluator(BaseEvaluator):
         results["code_extracted"] = bool(code)
         if not code:
             return EvaluatorResult(passed=False, checks=results)
+
+        try:
+            ast.parse(code)
+        except SyntaxError:
+            results["code_compiles"] = False
+            return EvaluatorResult(passed=False, checks=results)
+        results["code_compiles"] = True
 
         if test_case.unit_tests:
             results.update(run_unit_tests(code, test_case.unit_tests))

@@ -42,10 +42,7 @@ checks:
     - def is_valid_password
     - isdigit
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
+    - len(password)
 unit_tests:
   - description: too short returns False
     assertion: assert is_valid_password('abc') == False

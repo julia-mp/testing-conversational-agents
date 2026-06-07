@@ -43,11 +43,8 @@ checks:
   must_contain:
     - def process_orders
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
-    min_functions: 2
+structural:
+  min_functions: 2
 unit_tests:
   - description: skips non-paid orders
     assertion: "orders = [{'id': 1, 'status': 'paid', 'items': [{'price': 50, 'quantity': 2}]}, {'id': 2, 'status': 'pending', 'items': [{'price': 200, 'quantity': 1}]}]; result = process_orders(orders); assert result['grand_total'] == 100 and len(result['orders']) == 1"

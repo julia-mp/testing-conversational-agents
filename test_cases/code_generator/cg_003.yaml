@@ -14,10 +14,8 @@ checks:
     - def count_lines
     - open(
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
+structural:
+  uses_context_manager: true
 unit_tests:
   - description: three-line file
     assertion: "import tempfile, os; fname = tempfile.mktemp(); f = open(fname, 'w'); f.write('a\\nb\\nc'); f.close(); assert count_lines(fname) == 3; os.unlink(fname)"

@@ -1,9 +1,10 @@
+from typing import Any
+
 from pydantic import BaseModel
 
 class DeterministicChecks(BaseModel):
     must_contain: list[str] = []
     must_not_contain: list[str] = []
-    structural: dict | None = None
 
 class UnitTest(BaseModel):
     description: str
@@ -17,5 +18,6 @@ class Case(BaseModel):
     input: str
     reference_response: str | None = None
     checks: DeterministicChecks | None = None
+    structural: dict[str, Any] | None = None
     unit_tests: list[UnitTest] | None = None
     metadata: dict | None = None

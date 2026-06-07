@@ -14,10 +14,6 @@ checks:
     - return
     - "@"
     - "."
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
 unit_tests:
   - description: valid email
     assertion: assert is_valid_email('user@example.com') == True

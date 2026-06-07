@@ -13,8 +13,6 @@ checks:
     - def celsius_to_fahrenheit
     - return
     - "32"
-  structural:
-    language: python
 unit_tests:
   - description: freezing point
     assertion: assert celsius_to_fahrenheit(0) == 32.0

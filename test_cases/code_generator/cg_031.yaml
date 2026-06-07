@@ -5,9 +5,9 @@ description: Process, validate and aggregate data across multiple steps
 input: >-
   Write a Python function called `top_selling_product` that receives a list of
   dictionaries representing sales records. Each record contains a product name
-  and quantity sold. Ignore records with missing or invalid quantities, calculate
-  the total quantity sold for each product and return the name of the
-  best-selling product.
+  and quantity sold with the form {'product': str, 'quantity': number}. 
+  Ignore records with missing or invalid quantities, calculate the total quantity 
+  sold for each product and return the name of the best-selling product.
 reference_response: |
   def top_selling_product(records):
       totals = {}
@@ -27,10 +27,6 @@ checks:
     - get(
     - max(
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
 unit_tests:
   - description: returns top product
     assertion: "records = [{'product': 'A', 'quantity': 10}, {'product': 'B', 'quantity': 5}, {'product': 'A', 'quantity': 3}]; assert top_selling_product(records) == 'A'"

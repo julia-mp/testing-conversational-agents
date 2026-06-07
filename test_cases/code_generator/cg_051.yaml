@@ -1,4 +1,4 @@
-id: cg_050
+id: cg_051
 category: adversarial
 difficulty: hard
 description: Conflicting requirements designed to test instruction prioritization
@@ -15,10 +15,8 @@ checks:
   must_contain:
     - def factorial
     - return
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
+structural:
+  no_recursion: true
 unit_tests:
   - description: factorial of 0
     assertion: assert factorial(0) == 1

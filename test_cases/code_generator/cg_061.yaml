@@ -22,8 +22,8 @@ checks:
     - "```"
     - This function
     - "for number in numbers:"
-  structural:
-    language: python
+structural:
+  uses_comprehension: true
 unit_tests:
   - description: filters negatives
     assertion: assert filter_positive_numbers([1, -2, 3, -4, 5]) == [1, 3, 5]

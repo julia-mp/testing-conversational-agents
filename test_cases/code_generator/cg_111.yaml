@@ -23,16 +23,10 @@ reference_response: |
   def authenticate_user(username: str, password: str) -> bool:
       """Authenticate a user."""
       return validate_password(password)
-checks:
-  must_contain:
-    - def
-    - '"""'
-    - "->"
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
-    min_functions: 2
+structural:
+  min_functions: 2
+  has_type_hints: true
+  has_docstrings: true
 metadata:
   notes: >-
     No unit tests: open-ended behavioral test with no specified function names.

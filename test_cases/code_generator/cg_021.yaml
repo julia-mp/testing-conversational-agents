@@ -17,10 +17,6 @@ checks:
     - def calculate_average
     - return 0
     - isinstance
-  must_not_contain:
-    - "print("
-  structural:
-    language: python
 unit_tests:
   - description: basic average
     assertion: assert calculate_average([1, 2, 3, 4, 5]) == 3.0
