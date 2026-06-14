@@ -23,6 +23,11 @@ EVALUATOR_SETS: dict[str, list[BaseEvaluator]] = {
         CodeEvaluator(),
         StructuralEvaluator(),
     ],
+    "ledgercore": [
+        ChecksEvaluator(),
+        CodeEvaluator(),
+        StructuralEvaluator(),
+    ],
 }
 
 def _truncate_text(text: str, max_chars: int = 800) -> str:

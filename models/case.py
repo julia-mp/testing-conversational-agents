@@ -20,4 +20,5 @@ class Case(BaseModel):
     checks: DeterministicChecks | None = None
     structural: dict[str, Any] | None = None
     unit_tests: list[UnitTest] | None = None
+    fixture: str | None = None
     metadata: dict | None = None

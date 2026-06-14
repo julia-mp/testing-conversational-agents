@@ -1,10 +1,26 @@
 import ast
+import os
 import re
+import sqlite3
 import subprocess
 import sys
+import tempfile
 
 from models import Case, UnitTest, EvaluatorResult
 from evaluation.functional.base import BaseEvaluator
+
+
+def _seed_fixture(fixture_sql: str) -> str:
+    """Create a fresh temp SQLite DB seeded with fixture_sql and return its path."""
+    fd, path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    conn = sqlite3.connect(path)
+    try:
+        conn.executescript(fixture_sql)
+        conn.commit()
+    finally:
+        conn.close()
+    return path
 
 def extract_python_code(response: str) -> str:
     match = re.search(r"```python\s*(.*?)```", response, re.DOTALL)
@@ -19,16 +35,23 @@ def run_unit_tests(
     code: str,
     unit_tests: list[UnitTest],
     timeout: int = 10,
+    fixture: str | None = None,
 ) -> dict[str, bool]:
     results = {}
     for test in unit_tests:
         script = f"{code}\n\n{test.assertion}"
+        env = None
+        db_path = None
+        if fixture:
+            db_path = _seed_fixture(fixture)
+            env = {**os.environ, "LEDGERCORE_DB": db_path}
         try:
             proc = subprocess.run(
                 [sys.executable, "-c", script],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                env=env,
             )
             results[test.description] = proc.returncode == 0
             if proc.returncode != 0:
@@ -55,6 +78,9 @@ def run_unit_tests(
             print(
                 f"[unit_test_fail] assertion={test.assertion}"
             )
+        finally:
+            if db_path and os.path.exists(db_path):
+                os.remove(db_path)
     return results
 
 class CodeEvaluator(BaseEvaluator):
@@ -81,6 +107,6 @@ class CodeEvaluator(BaseEvaluator):
         results["code_compiles"] = True
 
         if test_case.unit_tests:
-            results.update(run_unit_tests(code, test_case.unit_tests))
+            results.update(run_unit_tests(code, test_case.unit_tests, fixture=test_case.fixture))
 
         return EvaluatorResult(passed=all(results.values()), checks=results)
