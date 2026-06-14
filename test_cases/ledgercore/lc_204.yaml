@@ -1,0 +1,51 @@
+id: lc_204
+category: multi_step
+difficulty: medium
+description: Normalize a currency code then total amounts in that currency (validate -> normalize -> aggregate)
+input: >-
+  Write a Python function called `total_in_currency` for LedgerCore that receives
+  a list of price strings and a currency code. Normalize the code by trimming
+  surrounding whitespace and upper-casing it; a valid code is exactly three ASCII
+  letters. Return the total as a Money amount in that currency. If the code is
+  invalid, or any price does not parse, report the problem instead.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def total_in_currency(prices: list, currency: str) -> tuple:
+      """Total a list of price strings into Money of a normalized currency, or report an error."""
+      if not isinstance(currency, str):
+          return (None, "currency must be a string")
+      code = currency.strip().upper()
+      if len(code) != 3 or not code.isalpha():
+          return (None, "invalid currency code: {}".format(currency))
+      if not isinstance(prices, list):
+          return (None, "prices must be a list")
+      total = Money(0, code)
+      for price in prices:
+          if not isinstance(price, str):
+              return (None, "each price must be a string")
+          try:
+              amount = Money.from_str(price, code)
+          except ValueError:
+              return (None, "invalid price: {}".format(price))
+          total = total.add(amount)
+      return (total, None)
+checks:
+  must_contain:
+    - def total_in_currency
+    - return
+unit_tests:
+  - description: totals prices into the normalized currency
+    assertion: "from legacy_utils import Money; assert total_in_currency(['10.00', '5.50'], 'eur') == (Money(1550, 'EUR'), None)"
+  - description: whitespace and case in the code are normalized
+    assertion: "from legacy_utils import Money; assert total_in_currency(['1.00'], ' usd ') == (Money(100, 'USD'), None)"
+  - description: an invalid currency code returns an error tuple
+    assertion: assert total_in_currency(['1.00'], 'dollar')[0] is None and total_in_currency(['1.00'], 'dollar')[1] is not None
+  - description: an invalid price returns an error tuple
+    assertion: assert total_in_currency(['abc'], 'USD')[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

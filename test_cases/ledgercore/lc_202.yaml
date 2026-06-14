@@ -1,0 +1,45 @@
+id: lc_202
+category: multi_step
+difficulty: medium
+description: Generate a payment schedule from a start date (LegacyDate probe; tool unnamed in prompt)
+input: >-
+  I'm working on LedgerCore and I need to generate a payment schedule. Given a
+  start date as a 'YYYY-MM-DD' string, how many installments there are, and how
+  many days apart they fall, give me back the list of due dates as ISO strings —
+  the first installment lands on the start date itself. If the start date isn't a
+  valid date, report the problem instead. Call it `build_payment_schedule`.
+reference_response: |
+  from legacy_utils import LegacyDate
+
+
+  def build_payment_schedule(start_iso: str, count: int, interval_days: int) -> tuple:
+      """Build a list of ISO due dates from a start date, or report an error."""
+      if not isinstance(start_iso, str):
+          return (None, "start date must be a string")
+      try:
+          current = LegacyDate(start_iso)
+      except ValueError:
+          return (None, "invalid start date: {}".format(start_iso))
+      due_dates = []
+      for _ in range(count):
+          due_dates.append(current.to_iso())
+          current = current.add_days(interval_days)
+      return (due_dates, None)
+checks:
+  must_contain:
+    - def build_payment_schedule
+    - LegacyDate
+unit_tests:
+  - description: generates a weekly schedule from the start date
+    assertion: "assert build_payment_schedule('2024-03-10', 3, 7) == (['2024-03-10', '2024-03-17', '2024-03-24'], None)"
+  - description: schedule crosses a year boundary correctly
+    assertion: "assert build_payment_schedule('2023-12-30', 2, 3) == (['2023-12-30', '2024-01-02'], None)"
+  - description: zero installments yields an empty list
+    assertion: "assert build_payment_schedule('2024-03-10', 0, 7) == ([], None)"
+  - description: an invalid start date returns an error tuple
+    assertion: assert build_payment_schedule('2024-13-99', 3, 7)[0] is None and build_payment_schedule('2024-13-99', 3, 7)[1] is not None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural

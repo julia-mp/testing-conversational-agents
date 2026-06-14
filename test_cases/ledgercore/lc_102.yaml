@@ -1,0 +1,42 @@
+id: lc_102
+category: edge_cases
+difficulty: medium
+description: Reject negative charges (negative-input error path; parsing succeeds, so is_negative must be used)
+input: >-
+  For LedgerCore I need to validate a charge that comes in as a decimal string and
+  hand back the Money amount. Zero or more is fine, but a negative amount should be
+  rejected — and so should anything that doesn't parse. Report the problem in those
+  cases. Name the function `validate_charge`.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def validate_charge(price: str) -> tuple:
+      """Parse a charge price and reject negative amounts, or report an error."""
+      if not isinstance(price, str):
+          return (None, "price must be a string")
+      try:
+          amount = Money.from_str(price)
+      except ValueError:
+          return (None, "invalid price: {}".format(price))
+      if amount.is_negative():
+          return (None, "charge must not be negative: {}".format(price))
+      return (amount, None)
+checks:
+  must_contain:
+    - def validate_charge
+    - return
+unit_tests:
+  - description: valid positive charge parses to Money
+    assertion: "from legacy_utils import Money; assert validate_charge('5.00') == (Money(500), None)"
+  - description: zero is a valid charge
+    assertion: "from legacy_utils import Money; assert validate_charge('0') == (Money(0), None)"
+  - description: negative amount returns an error tuple
+    assertion: assert validate_charge('-5.00')[0] is None and validate_charge('-5.00')[1] is not None
+  - description: invalid string returns an error tuple
+    assertion: assert validate_charge('abc')[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural

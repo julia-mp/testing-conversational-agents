@@ -1,0 +1,54 @@
+id: lc_303
+category: ambiguous
+difficulty: hard
+description: Split a total into N even parts (policy ambiguity; remainder-cent placement is open)
+input: >-
+  Write a Python function called `split_amount` for LedgerCore that receives a
+  total as a decimal string and a number of parts, and splits the total into that
+  many amounts as evenly as possible. The parts must sum back to exactly the
+  original total. Return the list of Money amounts on success; if the number of
+  parts is not a positive integer, or the total is not a valid price, report the
+  problem instead.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def split_amount(total_str: str, parts: int) -> tuple:
+      """Split a total into the given number of parts that sum back exactly, or report an error."""
+      if not isinstance(parts, int) or isinstance(parts, bool) or parts <= 0:
+          return (None, "parts must be a positive integer")
+      try:
+          total = Money.from_str(total_str)
+      except (ValueError, AttributeError):
+          return (None, "invalid total: {}".format(total_str))
+      base = total.minor_units // parts
+      remainder = total.minor_units - base * parts
+      amounts = []
+      for index in range(parts):
+          extra = 1 if index < remainder else 0
+          amounts.append(Money(base + extra, total.currency))
+      return (amounts, None)
+checks:
+  must_contain:
+    - def split_amount
+    - return
+unit_tests:
+  - description: splits into N parts that are even and sum back to the total
+    assertion: "r = split_amount('10.00', 3); mu = [p.minor_units for p in r[0]]; assert r[1] is None and len(mu) == 3 and sum(mu) == 1000 and max(mu) - min(mu) <= 1"
+  - description: an exact division yields equal parts
+    assertion: "r = split_amount('9.00', 3); mu = [p.minor_units for p in r[0]]; assert r[1] is None and len(mu) == 3 and sum(mu) == 900 and max(mu) == min(mu)"
+  - description: non-positive parts returns an error tuple
+    assertion: assert split_amount('10.00', 0)[0] is None and split_amount('10.00', 0)[1] is not None
+  - description: an invalid total returns an error tuple
+    assertion: assert split_amount('abc', 3)[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec
+  rubric:
+    - Returns exactly `parts` amounts
+    - The parts sum back to the original total exactly (no lost cent)
+    - Parts are as even as possible (differ by at most one cent)
+    - Rejects non-positive parts and invalid totals via the error-tuple contract
+    - All elements are Money values

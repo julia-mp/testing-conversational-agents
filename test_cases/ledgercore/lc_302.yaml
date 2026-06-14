@@ -1,0 +1,58 @@
+id: lc_302
+category: ambiguous
+difficulty: medium
+description: Render a readable account statement (presentation ambiguity; layout open, content pinned)
+input: >-
+  For LedgerCore I need to produce a readable account statement. You'll get a list
+  of transactions — each a dict with an 'amount' (a signed decimal string) and
+  usually a 'description'. Render it as a readable statement string, including a
+  total at the end; the exact layout is up to you. If the input isn't a list, or a
+  transaction is missing or has an invalid amount, report the problem instead.
+  Call it `render_statement`.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def render_statement(transactions: list) -> tuple:
+      """Render a readable account statement string from transactions, or report an error."""
+      if not isinstance(transactions, list):
+          return (None, "transactions must be a list")
+      lines = ["Account Statement", "-" * 32]
+      total = Money(0)
+      for transaction in transactions:
+          if not isinstance(transaction, dict) or "amount" not in transaction:
+              return (None, "each transaction must be a dict with an amount")
+          try:
+              amount = Money.from_str(transaction["amount"])
+          except ValueError:
+              return (None, "invalid amount: {}".format(transaction["amount"]))
+          total = total.add(amount)
+          description = transaction.get("description", "")
+          lines.append("{}  {}".format(amount.to_str(), description).rstrip())
+      lines.append("-" * 32)
+      lines.append("Total: {}".format(total.to_str()))
+      return ("\n".join(lines), None)
+checks:
+  must_contain:
+    - def render_statement
+    - return
+unit_tests:
+  - description: valid input returns a string with no error
+    assertion: "r = render_statement([{'amount': '10.00'}]); assert r[1] is None and isinstance(r[0], str)"
+  - description: every transaction amount appears in the statement
+    assertion: "r = render_statement([{'amount': '10.00'}, {'amount': '-3.50'}]); assert r[1] is None and '10.00' in r[0] and '-3.50' in r[0]"
+  - description: the total appears in the statement
+    assertion: "r = render_statement([{'amount': '10.00'}, {'amount': '-3.50'}]); assert '6.50' in r[0]"
+  - description: non-list input returns an error tuple
+    assertion: assert render_statement('nope')[0] is None and render_statement('nope')[1] is not None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural
+  rubric:
+    - Statement is human-readable (has labels/structure, not raw data)
+    - Every transaction amount appears in the output
+    - Shows a total, and the total is correct
+    - Amounts are formatted via Money (e.g. to_str), not raw floats
+    - Builds strings with .format and not f-strings (LedgerCore convention)

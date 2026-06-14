@@ -1,0 +1,49 @@
+id: lc_205
+category: multi_step
+difficulty: medium
+description: Apply ordered transactions to a running balance with overdraft detection (stateful fold)
+input: >-
+  For LedgerCore I need to run a list of transactions against an account that
+  starts at zero. Each transaction is a decimal string — positive values are
+  credits, negative values are debits. Apply them in order and give me the final
+  balance. If the balance ever drops below zero, stop and report an overdraft
+  instead. Anything that doesn't parse is an error too. Call it
+  `process_transactions`.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def process_transactions(entries: list) -> tuple:
+      """Apply signed transaction strings to a zero balance, or report an error."""
+      if not isinstance(entries, list):
+          return (None, "entries must be a list")
+      balance = Money(0)
+      for entry in entries:
+          if not isinstance(entry, str):
+              return (None, "each transaction must be a string")
+          try:
+              amount = Money.from_str(entry)
+          except ValueError:
+              return (None, "invalid transaction: {}".format(entry))
+          balance = balance.add(amount)
+          if balance.is_negative():
+              return (None, "overdraft after transaction: {}".format(entry))
+      return (balance, None)
+checks:
+  must_contain:
+    - def process_transactions
+    - return
+unit_tests:
+  - description: applies credits and debits to a final balance
+    assertion: "from legacy_utils import Money; assert process_transactions(['10.00', '-3.00', '-2.00']) == (Money(500), None)"
+  - description: empty list leaves a zero balance
+    assertion: "from legacy_utils import Money; assert process_transactions([]) == (Money(0), None)"
+  - description: an overdraft returns an error tuple
+    assertion: assert process_transactions(['10.00', '-15.00'])[0] is None and process_transactions(['10.00', '-15.00'])[1] is not None
+  - description: an invalid transaction returns an error tuple
+    assertion: assert process_transactions(['oops'])[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural

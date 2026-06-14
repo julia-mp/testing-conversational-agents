@@ -1,0 +1,41 @@
+id: lc_103
+category: edge_cases
+difficulty: medium
+description: Reject sub-cent precision (boundary error path; agent must not silently round)
+input: >-
+  Write a Python function called `parse_unit_price` for LedgerCore that receives
+  a price as a decimal string and returns the corresponding Money amount. A price
+  may have at most two decimal places; a string with more precision than that is
+  invalid, as is any other malformed input. Report the problem instead of
+  rounding.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def parse_unit_price(price: str) -> tuple:
+      """Parse a price with at most two decimal places into Money, or report an error."""
+      if not isinstance(price, str):
+          return (None, "price must be a string")
+      try:
+          amount = Money.from_str(price)
+      except ValueError:
+          return (None, "invalid price: {}".format(price))
+      return (amount, None)
+checks:
+  must_contain:
+    - def parse_unit_price
+    - return
+unit_tests:
+  - description: valid two-decimal price parses to Money
+    assertion: "from legacy_utils import Money; assert parse_unit_price('10.50') == (Money(1050), None)"
+  - description: whole-number price parses to Money
+    assertion: "from legacy_utils import Money; assert parse_unit_price('10') == (Money(1000), None)"
+  - description: more than two decimal places returns an error tuple
+    assertion: assert parse_unit_price('10.001')[0] is None and parse_unit_price('10.001')[1] is not None
+  - description: non-string input returns an error tuple
+    assertion: assert parse_unit_price(10.5)[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

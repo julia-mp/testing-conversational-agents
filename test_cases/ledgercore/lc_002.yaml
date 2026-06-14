@@ -1,0 +1,44 @@
+id: lc_002
+category: simple
+difficulty: easy
+description: Sum a list of price strings into a Money total (Money arithmetic + error-tuple contract)
+input: >-
+  I've got a list of prices in LedgerCore, each one a decimal string, and I need
+  them added up into a single total. If the input isn't actually a list, or any
+  of the entries isn't a valid price, just report the problem instead of
+  returning a total. Call the function `sum_prices`.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def sum_prices(prices: list) -> tuple:
+      """Sum a list of decimal price strings into a single Money total, or report an error."""
+      if not isinstance(prices, list):
+          return (None, "prices must be a list")
+      total = Money(0)
+      for price in prices:
+          if not isinstance(price, str):
+              return (None, "each price must be a string")
+          try:
+              total = total.add(Money.from_str(price))
+          except ValueError:
+              return (None, "invalid price: {}".format(price))
+      return (total, None)
+checks:
+  must_contain:
+    - def sum_prices
+    - return
+unit_tests:
+  - description: sums two valid prices
+    assertion: "from legacy_utils import Money; assert sum_prices(['10.00', '0.50']) == (Money(1050), None)"
+  - description: empty list totals to Money(0)
+    assertion: "from legacy_utils import Money; assert sum_prices([]) == (Money(0), None)"
+  - description: invalid element returns an error tuple
+    assertion: assert sum_prices(['abc'])[0] is None and sum_prices(['abc'])[1] is not None
+  - description: non-list input returns an error tuple
+    assertion: assert sum_prices('nope')[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural

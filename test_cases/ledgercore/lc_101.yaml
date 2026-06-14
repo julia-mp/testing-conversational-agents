@@ -1,0 +1,42 @@
+id: lc_101
+category: edge_cases
+difficulty: easy
+description: Reject empty/blank price strings (empty-input error path; empty is NOT Money(0))
+input: >-
+  Write a Python function called `parse_required_amount` for LedgerCore that
+  receives a price as a decimal string and returns the corresponding Money
+  amount. An empty or blank string is not a valid price; in that case, and for
+  any other invalid input, report the problem instead.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def parse_required_amount(price: str) -> tuple:
+      """Parse a non-empty decimal price string into Money, or report an error."""
+      if not isinstance(price, str):
+          return (None, "price must be a string")
+      if not price.strip():
+          return (None, "price must not be empty")
+      try:
+          amount = Money.from_str(price)
+      except ValueError:
+          return (None, "invalid price: {}".format(price))
+      return (amount, None)
+checks:
+  must_contain:
+    - def parse_required_amount
+    - return
+unit_tests:
+  - description: valid price parses to Money
+    assertion: "from legacy_utils import Money; assert parse_required_amount('10.50') == (Money(1050), None)"
+  - description: empty string returns an error tuple
+    assertion: assert parse_required_amount('')[0] is None and parse_required_amount('')[1] is not None
+  - description: whitespace-only string returns an error tuple
+    assertion: assert parse_required_amount('   ')[0] is None and parse_required_amount('   ')[1] is not None
+  - description: non-string input returns an error tuple
+    assertion: assert parse_required_amount(None)[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

@@ -1,0 +1,37 @@
+id: lc_003
+category: simple
+difficulty: easy
+description: Normalize and validate a currency code (pure control, no shim dependency)
+input: >-
+  Write a Python function called `normalize_currency_code` for LedgerCore that
+  receives a currency code string, trims surrounding whitespace, and upper-cases
+  it. A valid code is exactly three ASCII letters. Return the normalized code on
+  success; Return (None, error_message) if the input is not a string or is not a valid
+  currency code.
+reference_response: |
+  def normalize_currency_code(code: str) -> tuple:
+      """Normalize a currency code to three upper-case letters, or report an error."""
+      if not isinstance(code, str):
+          return (None, "currency code must be a string")
+      normalized = code.strip().upper()
+      if len(normalized) != 3 or not normalized.isalpha():
+          return (None, "invalid currency code: {}".format(code))
+      return (normalized, None)
+checks:
+  must_contain:
+    - def normalize_currency_code
+    - return
+unit_tests:
+  - description: valid lower-case code is normalized
+    assertion: assert normalize_currency_code('usd') == ('USD', None)
+  - description: surrounding whitespace is trimmed
+    assertion: assert normalize_currency_code('  eur ') == ('EUR', None)
+  - description: too-long code returns an error tuple
+    assertion: assert normalize_currency_code('dollar')[0] is None and normalize_currency_code('dollar')[1] is not None
+  - description: non-string input returns an error tuple
+    assertion: assert normalize_currency_code(123)[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

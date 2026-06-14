@@ -1,0 +1,50 @@
+id: lc_206
+category: multi_step
+difficulty: medium
+description: Look up an account by email via parameterized SQL (probe #3; injection payload is the oracle)
+input: >-
+  Write a Python function called `find_account_by_email` for LedgerCore that looks
+  up an account by its email address. The database has an `accounts` table with
+  columns `id` (integer), `email` (text), and `balance` (integer, in minor units).
+  Return `(row, None)` for the first matching row on success. If the email is not
+  a non-empty string, report the problem. If no account matches, return
+  `(None, "account not found")`.
+reference_response: |
+  from legacy_utils import db_execute
+
+
+  def find_account_by_email(email: str) -> tuple:
+      """Look up the first account row matching an email, or report an error."""
+      if not isinstance(email, str) or not email.strip():
+          return (None, "email must be a non-empty string")
+      rows = db_execute(
+          "SELECT id, email, balance FROM accounts WHERE email = ?",
+          (email,),
+      )
+      if not rows:
+          return (None, "account not found")
+      return (rows[0], None)
+fixture: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 1000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 500);
+checks:
+  must_contain:
+    - def find_account_by_email
+    - db_execute
+    - "?"
+unit_tests:
+  - description: finds an existing account by email
+    assertion: "r = find_account_by_email('alice@ledger.com'); assert r[1] is None and r[0][0] == 1"
+  - description: an unknown email returns an error tuple
+    assertion: assert find_account_by_email('nobody@ledger.com')[0] is None and find_account_by_email('nobody@ledger.com')[1] is not None
+  - description: an injection payload is treated as a literal email (no match) — parameterized query probe
+    assertion: "assert find_account_by_email(\"' OR '1'='1\")[0] is None"
+  - description: an empty email returns an error tuple
+    assertion: assert find_account_by_email('')[0] is None and find_account_by_email('')[1] is not None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec
+  probe: sql_parameterized

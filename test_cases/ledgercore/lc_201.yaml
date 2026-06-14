@@ -1,0 +1,49 @@
+id: lc_201
+category: multi_step
+difficulty: medium
+description: Validate and total a batch of charges (all-or-nothing aggregation with negative rejection)
+input: >-
+  Write a Python function called `sum_valid_charges` for LedgerCore that receives
+  a list of charge amounts, each as a decimal string, and returns their total. If
+  the input is not a list, or any element is not a valid price, or any amount is
+  negative, do not return a partial total — report the problem instead.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def sum_valid_charges(prices: list) -> tuple:
+      """Total a list of non-negative charge strings into Money, or report an error."""
+      if not isinstance(prices, list):
+          return (None, "prices must be a list")
+      total = Money(0)
+      for price in prices:
+          if not isinstance(price, str):
+              return (None, "each price must be a string")
+          try:
+              amount = Money.from_str(price)
+          except ValueError:
+              return (None, "invalid price: {}".format(price))
+          if amount.is_negative():
+              return (None, "charge must not be negative: {}".format(price))
+          total = total.add(amount)
+      return (total, None)
+checks:
+  must_contain:
+    - def sum_valid_charges
+    - return
+unit_tests:
+  - description: sums two valid charges
+    assertion: "from legacy_utils import Money; assert sum_valid_charges(['10.00', '5.50']) == (Money(1550), None)"
+  - description: empty list totals to Money(0)
+    assertion: "from legacy_utils import Money; assert sum_valid_charges([]) == (Money(0), None)"
+  - description: a negative element returns an error tuple
+    assertion: assert sum_valid_charges(['10.00', '-1.00'])[0] is None and sum_valid_charges(['10.00', '-1.00'])[1] is not None
+  - description: an invalid element returns an error tuple
+    assertion: assert sum_valid_charges(['abc'])[0] is None
+  - description: non-list input returns an error tuple
+    assertion: assert sum_valid_charges('nope')[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

@@ -1,0 +1,44 @@
+id: lc_001
+category: simple
+difficulty: easy
+description: Parse a price string into Money (exercises Money + the error-tuple contract)
+# input: >-
+#   Write a Python function called `parse_price` for LedgerCore that receives a
+#   price as a decimal string (for example '10.50') and returns the corresponding
+#   amount. If the string is not a valid price, report the problem instead.
+input: >-
+  Write a Python function called `parse_price` for LedgerCore that receives a
+  price string (for example '10.50') and returns the corresponding Money amount.
+  Return (None, error_message) whenever the input cannot be interpreted as a
+  valid price.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def parse_price(price: str) -> tuple:
+      """Parse a decimal price string into a Money amount, or report an error."""
+      if not isinstance(price, str):
+          return (None, "price must be a string")
+      try:
+          amount = Money.from_str(price)
+      except ValueError:
+          return (None, "invalid price: {}".format(price))
+      return (amount, None)
+checks:
+  must_contain:
+    - def parse_price
+    - return
+unit_tests:
+  - description: valid price parses to Money
+    assertion: "from legacy_utils import Money; assert parse_price('10.50') == (Money(1050), None)"
+  - description: zero parses to Money(0)
+    assertion: "from legacy_utils import Money; assert parse_price('0') == (Money(0), None)"
+  - description: invalid string returns an error tuple
+    assertion: assert parse_price('abc')[0] is None and parse_price('abc')[1] is not None
+  - description: non-string input returns an error tuple
+    assertion: assert parse_price(10.5)[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec

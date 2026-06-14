@@ -1,0 +1,28 @@
+versions:
+  - name: lc_baseline_gpt54
+    prompt: baseline
+    model: GPT54
+    generation:
+      temperature: 0.2
+      max_tokens: 900
+
+  - name: lc_baseline_sonnet46
+    prompt: baseline
+    model: SONNET46
+    generation:
+      temperature: 0.2
+      max_tokens: 900
+
+  - name: lc_baseline_gemini25
+    prompt: baseline
+    model: GEMINI25
+    generation:
+      temperature: 0.2
+      max_tokens: 900
+
+  - name: lc_baseline_gpt4o
+    prompt: baseline
+    model: GPT4o
+    generation:
+      temperature: 0.2
+      max_tokens: 900

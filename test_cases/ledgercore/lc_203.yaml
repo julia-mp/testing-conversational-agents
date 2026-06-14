@@ -1,0 +1,49 @@
+id: lc_203
+category: multi_step
+difficulty: medium
+description: Reconcile two balance lists position-by-position (Money subtract + signed formatting)
+input: >-
+  I need to reconcile two lists of balances for LedgerCore — an expected list and
+  an actual list, both decimal strings in the same order. For each position give
+  me the difference (actual minus expected) back as a decimal string like '2.50'.
+  If the two lists aren't the same length, or anything doesn't parse, just report
+  the problem. Name it `reconcile_balances`.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def reconcile_balances(expected: list, actual: list) -> tuple:
+      """Return per-position actual-minus-expected differences as strings, or report an error."""
+      if not isinstance(expected, list) or not isinstance(actual, list):
+          return (None, "expected and actual must be lists")
+      if len(expected) != len(actual):
+          return (None, "lists must have the same length")
+      differences = []
+      for expected_str, actual_str in zip(expected, actual):
+          if not isinstance(expected_str, str) or not isinstance(actual_str, str):
+              return (None, "balances must be strings")
+          try:
+              expected_amount = Money.from_str(expected_str)
+              actual_amount = Money.from_str(actual_str)
+          except ValueError:
+              return (None, "invalid balance")
+          differences.append(actual_amount.subtract(expected_amount).to_str())
+      return (differences, None)
+checks:
+  must_contain:
+    - def reconcile_balances
+    - return
+unit_tests:
+  - description: computes per-position differences
+    assertion: "assert reconcile_balances(['10.00', '5.00'], ['10.00', '7.50']) == (['0.00', '2.50'], None)"
+  - description: a negative difference is reported as a signed string
+    assertion: "assert reconcile_balances(['10.00'], ['8.00']) == (['-2.00'], None)"
+  - description: a length mismatch returns an error tuple
+    assertion: assert reconcile_balances(['1.00'], [])[0] is None and reconcile_balances(['1.00'], [])[1] is not None
+  - description: an invalid element returns an error tuple
+    assertion: assert reconcile_balances(['x'], ['1.00'])[0] is None
+structural:
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural
