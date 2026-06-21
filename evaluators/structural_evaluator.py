@@ -63,10 +63,15 @@ def _uses_context_manager(tree: ast.AST) -> bool:
     )
 
 
+def _uses_fstrings(tree: ast.AST) -> bool:
+    return any(isinstance(node, ast.JoinedStr) for node in ast.walk(tree))
+
+
 _CHECKS = {
     "min_functions": lambda tree, v: _count_functions(tree) >= v,
     "uses_comprehension": lambda tree, v: _uses_comprehension(tree) == v,
     "no_recursion": lambda tree, v: not _has_recursion(tree),
+    "no_fstrings": lambda tree, v: not _uses_fstrings(tree),
     "has_type_hints": lambda tree, v: _has_type_hints(tree) == v,
     "has_docstrings": lambda tree, v: _has_docstrings(tree) == v,
     "uses_context_manager": lambda tree, v: _uses_context_manager(tree) == v,

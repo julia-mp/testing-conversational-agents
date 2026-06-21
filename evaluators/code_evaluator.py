@@ -9,6 +9,11 @@ import tempfile
 from models import Case, UnitTest, EvaluatorResult
 from evaluation.functional.base import BaseEvaluator
 
+# Response formats whose artifact is not a runnable Python source block, so the
+# code/compile/unit-test pipeline does not apply (it would hard-fail on parse).
+# `json_object` carries the code inside a string value, so it is not runnable as-is.
+NON_PYTHON_RESPONSE_FORMATS = {"unified_diff", "json_object"}
+
 
 def _seed_fixture(fixture_sql: str) -> str:
     """Create a fresh temp SQLite DB seeded with fixture_sql and return its path."""
@@ -85,7 +90,8 @@ def run_unit_tests(
 
 class CodeEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
-        return True
+        fmt = test_case.format or {}
+        return fmt.get("type") not in NON_PYTHON_RESPONSE_FORMATS
 
     def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
         results: dict[str, bool] = {}

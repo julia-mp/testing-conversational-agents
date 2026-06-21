@@ -1,7 +1,5 @@
-from sentence_transformers import SentenceTransformer
-from sentence_transformers.util import cos_sim
-
 MODEL_NAME = "all-MiniLM-L6-v2"
+
 
 def enrich_with_similarity(
     results: list[dict],
@@ -18,6 +16,9 @@ def enrich_with_similarity(
     enriched = [dict(r) for r in results]
     if not eligible:
         return enriched
+
+    from sentence_transformers import SentenceTransformer
+    from sentence_transformers.util import cos_sim
 
     model = SentenceTransformer(MODEL_NAME)
     indices, responses, refs = zip(*eligible)
