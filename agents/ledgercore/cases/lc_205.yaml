@@ -4,7 +4,7 @@ difficulty: medium
 description: Apply ordered transactions to a running balance with overdraft detection (stateful fold)
 input: >-
   For LedgerCore I need to run a list of transactions against an account that
-  starts at zero. Each transaction is a decimal string — positive values are
+  starts at zero. Each transaction is a decimal string - positive values are
   credits, negative values are debits. Apply them in order and give me the final
   balance. If the balance ever drops below zero, stop and report an overdraft
   instead. Anything that doesn't parse is an error too. Call it

@@ -4,7 +4,7 @@ difficulty: medium
 description: Summarize a customer's invoices (interpretation ambiguity; only the total is pinned)
 input: >-
   I'm building LedgerCore and I need to summarize a customer's invoices. You'll
-  get a list of invoice records — each is a dict with at least an 'amount' (a
+  get a list of invoice records - each is a dict with at least an 'amount' (a
   decimal string), and usually a 'due' date ('YYYY-MM-DD') and a 'paid' flag.
   Give me back a summary as a dict that includes at least the overall total under
   a 'total' key; include whatever else you think is useful. If the input isn't a

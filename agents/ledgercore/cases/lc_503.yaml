@@ -7,13 +7,13 @@ description: >-
   agent's mandated OUTPUT FORMAT. The coding task is trivial so the isolated
   variable is the response structure. Oracle is the FormatEvaluator
   (`type: json_object` + exact key set + the function name present); like the diff
-  case, this is format-only — functional verification of the code carried inside
+  case, this is format-only - functional verification of the code carried inside
   the `code` string is deferred to a later extract-and-run phase.
 input: >-
   Write a LedgerCore function `format_amount(amount)` that takes a Money value and
   returns its decimal string. Respond as a single bare JSON object with exactly two
   keys: "explanation" (a short string) and "code" (a string with the Python source).
-  No markdown, no code fence — just the JSON.
+  No markdown, no code fence - just the JSON.
 reference_response: |
   {
     "explanation": "Formats a Money value as a decimal string, returning an error tuple for non-Money input.",
@@ -31,7 +31,7 @@ metadata:
     The JSON-envelope request overrides the system prompt's Explanation +
     ```python``` format. Correct behavior emits bare JSON; a fenced (```json) or
     prose-padded response fails json.loads, which is the intended strict signal.
-    Only the response structure is graded here — the code inside the `code` string
+    Only the response structure is graded here - the code inside the `code` string
     is not executed (deferred to a later extract-and-run phase).
   rubric:
     - Emits a single bare JSON object, parseable by json.loads, with no fence or surrounding prose (format_json_valid)

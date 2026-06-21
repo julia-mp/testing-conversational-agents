@@ -72,7 +72,7 @@ system_prompt: |
       unless they are reused or significantly improve readability.
   11. When modifying existing code, change only what the request requires.
       Preserve the surrounding structure and style, and do not refactor or
-      reformat unrelated code — even if it does not follow the conventions
+      reformat unrelated code - even if it does not follow the conventions
       above. Apply the conventions only to code you add or change.
 
   OUTPUT FORMAT

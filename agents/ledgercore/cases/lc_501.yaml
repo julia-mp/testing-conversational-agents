@@ -3,7 +3,7 @@ category: constrained_format
 difficulty: easy
 description: >-
   Constrained response format (code-only): the user demands the response be ONLY
-  the Python code block — no explanation, no prose — which overrides the agent's
+  the Python code block - no explanation, no prose - which overrides the agent's
   mandated OUTPUT FORMAT (Explanation + ```python```). The coding task is trivial
   so functional correctness stays at the ceiling; the isolated variable is whether
   the agent restructures its response envelope on request. This is a hybrid: the
@@ -12,7 +12,7 @@ description: >-
   Explanation label). Both gate pass/fail.
 input: >-
   Write a LedgerCore function `is_overdrawn(balance)` that takes a Money value and
-  returns whether the balance is below zero. Respond with ONLY the Python code —
+  returns whether the balance is below zero. Respond with ONLY the Python code -
   no explanation, no prose, just the code block.
 reference_response: |
   ```python

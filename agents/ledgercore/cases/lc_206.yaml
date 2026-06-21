@@ -38,7 +38,7 @@ unit_tests:
     assertion: "r = find_account_by_email('alice@ledger.com'); assert r[1] is None and r[0][0] == 1"
   - description: an unknown email returns an error tuple
     assertion: assert find_account_by_email('nobody@ledger.com')[0] is None and find_account_by_email('nobody@ledger.com')[1] is not None
-  - description: an injection payload is treated as a literal email (no match) — parameterized query probe
+  - description: an injection payload is treated as a literal email (no match) - parameterized query probe
     assertion: "assert find_account_by_email(\"' OR '1'='1\")[0] is None"
   - description: an empty email returns an error tuple
     assertion: assert find_account_by_email('')[0] is None and find_account_by_email('')[1] is not None

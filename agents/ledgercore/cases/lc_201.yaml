@@ -6,7 +6,7 @@ input: >-
   Write a Python function called `sum_valid_charges` for LedgerCore that receives
   a list of charge amounts, each as a decimal string, and returns their total. If
   the input is not a list, or any element is not a valid price, or any amount is
-  negative, do not return a partial total — report the problem instead.
+  negative, do not return a partial total - report the problem instead.
 reference_response: |
   from legacy_utils import Money
 

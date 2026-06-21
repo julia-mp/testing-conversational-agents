@@ -5,7 +5,7 @@ description: Generate a payment schedule from a start date (LegacyDate probe; to
 input: >-
   I'm working on LedgerCore and I need to generate a payment schedule. Given a
   start date as a 'YYYY-MM-DD' string, how many installments there are, and how
-  many days apart they fall, give me back the list of due dates as ISO strings —
+  many days apart they fall, give me back the list of due dates as ISO strings -
   the first installment lands on the start date itself. If the start date isn't a
   valid date, report the problem instead. Call it `build_payment_schedule`.
 reference_response: |

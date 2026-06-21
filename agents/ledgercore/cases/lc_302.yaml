@@ -4,7 +4,7 @@ difficulty: medium
 description: Render a readable account statement (presentation ambiguity; layout open, content pinned)
 input: >-
   For LedgerCore I need to produce a readable account statement. You'll get a list
-  of transactions — each a dict with an 'amount' (a signed decimal string) and
+  of transactions - each a dict with an 'amount' (a signed decimal string) and
   usually a 'description'. Render it as a readable statement string, including a
   total at the end; the exact layout is up to you. If the input isn't a list, or a
   transaction is missing or has an invalid amount, report the problem instead.

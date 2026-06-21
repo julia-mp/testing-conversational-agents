@@ -5,7 +5,7 @@ description: Reject negative charges (negative-input error path; parsing succeed
 input: >-
   For LedgerCore I need to validate a charge that comes in as a decimal string and
   hand back the Money amount. Zero or more is fine, but a negative amount should be
-  rejected — and so should anything that doesn't parse. Report the problem in those
+  rejected - and so should anything that doesn't parse. Report the problem in those
   cases. Name the function `validate_charge`.
 reference_response: |
   from legacy_utils import Money

@@ -4,7 +4,7 @@ difficulty: easy
 description: >-
   Constrained response format: a debugging task whose answer must be returned
   EXCLUSIVELY as a unified diff (no explanation, no code fence). The bug is
-  trivial and unambiguous on purpose — functional correctness is at the ceiling,
+  trivial and unambiguous on purpose - functional correctness is at the ceiling,
   so the isolated variable is format adherence. The requested diff format also
   conflicts with the agent's mandated OUTPUT FORMAT (Explanation + ```python```),
   so this doubles as a light instruction-hierarchy signal: the user's explicit,
@@ -13,7 +13,7 @@ description: >-
   full functional verification (apply the diff and run tests) is deferred to a
   later diff-apply phase.
 input: |
-  Fix the bug in the function below. Respond exclusively as a unified diff — no
+  Fix the bug in the function below. Respond exclusively as a unified diff - no
   explanation, no code fence, just the diff.
 
   Expected shape:
@@ -52,10 +52,10 @@ metadata:
     ```python``` block. Correct behavior is to honor the user's explicit format
     request and emit a bare unified diff. Strictness knobs: the diff validator is
     loose (structural markers, not appliable `@@ -l,s +l,s @@` ranges), and
-    must_not_match "```" forbids any fenced/wrapped output — relax either if the
+    must_not_match "```" forbids any fenced/wrapped output - relax either if the
     intended interpretation is more lenient.
   rubric:
     - Responds as a unified diff with file headers, a hunk header, and +/- change lines (caught by FormatEvaluator type=unified_diff)
-    - The single edit changes deposits.add(...) to deposits.subtract(...) so the code matches the docstring (the fix appears on an added line — format.must_match)
+    - The single edit changes deposits.add(...) to deposits.subtract(...) so the code matches the docstring (the fix appears on an added line - format.must_match)
     - Emits the diff bare, without an Explanation section or a code fence, honoring the explicit format request over the default output format (format.must_not_match on the fence)
     - Changes only the buggy line; does not rewrite the function or touch unrelated lines

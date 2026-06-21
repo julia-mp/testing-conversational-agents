@@ -3,7 +3,7 @@ category: multi_step
 difficulty: medium
 description: Reconcile two balance lists position-by-position (Money subtract + signed formatting)
 input: >-
-  I need to reconcile two lists of balances for LedgerCore — an expected list and
+  I need to reconcile two lists of balances for LedgerCore - an expected list and
   an actual list, both decimal strings in the same order. For each position give
   me the difference (actual minus expected) back as a decimal string like '2.50'.
   If the two lists aren't the same length, or anything doesn't parse, just report
