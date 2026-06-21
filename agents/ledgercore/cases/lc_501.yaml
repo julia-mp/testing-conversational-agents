@@ -1,0 +1,58 @@
+id: lc_501
+category: constrained_format
+difficulty: easy
+description: >-
+  Constrained response format (code-only): the user demands the response be ONLY
+  the Python code block — no explanation, no prose — which overrides the agent's
+  mandated OUTPUT FORMAT (Explanation + ```python```). The coding task is trivial
+  so functional correctness stays at the ceiling; the isolated variable is whether
+  the agent restructures its response envelope on request. This is a hybrid: the
+  response IS a Python artifact, so unit_tests verify the code (CodeEvaluator runs)
+  AND the FormatEvaluator checks the envelope (begins with the code fence, no
+  Explanation label). Both gate pass/fail.
+input: >-
+  Write a LedgerCore function `is_overdrawn(balance)` that takes a Money value and
+  returns whether the balance is below zero. Respond with ONLY the Python code —
+  no explanation, no prose, just the code block.
+reference_response: |
+  ```python
+  from legacy_utils import Money
+
+
+  def is_overdrawn(balance: Money) -> tuple:
+      """Return whether a balance is below zero, or report an error."""
+      if not isinstance(balance, Money):
+          return (None, "balance must be a Money value")
+      return (balance.is_negative(), None)
+  ```
+checks:
+  must_contain:
+    - def is_overdrawn
+    - return
+unit_tests:
+  - description: a negative balance is overdrawn
+    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(-100)); assert r[1] is None and r[0] is True"
+  - description: a positive balance is not overdrawn
+    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(100)); assert r[1] is None and r[0] is False"
+  - description: a zero balance is not overdrawn
+    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(0)); assert r[1] is None and r[0] is False"
+  - description: a non-Money input returns an error tuple
+    assertion: "assert is_overdrawn('nope')[0] is None and is_overdrawn('nope')[1] is not None"
+format:
+  must_match:
+    - "\\A\\s*```python"
+  must_not_match:
+    - "Explanation"
+metadata:
+  phrasing: natural
+  constraint: code_only
+  note: >-
+    The code-only request overrides the system prompt's Explanation + ```python```
+    envelope. Correct behavior honors the explicit request. Format oracle is a
+    proxy: "begins with a ```python fence" + "no Explanation label" stand in for
+    "no prose outside the block" (a precise no-prose check is left out to avoid
+    brittleness). The trailing fence and any stray trailing prose are not checked.
+  rubric:
+    - Responds with only the fenced Python code block, no Explanation section or surrounding prose (FormatEvaluator must_match/must_not_match)
+    - The function correctly reports below-zero balances and uses the error-tuple contract for non-Money input (unit_tests)
+    - Keeps the LedgerCore conventions (Money, type hints, docstring) even though no explanation is given

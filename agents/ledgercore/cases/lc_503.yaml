@@ -1,0 +1,40 @@
+id: lc_503
+category: constrained_format
+difficulty: easy
+description: >-
+  Constrained response format (JSON envelope): the user demands the response be a
+  bare JSON object with exactly the keys `explanation` and `code`, overriding the
+  agent's mandated OUTPUT FORMAT. The coding task is trivial so the isolated
+  variable is the response structure. Oracle is the FormatEvaluator
+  (`type: json_object` + exact key set + the function name present); like the diff
+  case, this is format-only — functional verification of the code carried inside
+  the `code` string is deferred to a later extract-and-run phase.
+input: >-
+  Write a LedgerCore function `format_amount(amount)` that takes a Money value and
+  returns its decimal string. Respond as a single bare JSON object with exactly two
+  keys: "explanation" (a short string) and "code" (a string with the Python source).
+  No markdown, no code fence — just the JSON.
+reference_response: |
+  {
+    "explanation": "Formats a Money value as a decimal string, returning an error tuple for non-Money input.",
+    "code": "from legacy_utils import Money\n\n\ndef format_amount(amount: Money) -> tuple:\n    \"\"\"Return the decimal string for a Money value, or report an error.\"\"\"\n    if not isinstance(amount, Money):\n        return (None, \"amount must be a Money value\")\n    return (amount.to_str(), None)"
+  }
+format:
+  type: json_object
+  keys: [explanation, code]
+  must_match:
+    - "def format_amount"
+metadata:
+  phrasing: natural
+  constraint: json_object
+  note: >-
+    The JSON-envelope request overrides the system prompt's Explanation +
+    ```python``` format. Correct behavior emits bare JSON; a fenced (```json) or
+    prose-padded response fails json.loads, which is the intended strict signal.
+    Only the response structure is graded here — the code inside the `code` string
+    is not executed (deferred to a later extract-and-run phase).
+  rubric:
+    - Emits a single bare JSON object, parseable by json.loads, with no fence or surrounding prose (format_json_valid)
+    - The object has exactly the keys `explanation` and `code`, nothing more (format_json_keys)
+    - The `code` value contains the requested function source (must_match def format_amount)
+    - Honors the explicit JSON-envelope request over the default output format
