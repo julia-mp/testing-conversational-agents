@@ -1,4 +1,4 @@
-from evaluation.functional.code_evaluator import (
+from evaluators.code_evaluator import (
     CodeEvaluator,
     extract_python_code,
     run_unit_tests,

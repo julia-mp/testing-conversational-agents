@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from models import Case, UnitTest, EvaluatorResult
-from evaluation.functional.base import BaseEvaluator
+from evaluators.base import BaseEvaluator
 
 # Response formats whose artifact is not a runnable Python source block, so the
 # code/compile/unit-test pipeline does not apply (it would hard-fail on parse).

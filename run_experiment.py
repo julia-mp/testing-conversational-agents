@@ -3,9 +3,9 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from experiments.loaders import load_experiment_config, load_agent_version
-from experiments.storage import get_output_path, find_latest_raw_path, parse_run_id_from_raw_path
-from experiments.runner import run_generation_phase, run_evaluation_phase
+from core.loaders import load_experiment_config, load_agent_version
+from core.storage import get_output_path, find_latest_raw_path, parse_run_id_from_raw_path
+from core.runner import run_generation_phase, run_evaluation_phase
 
 CONFIGS_DIR = Path("experiments/configs")
 

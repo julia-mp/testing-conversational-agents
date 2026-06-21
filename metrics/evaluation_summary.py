@@ -1,7 +1,7 @@
 from collections import defaultdict
 from typing import Any, Callable, TypedDict
 
-from evaluation.functional.metrics import K_VALUES, calculate_pass_at_k
+from metrics.metrics import K_VALUES, calculate_pass_at_k
 
 class Stats(TypedDict):
     total: int

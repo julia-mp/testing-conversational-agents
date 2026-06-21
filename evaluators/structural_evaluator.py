@@ -1,7 +1,7 @@
 import ast
 
-from evaluation.functional.base import BaseEvaluator
-from evaluation.functional.code_evaluator import extract_python_code
+from evaluators.base import BaseEvaluator
+from evaluators.code_evaluator import extract_python_code
 from models import Case, EvaluatorResult
 
 

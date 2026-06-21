@@ -6,17 +6,17 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agents.base_agent import BaseAgent
+from core.base_agent import BaseAgent
 from models import ExperimentConfig, ExecutionResult, AgentResponse, EvaluationResult
 from models.agent_version import AgentVersion
-from evaluation.functional.base import BaseEvaluator
-from evaluation.functional.checks_evaluator import ChecksEvaluator
-from evaluation.functional.code_evaluator import CodeEvaluator
-from evaluation.functional.structural_evaluator import StructuralEvaluator
-from evaluation.functional.format_evaluator import FormatEvaluator
-from experiments.evaluation_summary import EvaluationSummary
-from experiments.loaders import load_test_cases, load_prompt
-from experiments.storage import get_output_path, save_results
+from evaluators.base import BaseEvaluator
+from evaluators.check_evaluator import ChecksEvaluator
+from evaluators.code_evaluator import CodeEvaluator
+from evaluators.structural_evaluator import StructuralEvaluator
+from evaluators.format_evaluator import FormatEvaluator
+from metrics.evaluation_summary import EvaluationSummary
+from core.loaders import load_test_cases, load_prompt
+from core.storage import get_output_path, save_results
 
 EVALUATOR_SETS: dict[str, list[BaseEvaluator]] = {
     "code_generator": [

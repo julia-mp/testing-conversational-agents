@@ -3,9 +3,9 @@ from collections import defaultdict
 from math import comb
 from pathlib import Path
 
-from evaluation.functional.similarity import enrich_with_similarity, mean_similarity
-from experiments.loaders import load_test_cases
-from experiments.storage import load_processed_results
+from metrics.similarity import enrich_with_similarity, mean_similarity
+from core.loaders import load_test_cases
+from core.storage import load_processed_results
 
 K_VALUES = (1, 3, 5)
 

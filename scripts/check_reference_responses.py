@@ -7,10 +7,10 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from evaluation.functional.checks_evaluator import ChecksEvaluator
-from evaluation.functional.code_evaluator import extract_python_code, run_unit_tests
-from evaluation.functional.structural_evaluator import StructuralEvaluator
-from experiments.loaders import load_test_cases
+from evaluators.check_evaluator import ChecksEvaluator
+from evaluators.code_evaluator import extract_python_code, run_unit_tests
+from evaluators.structural_evaluator import StructuralEvaluator
+from core.loaders import load_test_cases
 from models import Case
 
 EVALUATORS = [ChecksEvaluator(), StructuralEvaluator()]

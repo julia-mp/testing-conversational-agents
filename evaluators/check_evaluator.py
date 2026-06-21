@@ -1,5 +1,5 @@
 from models import Case
-from evaluation.functional.base import BaseEvaluator, EvaluatorResult
+from evaluators.base import BaseEvaluator, EvaluatorResult
 
 class ChecksEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:

@@ -1,7 +1,7 @@
 import json
 import re
 
-from evaluation.functional.base import BaseEvaluator
+from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult
 
 

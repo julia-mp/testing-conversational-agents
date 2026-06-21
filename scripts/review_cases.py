@@ -7,10 +7,10 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agents.base_agent import BaseAgent
-from evaluation.functional.code_evaluator import extract_python_code
-from experiments.loaders import load_agent_version, load_test_cases, load_prompt
-from experiments.runner import EVALUATOR_SETS
+from core.base_agent import BaseAgent
+from evaluators.code_evaluator import extract_python_code
+from core.loaders import load_agent_version, load_test_cases, load_prompt
+from core.runner import EVALUATOR_SETS
 from models import Case
 
 SEP = "─" * 72

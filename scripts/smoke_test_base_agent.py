@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Quick smoke test for BaseAgent -> LiteLLM call path."""
 
-from agents.base_agent import BaseAgent
+from core.base_agent import BaseAgent
 
 # ---- Edit this config block for your smoke test ----
 # Use gemini/... to avoid Vertex routing when testing with Gemini API key.
