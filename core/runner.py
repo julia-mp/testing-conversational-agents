@@ -13,6 +13,7 @@ from evaluation.functional.base import BaseEvaluator
 from evaluation.functional.checks_evaluator import ChecksEvaluator
 from evaluation.functional.code_evaluator import CodeEvaluator
 from evaluation.functional.structural_evaluator import StructuralEvaluator
+from evaluation.functional.format_evaluator import FormatEvaluator
 from experiments.evaluation_summary import EvaluationSummary
 from experiments.loaders import load_test_cases, load_prompt
 from experiments.storage import get_output_path, save_results
@@ -22,11 +23,13 @@ EVALUATOR_SETS: dict[str, list[BaseEvaluator]] = {
         ChecksEvaluator(),
         CodeEvaluator(),
         StructuralEvaluator(),
+        FormatEvaluator(),
     ],
     "ledgercore": [
         ChecksEvaluator(),
         CodeEvaluator(),
         StructuralEvaluator(),
+        FormatEvaluator(),
     ],
 }
 

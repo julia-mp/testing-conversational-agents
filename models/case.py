@@ -19,6 +19,7 @@ class Case(BaseModel):
     reference_response: str | None = None
     checks: DeterministicChecks | None = None
     structural: dict[str, Any] | None = None
+    format: dict[str, Any] | None = None
     unit_tests: list[UnitTest] | None = None
     fixture: str | None = None
     metadata: dict | None = None
