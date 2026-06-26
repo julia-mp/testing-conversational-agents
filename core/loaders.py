@@ -11,10 +11,6 @@ from models.agent_version import AgentVersion
 
 MODELS_PATH = ROOT / "experiments" / "models.yaml"
 
-def _load_models_registry() -> dict:
-    with open(MODELS_PATH, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)["models"]
-
 def load_experiment_config(config_path: str) -> ExperimentConfig:
     with open(config_path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
@@ -40,7 +36,7 @@ def load_agent_version(name: str) -> AgentVersion:
     raise ValueError(f"Version '{name}' not found in any agent versions.yaml")
 
 def load_test_cases(agent_name: str) -> list[Case]:
-    directory = ROOT / "test_cases" / agent_name
+    directory = ROOT / "agents" / agent_name / "cases"
     cases = []
     for path in sorted(directory.glob("*.yaml")):
         with open(path, "r", encoding="utf-8") as f:
@@ -51,3 +47,7 @@ def load_prompt(agent_name: str, prompt_name: str) -> str:
     path = ROOT / "agents" / agent_name / "prompts" / f"{prompt_name}.yaml"
     with open(path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)["system_prompt"]
+
+def _load_models_registry() -> dict:
+    with open(MODELS_PATH, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)["models"]

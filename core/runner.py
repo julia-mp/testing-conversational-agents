@@ -6,54 +6,16 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.base_agent import BaseAgent
-from models import ExperimentConfig, ExecutionResult, AgentResponse, EvaluationResult
+from agents.registry import AGENTS
+from models import Case, ExperimentConfig, ExecutionResult, EvaluationResult
 from models.agent_version import AgentVersion
+from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
-from evaluators.check_evaluator import ChecksEvaluator
-from evaluators.code_evaluator import CodeEvaluator
-from evaluators.structural_evaluator import StructuralEvaluator
-from evaluators.format_evaluator import FormatEvaluator
+
 from metrics.evaluation_summary import EvaluationSummary
 from core.loaders import load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
-
-EVALUATOR_SETS: dict[str, list[BaseEvaluator]] = {
-    "code_generator": [
-        ChecksEvaluator(),
-        CodeEvaluator(),
-        StructuralEvaluator(),
-        FormatEvaluator(),
-    ],
-    "ledgercore": [
-        ChecksEvaluator(),
-        CodeEvaluator(),
-        StructuralEvaluator(),
-        FormatEvaluator(),
-    ],
-}
-
-def _truncate_text(text: str, max_chars: int = 800) -> str:
-    stripped = text.strip()
-    if len(stripped) <= max_chars:
-        return stripped
-    return stripped[:max_chars] + "\n... [truncated]"
-
-def _print_evaluation_failure(
-    execution: ExecutionResult,
-    checks: dict[str, bool],
-) -> None:
-    failed_checks = [name for name, passed in checks.items() if not passed]
-    print(
-        f"[fail] case_id={execution.case_id} "
-        f"run={execution.run_number} "
-        f"version={execution.version} "
-        f"model={execution.model} "
-        f"prompt={execution.prompt}"
-    )
-    print("[fail] failed_checks=" + ", ".join(failed_checks))
-    # print("[fail] output:")
-    # print(_truncate_text(execution.response))
+from core import report
 
 def run_generation_phase(
     config: ExperimentConfig,
@@ -62,27 +24,22 @@ def run_generation_phase(
 ) -> Path:
     agent_name = versions[0].agent
     test_cases = load_test_cases(agent_name)
-    agent = BaseAgent()
+    agent = AGENTS[agent_name]
 
     for version in versions:
         system_prompt = load_prompt(version.agent, version.prompt)
         for test_case in test_cases:
             for run_number in range(config.runs_per_case):
-                print(
-                    f"[generate][{test_case.id}] "
-                    f"version={version.name} "
-                    f"model={version.model} "
-                    f"prompt={version.prompt} "
-                    f"run={run_number + 1}"
+                report.print_generation_progress(
+                    case=test_case,
+                    version=version,
+                    run_number=run_number + 1,
                 )
-                raw_result = agent.generate(
+                result = agent.generate(
                     system_prompt=system_prompt,
-                    user_message=test_case.input,
-                    model=version.model,
-                    temperature=version.generation.temperature,
-                    max_tokens=version.generation.max_tokens,
+                    version=version,
+                    case=test_case,
                 )
-                result = AgentResponse.model_validate(raw_result)
                 execution = ExecutionResult(
                     experiment=config.name,
                     agent=version.agent,
@@ -97,10 +54,58 @@ def run_generation_phase(
                     output_tokens=result.output_tokens,
                     error=result.error,
                     timestamp=datetime.now(),
+                    tool_calls=result.tool_calls,
                 )
                 save_results(config.name, execution, run_id)
 
     return get_output_path(config.name, run_id, processed=False)
+
+def evaluate_execution(
+    execution: ExecutionResult,
+    test_case: Case,
+    evaluators: list[BaseEvaluator] = EVALUATORS,
+) -> EvaluationResult:
+    """Apply the evaluators to one execution and fold their results into a
+    single EvaluationResult. Pure: no IO, no printing, no global state — so the
+    fail/warn/pass precedence below can be unit-tested in isolation."""
+    merged_checks: dict[str, bool] = {}
+    merged_warnings: list[str] = []
+    evaluator_checks: dict[str, dict[str, bool]] = {}
+    for evaluator in evaluators:
+        if evaluator.should_run(test_case):
+            result = evaluator.evaluate(
+                response=execution.response,
+                test_case=test_case,
+                tool_calls=execution.tool_calls,
+            )
+            merged_checks.update(result.checks)
+            merged_warnings.extend(result.warnings)
+            evaluator_checks[type(evaluator).__name__] = result.checks
+
+    # Tri-state precedence: a gating check failure is a functional
+    # regression (fail); otherwise any warning is behavioral drift
+    # (warn); otherwise pass. warn still counts as passed functionally.
+    if not all(merged_checks.values()):
+        status = "fail"
+    elif merged_warnings:
+        status = "warn"
+    else:
+        status = "pass"
+
+    return EvaluationResult(
+        experiment=execution.experiment,
+        case_id=execution.case_id,
+        version=execution.version,
+        model=execution.model,
+        prompt=execution.prompt,
+        run_number=execution.run_number,
+        response=execution.response,
+        status=status,
+        passed=status != "fail",
+        checks=merged_checks,
+        warnings=merged_warnings,
+        evaluator_checks=evaluator_checks,
+    )
 
 def run_evaluation_phase(
     config: ExperimentConfig,
@@ -108,12 +113,12 @@ def run_evaluation_phase(
     raw_path: Path,
     run_id: str,
     overwrite_processed: bool = False,
+    evaluators: list[BaseEvaluator] = EVALUATORS,
 ) -> Path:
     summary = EvaluationSummary()
     agent_name = versions[0].agent
     test_cases = load_test_cases(agent_name)
     test_cases_by_id = {case.id: case for case in test_cases}
-    evaluators = EVALUATOR_SETS[agent_name]
 
     processed_path = get_output_path(config.name, run_id, processed=True)
 
@@ -146,33 +151,20 @@ def run_evaluation_phase(
                 skipped_invalid_case += 1
                 continue
 
-            merged_checks: dict[str, bool] = {}
-            evaluator_checks: dict[str, dict[str, bool]] = {}
-            for evaluator in evaluators:
-                if evaluator.should_run(test_case):
-                    result = evaluator.evaluate(
-                        response=execution.response,
-                        test_case=test_case,
-                    )
-                    merged_checks.update(result.checks)
-                    evaluator_checks[type(evaluator).__name__] = result.checks
-
-            evaluation_result = EvaluationResult(
-                experiment=config.name,
-                case_id=execution.case_id,
-                version=execution.version,
-                model=execution.model,
-                prompt=execution.prompt,
-                run_number=execution.run_number,
-                response=execution.response,
-                passed=all(merged_checks.values()),
-                checks=merged_checks,
-                evaluator_checks=evaluator_checks,
+            evaluation_result = evaluate_execution(
+                execution, test_case, evaluators
             )
-            if not evaluation_result.passed:
-                _print_evaluation_failure(
+            status = evaluation_result.status
+
+            if status == "fail":
+                report.print_evaluation_failure(
                     execution=execution,
                     checks=evaluation_result.checks,
+                )
+            elif status == "warn":
+                report.print_evaluation_warning(
+                    execution=execution,
+                    warnings=evaluation_result.warnings,
                 )
             summary.add(
                 version=execution.version,
@@ -180,6 +172,7 @@ def run_evaluation_phase(
                 prompt=execution.prompt,
                 case_id=execution.case_id,
                 passed=evaluation_result.passed,
+                warned=status == "warn",
                 evaluator_checks=evaluation_result.evaluator_checks,
                 category=test_case.category,
                 difficulty=test_case.difficulty,
@@ -187,10 +180,10 @@ def run_evaluation_phase(
             save_results(config.name, evaluation_result, run_id, processed=True)
             evaluated_count += 1
 
-    print(
-        f"[evaluate] evaluated={evaluated_count} "
-        f"skipped_with_error={skipped_with_error} "
-        f"skipped_invalid_case={skipped_invalid_case}"
+    report.print_evaluation_counts(
+        evaluated=evaluated_count,
+        skipped_with_error=skipped_with_error,
+        skipped_invalid_case=skipped_invalid_case,
     )
     summary.print_report()
 
