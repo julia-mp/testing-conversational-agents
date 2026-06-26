@@ -1,11 +1,16 @@
-from models import Case
+from models import Case, ToolCall
 from evaluators.base import BaseEvaluator, EvaluatorResult
 
-class ChecksEvaluator(BaseEvaluator):
+class ContainmentEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.checks)
 
-    def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
+    def evaluate(
+        self,
+        response: str,
+        test_case: Case,
+        tool_calls: list[ToolCall] | None = None,
+    ) -> EvaluatorResult:
         checks = test_case.checks
         results: dict[str, bool] = {}
         response_lower = response.lower()

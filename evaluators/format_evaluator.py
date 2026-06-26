@@ -2,7 +2,7 @@ import json
 import re
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult
+from models import Case, EvaluatorResult, ToolCall
 
 
 def _check_unified_diff(response: str, spec: dict) -> dict[str, bool]:
@@ -10,7 +10,7 @@ def _check_unified_diff(response: str, spec: dict) -> dict[str, bool]:
 
     Verifies the structural markers only: a `--- `/`+++ ` file-header pair, at
     least one `@@` hunk header, and at least one `+`/`-` change line. It does not
-    require valid `@@ -l,s +l,s @@` line ranges — tighten via `must_match` with a
+    require valid `@@ -l,s +l,s @@` line ranges - tighten via `must_match` with a
     stricter pattern if appliability matters.
     """
     lines = response.splitlines()
@@ -33,7 +33,7 @@ def _check_json_object(response: str, spec: dict) -> dict[str, bool]:
     """Check that the response is a bare JSON object, optionally with an exact key set.
 
     `format.keys`, when present, requires the object's keys to match exactly. The
-    response must be pure JSON — a fenced/wrapped (```json ... ```) or prose-padded
+    response must be pure JSON - a fenced/wrapped (```json ... ```) or prose-padded
     response fails to parse, which is the intended strict signal. Functional
     verification of any code carried inside a string value is out of scope here
     (deferred to a later extract-and-run phase).
@@ -74,7 +74,12 @@ class FormatEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.format)
 
-    def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
+    def evaluate(
+        self,
+        response: str,
+        test_case: Case,
+        tool_calls: list[ToolCall] | None = None,
+    ) -> EvaluatorResult:
         spec = test_case.format or {}
         results: dict[str, bool] = {}
 
@@ -87,13 +92,16 @@ class FormatEvaluator(BaseEvaluator):
                 results.update(validator(response, spec))
 
         for pattern in spec.get("must_match", []):
-            results["format_must_match:{}".format(pattern)] = (
+            results[f"format_must_match:{pattern}"] = (
                 re.search(pattern, response, re.MULTILINE) is not None
             )
 
         for pattern in spec.get("must_not_match", []):
-            results["format_must_not_match:{}".format(pattern)] = (
+            results[f"format_must_not_match:{pattern}"] = (
                 re.search(pattern, response, re.MULTILINE) is None
             )
+
+        if not results:
+            return EvaluatorResult(passed=False, checks={"format_spec_empty": False})
 
         return EvaluatorResult(passed=all(results.values()), checks=results)

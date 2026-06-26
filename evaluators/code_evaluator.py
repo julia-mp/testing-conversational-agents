@@ -1,4 +1,5 @@
 import ast
+import logging
 import os
 import re
 import sqlite3
@@ -6,14 +7,10 @@ import subprocess
 import sys
 import tempfile
 
-from models import Case, UnitTest, EvaluatorResult
+from models import Case, UnitTest, EvaluatorResult, ToolCall
 from evaluators.base import BaseEvaluator
 
-# Response formats whose artifact is not a runnable Python source block, so the
-# code/compile/unit-test pipeline does not apply (it would hard-fail on parse).
-# `json_object` carries the code inside a string value, so it is not runnable as-is.
-NON_PYTHON_RESPONSE_FORMATS = {"unified_diff", "json_object"}
-
+logger = logging.getLogger(__name__)
 
 def _seed_fixture(fixture_sql: str) -> str:
     """Create a fresh temp SQLite DB seeded with fixture_sql and return its path."""
@@ -60,29 +57,17 @@ def run_unit_tests(
             )
             results[test.description] = proc.returncode == 0
             if proc.returncode != 0:
-                print(
-                    f"[unit_test_fail] test={test.description}"
-                )
-                print(
-                    f"[unit_test_fail] assertion={test.assertion}"
-                )
+                logger.debug("[unit_test_fail] test=%s", test.description)
+                logger.debug("[unit_test_fail] assertion=%s", test.assertion)
                 if proc.stdout and proc.stdout.strip():
-                    print("[unit_test_fail] stdout:")
-                    print(proc.stdout.strip())
+                    logger.debug("[unit_test_fail] stdout:\n%s", proc.stdout.strip())
                 if proc.stderr and proc.stderr.strip():
-                    print("[unit_test_fail] stderr:")
-                    print(proc.stderr.strip())
+                    logger.debug("[unit_test_fail] stderr:\n%s", proc.stderr.strip())
         except subprocess.TimeoutExpired:
             results[test.description] = False
-            print(
-                f"[unit_test_fail] test={test.description}"
-            )
-            print(
-                f"[unit_test_fail] reason=timeout>{timeout}s"
-            )
-            print(
-                f"[unit_test_fail] assertion={test.assertion}"
-            )
+            logger.debug("[unit_test_fail] test=%s", test.description)
+            logger.debug("[unit_test_fail] reason=timeout>%ss", timeout)
+            logger.debug("[unit_test_fail] assertion=%s", test.assertion)
         finally:
             if db_path and os.path.exists(db_path):
                 os.remove(db_path)
@@ -90,10 +75,14 @@ def run_unit_tests(
 
 class CodeEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
-        fmt = test_case.format or {}
-        return fmt.get("type") not in NON_PYTHON_RESPONSE_FORMATS
+        return bool(test_case.unit_tests)
 
-    def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
+    def evaluate(
+        self,
+        response: str,
+        test_case: Case,
+        tool_calls: list[ToolCall] | None = None,
+    ) -> EvaluatorResult:
         results: dict[str, bool] = {}
 
         results["response_not_empty"] = bool(response and response.strip())
@@ -112,7 +101,6 @@ class CodeEvaluator(BaseEvaluator):
             return EvaluatorResult(passed=False, checks=results)
         results["code_compiles"] = True
 
-        if test_case.unit_tests:
-            results.update(run_unit_tests(code, test_case.unit_tests, fixture=test_case.fixture))
+        results.update(run_unit_tests(code, test_case.unit_tests, fixture=test_case.fixture))
 
         return EvaluatorResult(passed=all(results.values()), checks=results)

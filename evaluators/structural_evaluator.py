@@ -2,7 +2,7 @@ import ast
 
 from evaluators.base import BaseEvaluator
 from evaluators.code_evaluator import extract_python_code
-from models import Case, EvaluatorResult
+from models import Case, EvaluatorResult, ToolCall
 
 
 def _count_functions(tree: ast.AST) -> int:
@@ -20,6 +20,8 @@ def _uses_comprehension(tree: ast.AST) -> bool:
 
 
 def _has_recursion(tree: ast.AST) -> bool:
+    # Direct self-recursion by name only; misses mutual recursion, method
+    # recursion (self.foo()), and name shadowing.
     for func in ast.walk(tree):
         if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
@@ -67,6 +69,9 @@ def _uses_fstrings(tree: ast.AST) -> bool:
     return any(isinstance(node, ast.JoinedStr) for node in ast.walk(tree))
 
 
+# `min_functions` is a threshold (>= v); `has_*`/`uses_*` are equality (v is the
+# required presence). The `no_*` entries are pure negations and IGNORE v - i.e.
+# `no_fstrings: false` still asserts no f-strings.
 _CHECKS = {
     "min_functions": lambda tree, v: _count_functions(tree) >= v,
     "uses_comprehension": lambda tree, v: _uses_comprehension(tree) == v,
@@ -82,7 +87,12 @@ class StructuralEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.structural)
 
-    def evaluate(self, response: str, test_case: Case) -> EvaluatorResult:
+    def evaluate(
+        self,
+        response: str,
+        test_case: Case,
+        tool_calls: list[ToolCall] | None = None,
+    ) -> EvaluatorResult:
         structural = test_case.structural
         results: dict[str, bool] = {}
 
@@ -98,5 +108,11 @@ class StructuralEvaluator(BaseEvaluator):
         for key, check_fn in _CHECKS.items():
             if key in structural:
                 results[f"structural_{key}"] = check_fn(tree, structural[key])
+
+        for key in set(structural) - _CHECKS.keys():
+            results[f"structural_unknown_key:{key}"] = False
+
+        if not results:
+            return EvaluatorResult(passed=False, checks={"structural_spec_empty": False})
 
         return EvaluatorResult(passed=all(results.values()), checks=results)
