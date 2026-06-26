@@ -3,17 +3,17 @@ import ast
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from evaluators.check_evaluator import ChecksEvaluator
+from evaluators.containment_evaluator import ContainmentEvaluator
 from evaluators.code_evaluator import extract_python_code, run_unit_tests
 from evaluators.structural_evaluator import StructuralEvaluator
 from core.loaders import load_test_cases
 from models import Case
 
-EVALUATORS = [ChecksEvaluator(), StructuralEvaluator()]
+EVALUATORS = [ContainmentEvaluator(), StructuralEvaluator()]
 
 SEP = "─" * 72
 
@@ -33,7 +33,7 @@ def check_case(case: Case) -> bool:
     print(SEP)
 
     if not case.reference_response:
-        print("  (no reference_response — skipped)")
+        print("  (no reference_response - skipped)")
         return True
 
     print("INPUT:")
@@ -79,7 +79,7 @@ def check_case(case: Case) -> bool:
             print(f"    [{icon}]  {label}: {check_name}")
 
     if not ran_any_evaluator:
-        print("  (no unit_tests or checks — nothing to verify)")
+        print("  (no unit_tests or checks - nothing to verify)")
 
     print()
     print(f"  >> {'OK' if all_passed else 'MISMATCH'}")

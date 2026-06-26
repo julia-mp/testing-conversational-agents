@@ -3,14 +3,14 @@ import sys
 import textwrap
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.base_agent import BaseAgent
 from evaluators.code_evaluator import extract_python_code
 from core.loaders import load_agent_version, load_test_cases, load_prompt
-from core.runner import EVALUATOR_SETS
+from evaluators import EVALUATORS
 from models import Case
 
 SEP = "─" * 72
@@ -66,7 +66,7 @@ def _print_checks(all_checks: dict[str, dict[str, bool]], case: Case) -> None:
                 overall_passed = False
 
             detail = ""
-            if evaluator_name == "ChecksEvaluator" and case.checks:
+            if evaluator_name == "ContainmentEvaluator" and case.checks:
                 if check_name == "must_contain":
                     terms = case.checks.must_contain
                     detail = "  " + ", ".join(f'"{t}"' for t in terms)
@@ -122,7 +122,7 @@ def run_case(case: Case, version_name: str) -> bool:
         return False
 
     evaluator_checks: dict[str, dict[str, bool]] = {}
-    for evaluator in EVALUATOR_SETS[version.agent]:
+    for evaluator in EVALUATORS:
         if evaluator.should_run(case):
             ev_result = evaluator.evaluate(response=result.response, test_case=case)
             evaluator_checks[type(evaluator).__name__] = ev_result.checks
@@ -174,7 +174,7 @@ def main() -> int:
     )
     parser.add_argument("--version", help="Agent version name to run (from versions.yaml)")
     parser.add_argument("--case", help="Specific case ID to run (omit to run all cases for the agent)")
-    parser.add_argument("--agent", help="Agent name (e.g. code_generator) — required with --list-cases or when --version is omitted")
+    parser.add_argument("--agent", help="Agent name (e.g. code_generator) - required with --list-cases or when --version is omitted")
     parser.add_argument("--list-versions", action="store_true", help="List all available agent versions and exit")
     parser.add_argument("--list-cases", action="store_true", help="List all test cases for --agent and exit")
 
