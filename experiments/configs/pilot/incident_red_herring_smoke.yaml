@@ -1,0 +1,9 @@
+name: incident_red_herring_smoke
+
+versions:
+  - ii_baseline_gpt54
+
+test_suite:
+  - functional
+
+runs_per_case: 1

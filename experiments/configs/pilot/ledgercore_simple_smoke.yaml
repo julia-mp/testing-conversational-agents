@@ -1,0 +1,9 @@
+name: ledgercore_simple_smoke
+
+versions:
+  - lc_baseline_sonnet46
+
+test_suite:
+  - functional
+
+runs_per_case: 1
