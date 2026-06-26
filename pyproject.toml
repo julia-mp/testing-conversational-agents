@@ -1,0 +1,32 @@
+[project]
+name = "testing-conversational-agents"
+version = "0.1.0"
+description = "Automated regression testing for LLM-based conversational agents"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=2.36.0",
+    "python-dotenv>=1.2.2",
+    "PyYAML>=6.0.3",
+    "litellm>=1.86.2",
+    "google-auth>=2.53.0",
+    "google-cloud-aiplatform>=1.154.0",
+    "sentence-transformers>=3.0.0",
+    "torch>=2.2",
+    "pytest>=9.0.3",
+]
+
+# The project is run via PYTHONPATH=. (top-level packages: core, evaluators,
+# agents, metrics, models, ...) rather than installed, so it is a non-packaged
+# uv project: uv manages the environment and dependencies only.
+[tool.uv]
+package = false
+
+# Embeddings (sentence-transformers) only need CPU inference, so pull the
+# CPU-only torch wheel (~200 MB) instead of the default CUDA build (~2 GB).
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
