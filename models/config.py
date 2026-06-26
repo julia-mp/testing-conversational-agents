@@ -12,3 +12,10 @@ class AgentVersion(BaseModel):
     model: str
     prompt: str
     generation: GenerationConfig = GenerationConfig()
+
+
+class ExperimentConfig(BaseModel):
+    name: str
+    versions: list[str]
+    test_suite: list[str]
+    runs_per_case: int

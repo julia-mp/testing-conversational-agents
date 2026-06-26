@@ -7,8 +7,7 @@ orchestration + IO and all metric *computation* stays in functional_metrics.
 `print_summary` only renders the dict that `metrics.build_summary` produces.
 """
 
-from models import Case, ExecutionResult
-from models.agent_version import AgentVersion
+from models import Case, AgentVersion, ExecutionResult
 from metrics.functional_metrics import K_VALUES
 
 

@@ -11,8 +11,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from core.client import LiteLLMClient
-from models import AgentResponse, Case
-from models.agent_version import AgentVersion
+from models import AgentResponse, AgentVersion, Case
 
 
 @runtime_checkable

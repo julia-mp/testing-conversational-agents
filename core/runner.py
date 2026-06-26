@@ -7,8 +7,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.registry import AGENTS
-from models import Case, ExperimentConfig, ExecutionResult, EvaluationResult
-from models.agent_version import AgentVersion
+from models import Case, AgentVersion, ExperimentConfig, ExecutionResult, EvaluationResult
 from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
 

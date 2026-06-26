@@ -1,7 +1,5 @@
-from evaluators.tool_call_evaluator import ToolCallEvaluator
-from models import Case, ToolCall
-from models.case import ToolCallSpec
-
+from evaluators import ToolCallEvaluator
+from models import Case, ToolCall, ToolCallSpec
 
 def make_case(spec: dict | None) -> Case:
     return Case(

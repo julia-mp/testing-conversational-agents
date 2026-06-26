@@ -1,5 +1,5 @@
-from models import Case, ToolCall
-from evaluators.base import BaseEvaluator, EvaluatorResult
+from models import Case, ToolCall, EvaluatorResult
+from evaluators.base import BaseEvaluator
 
 class ContainmentEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:

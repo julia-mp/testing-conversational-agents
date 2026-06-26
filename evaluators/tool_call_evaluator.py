@@ -3,8 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult, ToolCall
-from models.case import ForbiddenToolCall, RequiredToolCall
+from models import Case, EvaluatorResult, ToolCall, ForbiddenToolCall, RequiredToolCall
 
 
 def _arg_matches(constraint: Any, actual: Any) -> bool:

@@ -6,8 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from models import ExperimentConfig, Case
-from models.agent_version import AgentVersion
+from models import ExperimentConfig, AgentVersion, Case
 
 MODELS_PATH = ROOT / "experiments" / "models.yaml"
 

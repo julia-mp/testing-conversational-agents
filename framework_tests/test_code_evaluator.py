@@ -3,7 +3,7 @@ from evaluators.code_evaluator import (
     extract_python_code,
     run_unit_tests,
 )
-from models.case import Case, UnitTest
+from models import Case, UnitTest
 
 
 def make_test_case(
