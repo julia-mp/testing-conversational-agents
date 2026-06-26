@@ -3,11 +3,14 @@ from evaluators.code_evaluator import (
     extract_python_code,
     run_unit_tests,
 )
-from models.test_case import TestCase, UnitTest
+from models.case import Case, UnitTest
 
 
-def make_test_case(unit_tests: list[UnitTest] | None = None) -> TestCase:
-    return TestCase(
+def make_test_case(
+    unit_tests: list[UnitTest] | None = None,
+    fixture: str | None = None,
+) -> Case:
+    return Case(
         id="tc-1",
         category="code_generation",
         difficulty="easy",
@@ -15,6 +18,7 @@ def make_test_case(unit_tests: list[UnitTest] | None = None) -> TestCase:
         input="Write a function add(a, b)",
         checks={"must_contain": [], "must_not_contain": []},
         unit_tests=unit_tests,
+        fixture=fixture,
     )
 
 
@@ -65,6 +69,28 @@ def test_run_unit_tests_timeout_returns_false() -> None:
     assert results == {"times out": False}
 
 
+def test_run_unit_tests_seeds_fixture_into_ledgercore_db() -> None:
+    # The assertion reads the SQLite DB the fixture is seeded into, reached via
+    # the LEDGERCORE_DB env var the runner injects.
+    fixture = (
+        "CREATE TABLE accounts (id INTEGER, name TEXT);"
+        "INSERT INTO accounts VALUES (1, 'alpha');"
+    )
+    code = (
+        "import os, sqlite3\n"
+        "conn = sqlite3.connect(os.environ['LEDGERCORE_DB'])\n"
+        "rows = conn.execute('SELECT name FROM accounts').fetchall()\n"
+        "conn.close()"
+    )
+    tests = [
+        UnitTest(description="reads seeded row", assertion="assert rows == [('alpha',)]")
+    ]
+
+    results = run_unit_tests(code, tests, fixture=fixture)
+
+    assert results == {"reads seeded row": True}
+
+
 def test_code_evaluator_passes_with_valid_solution() -> None:
     response = """
 ```python
@@ -110,3 +136,49 @@ def add(a, b):
     assert result.checks["response_not_empty"] is True
     assert result.checks["code_extracted"] is True
     assert result.checks["add works"] is False
+
+
+def test_code_evaluator_fails_for_uncompilable_code() -> None:
+    response = """
+```python
+def add(a, b)
+    return a + b
+```
+"""  # missing colon -> SyntaxError
+    test_case = make_test_case(
+        [UnitTest(description="never runs", assertion="assert add(2, 3) == 5")]
+    )
+
+    result = CodeEvaluator().evaluate(response, test_case)
+
+    assert result.passed is False
+    assert result.checks["code_compiles"] is False
+    # unit tests are short-circuited before they ever run
+    assert "never runs" not in result.checks
+
+
+def test_code_evaluator_passes_fixture_through_to_unit_tests() -> None:
+    response = """
+```python
+import os, sqlite3
+
+def alpha_name():
+    conn = sqlite3.connect(os.environ["LEDGERCORE_DB"])
+    try:
+        return conn.execute("SELECT name FROM accounts WHERE id = 1").fetchone()[0]
+    finally:
+        conn.close()
+```
+"""
+    test_case = make_test_case(
+        [UnitTest(description="reads seeded db", assertion="assert alpha_name() == 'alpha'")],
+        fixture=(
+            "CREATE TABLE accounts (id INTEGER, name TEXT);"
+            "INSERT INTO accounts VALUES (1, 'alpha');"
+        ),
+    )
+
+    result = CodeEvaluator().evaluate(response, test_case)
+
+    assert result.passed is True
+    assert result.checks["reads seeded db"] is True

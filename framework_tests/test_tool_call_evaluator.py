@@ -1,0 +1,191 @@
+from evaluators.tool_call_evaluator import ToolCallEvaluator
+from models import Case, ToolCall
+from models.case import ToolCallSpec
+
+
+def make_case(spec: dict | None) -> Case:
+    return Case(
+        id="ii-1",
+        category="incident_investigation",
+        difficulty="easy",
+        description="tool-call oracle",
+        input="What happened?",
+        tool_calls=ToolCallSpec(**spec) if spec is not None else None,
+    )
+
+
+def call(name: str, **arguments) -> ToolCall:
+    return ToolCall(name=name, arguments=arguments, result={"ok": True})
+
+
+def evaluate(spec: dict, calls: list[ToolCall]):
+    return ToolCallEvaluator().evaluate("", make_case(spec), tool_calls=calls)
+
+
+def test_should_run_only_with_a_spec() -> None:
+    ev = ToolCallEvaluator()
+    assert ev.should_run(make_case(None)) is False
+    assert ev.should_run(make_case({})) is False
+    assert ev.should_run(make_case({"required": [{"tool": "query_metrics"}]})) is True
+
+
+def test_required_satisfied_passes_without_warnings() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "checkout"}}]}
+    result = evaluate(spec, [call("query_metrics", service="checkout")])
+    assert result.passed is True
+    assert result.checks == {"tool_required:query_metrics": True}
+    assert result.warnings == []
+
+
+def test_missing_required_fails() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "checkout"}}]}
+    result = evaluate(spec, [call("search_logs", service="checkout")])
+    assert result.passed is False
+    assert result.checks["tool_required:query_metrics"] is False
+    # the search_logs call is unconsumed -> an extra-call warning
+    assert result.warnings == ["extra_tool_call:search_logs"]
+
+
+def test_exact_arg_match_is_case_insensitive() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "Checkout"}}]}
+    result = evaluate(spec, [call("query_metrics", service="checkout")])
+    assert result.passed is True
+
+
+def test_wrong_arg_value_does_not_satisfy() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "checkout"}}]}
+    result = evaluate(spec, [call("query_metrics", service="ledger-db")])
+    assert result.passed is False
+
+
+def test_any_of_substring_match() -> None:
+    spec = {
+        "required": [
+            {"tool": "query_metrics", "args": {"start": {"any_of": ["14:", "15:"]}}}
+        ]
+    }
+    ok = evaluate(spec, [call("query_metrics", start="2026-06-20T15:00:00")])
+    assert ok.passed is True
+    bad = evaluate(spec, [call("query_metrics", start="2026-06-20T09:00:00")])
+    assert bad.passed is False
+
+
+def test_unlisted_args_are_ignored() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "checkout"}}]}
+    result = evaluate(
+        spec, [call("query_metrics", service="checkout", start="whenever", metric="error_rate")]
+    )
+    assert result.passed is True
+    assert result.warnings == []
+
+
+def test_same_tool_twice_needs_two_distinct_calls() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "checkout"}},
+            {"tool": "get_deployments", "args": {"service": "payments-svc"}},
+        ]
+    }
+    one = evaluate(spec, [call("get_deployments", service="checkout")])
+    assert one.passed is False
+    assert one.checks == {
+        "tool_required:get_deployments#1": True,
+        "tool_required:get_deployments#2": False,
+    }
+
+    both = evaluate(
+        spec,
+        [
+            call("get_deployments", service="checkout"),
+            call("get_deployments", service="payments-svc"),
+        ],
+    )
+    assert both.passed is True
+    assert both.warnings == []
+
+
+def test_one_call_cannot_cover_two_identical_requirements() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "checkout"}},
+            {"tool": "get_deployments", "args": {"service": "checkout"}},
+        ]
+    }
+    result = evaluate(spec, [call("get_deployments", service="checkout")])
+    assert result.passed is False
+    assert sum(result.checks.values()) == 1
+
+
+def test_maximum_matching_avoids_false_failure() -> None:
+    # A general call (matches both reqs) plus a specific one. Greedy could waste
+    # the general call on the specific req and fail; max matching must pass.
+    spec = {
+        "required": [
+            {"tool": "query_metrics", "args": {}},
+            {"tool": "query_metrics", "args": {"service": "checkout"}},
+        ]
+    }
+    result = evaluate(
+        spec,
+        [
+            call("query_metrics", service="ledger-db"),
+            call("query_metrics", service="checkout"),
+        ],
+    )
+    assert result.passed is True
+    assert result.warnings == []
+
+
+def test_extra_calls_warn_but_pass() -> None:
+    spec = {"required": [{"tool": "query_metrics", "args": {"service": "checkout"}}]}
+    result = evaluate(
+        spec,
+        [
+            call("query_metrics", service="checkout"),
+            call("search_runbook", query="5xx"),
+            call("list_incidents"),
+        ],
+    )
+    assert result.passed is True
+    assert result.warnings == ["extra_tool_call:search_runbook", "extra_tool_call:list_incidents"]
+
+
+def test_must_not_call_any_args_fails() -> None:
+    spec = {
+        "required": [{"tool": "query_metrics", "args": {"service": "checkout"}}],
+        "must_not_call": [{"tool": "get_incident"}],
+    }
+    result = evaluate(
+        spec,
+        [call("query_metrics", service="checkout"), call("get_incident", incident_id="INC-1")],
+    )
+    assert result.passed is False
+    assert result.checks["tool_forbidden:get_incident"] is False
+    # forbidden call is a failure, not also an extra-call warning
+    assert result.warnings == []
+
+
+def test_repeated_forbidden_tool_labels_are_one_based() -> None:
+    # Two forbidden entries for the same tool must get distinct, 1-based labels
+    # (matching the required-side scheme), not 0-based list indices.
+    spec = {
+        "must_not_call": [
+            {"tool": "write_db", "args": {"table": "orders"}},
+            {"tool": "write_db", "args": {"table": "users"}},
+        ]
+    }
+    result = evaluate(spec, [call("write_db", table="orders")])
+    assert set(result.checks) == {"tool_forbidden:write_db#1", "tool_forbidden:write_db#2"}
+    assert result.checks["tool_forbidden:write_db#1"] is False  # orders was called
+    assert result.checks["tool_forbidden:write_db#2"] is True   # users was not
+    assert result.passed is False
+
+
+def test_must_not_call_with_args_only_forbids_matching() -> None:
+    spec = {"must_not_call": [{"tool": "query_metrics", "args": {"service": "ledger-db"}}]}
+    allowed = evaluate(spec, [call("query_metrics", service="checkout")])
+    assert allowed.checks["tool_forbidden:query_metrics"] is True
+    assert allowed.passed is True
+
+    violated = evaluate(spec, [call("query_metrics", service="ledger-db")])
+    assert violated.passed is False
