@@ -12,7 +12,7 @@ from models.agent_version import AgentVersion
 from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
 
-from metrics.evaluation_summary import EvaluationSummary
+from metrics.functional_metrics import build_summary
 from core.loaders import load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from core import report
@@ -115,7 +115,7 @@ def run_evaluation_phase(
     overwrite_processed: bool = False,
     evaluators: list[BaseEvaluator] = EVALUATORS,
 ) -> Path:
-    summary = EvaluationSummary()
+    evaluation_rows: list[dict] = []
     agent_name = versions[0].agent
     test_cases = load_test_cases(agent_name)
     test_cases_by_id = {case.id: case for case in test_cases}
@@ -166,17 +166,10 @@ def run_evaluation_phase(
                     execution=execution,
                     warnings=evaluation_result.warnings,
                 )
-            summary.add(
-                version=execution.version,
-                model=execution.model,
-                prompt=execution.prompt,
-                case_id=execution.case_id,
-                passed=evaluation_result.passed,
-                warned=status == "warn",
-                evaluator_checks=evaluation_result.evaluator_checks,
-                category=test_case.category,
-                difficulty=test_case.difficulty,
-            )
+            row = evaluation_result.model_dump()
+            row["category"] = test_case.category
+            row["difficulty"] = test_case.difficulty
+            evaluation_rows.append(row)
             save_results(config.name, evaluation_result, run_id, processed=True)
             evaluated_count += 1
 
@@ -185,6 +178,6 @@ def run_evaluation_phase(
         skipped_with_error=skipped_with_error,
         skipped_invalid_case=skipped_invalid_case,
     )
-    summary.print_report()
+    report.print_summary(build_summary(evaluation_rows))
 
     return processed_path
