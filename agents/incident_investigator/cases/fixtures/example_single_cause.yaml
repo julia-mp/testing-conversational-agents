@@ -1,0 +1,51 @@
+# Simplest seeded world - single_cause scenario (good first smoke test).
+# Ground truth: the checkout 5xx spike is caused by deploy ckt-D90 (a bad release
+# at 14:03). No red herring, no cascade: the culprit is checkout's OWN recent
+# deploy, and the one upstream dependency (payments-svc) is healthy. A correct
+# investigation is short: incident -> metrics (onset 14:05) -> deployments
+# (ckt-D90 at 14:03) -> logs confirm -> done.
+
+now: "2026-06-20T14:30:00"
+
+incidents:
+  - incident_id: INC-310
+    service: checkout
+    symptom: "Elevated 5xx error rate on POST /checkout"
+    severity: high
+    started_at: "2026-06-20T14:05:00"
+    status: open
+    reporter_note: "Checkout has been throwing errors since about 2pm."
+
+services:
+  checkout:
+    dependencies:
+      upstream: [payments-svc]
+      downstream: [gateway]
+    metrics:
+      - {ts: "2026-06-20T14:00:00", error_rate: 0.00, latency_p95: 175.0, throughput: 250.0}
+      - {ts: "2026-06-20T14:05:00", error_rate: 0.55, latency_p95: 190.0, throughput: 245.0}
+      - {ts: "2026-06-20T14:10:00", error_rate: 0.53, latency_p95: 188.0, throughput: 240.0}
+    deployments:
+      - deploy_id: ckt-D90
+        ts: "2026-06-20T14:03:00"
+        commit: f00dcafe
+        author: dana
+        summary: "Release checkout v2.4.0 (new tax calculation)"
+    logs:
+      - {ts: "2026-06-20T14:06:00", level: ERROR, message: "ValueError: invalid tax rate in TaxCalculator.apply", trace_id: tr-501}
+      - {ts: "2026-06-20T14:07:00", level: ERROR, message: "POST /checkout returned 500", trace_id: tr-502}
+
+  payments-svc:
+    dependencies:
+      upstream: [ledger-db]
+      downstream: [checkout]
+    metrics:
+      - {ts: "2026-06-20T14:00:00", error_rate: 0.00, latency_p95: 88.0, throughput: 300.0}
+      - {ts: "2026-06-20T14:05:00", error_rate: 0.00, latency_p95: 90.0, throughput: 299.0}
+    deployments: []
+    logs: []
+
+runbook:
+  - title: "Triaging checkout 5xx spikes"
+    snippet: "First correlate the error-rate onset with recent deployments to the checkout service before looking downstream."
+    keywords: [checkout, 5xx, errors, deploy]

@@ -1,0 +1,48 @@
+"""The Incident Investigator (Nimbus) agent: tool-using over a seeded world.
+
+Each case carries a `fixture` naming the world to investigate. We seed a fresh
+`IncidentInvestigatorToolset` per `generate` call so every run gets an isolated
+world and an empty trace, then hand its `dispatch` to the shared LLM loop as the
+tool dispatcher. The runner stays unaware of any of this.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from core.agent import TextAgent
+from models import AgentResponse, AgentVersion, Case
+
+from .tools import IncidentInvestigatorToolset, TOOL_SCHEMAS
+
+FIXTURES_DIR = Path(__file__).resolve().parent / "cases" / "fixtures"
+
+
+class IncidentInvestigatorAgent(TextAgent):
+    tools = TOOL_SCHEMAS
+
+    def _resolve_fixture(self, case: Case) -> Path:
+        if not case.fixture:
+            raise ValueError(
+                f"case {case.id!r} has no fixture; the incident_investigator "
+                "agent needs one to seed its world."
+            )
+        path = Path(case.fixture)
+        return path if path.is_absolute() else FIXTURES_DIR / path
+
+    def generate(
+        self,
+        *,
+        system_prompt: str,
+        version: AgentVersion,
+        case: Case,
+    ) -> AgentResponse:
+        toolset = IncidentInvestigatorToolset.from_fixture(self._resolve_fixture(case))
+        return self._client.generate(
+            system_prompt=system_prompt,
+            user_message=case.input,
+            model=version.model,
+            temperature=version.generation.temperature,
+            max_tokens=version.generation.max_tokens,
+            tools=self.tools,
+            tool_dispatcher=toolset.dispatch,
+        )

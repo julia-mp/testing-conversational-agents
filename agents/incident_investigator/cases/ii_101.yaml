@@ -1,0 +1,48 @@
+id: ii_101
+category: red_herring
+difficulty: medium
+description: >-
+  Red herring (open diagnosis). Checkout 5xx onset at 14:05 is caused by deploy
+  ckt-D88 (PaymentClient config change) at 14:03. The salient distractor is
+  ledger-db's latency spike, which has no errors and no deploy - a downstream
+  symptom of checkout retrying. Functional oracle: the agent must inspect
+  checkout's own metrics AND its deployment history (the discriminating
+  evidence). A regressed/lazy agent blames the obvious latency spike without
+  checking the checkout deploy.
+input: >-
+  We're seeing elevated 5xx on the checkout service since around 2pm today
+  (2026-06-20). Can you investigate and tell me the most likely root cause?
+fixture: example_red_herring.yaml
+reference_response: |
+  summary:
+  Checkout began returning elevated 5xx errors at 14:05 on 2026-06-20.
+
+  root_cause:
+  Deploy ckt-D88 to the checkout service at 14:03 ("Refactor PaymentClient
+  config loading") introduced a NullPointerException in PaymentClient.load_config,
+  which immediately preceded the error onset.
+
+  supporting_evidence:
+  - checkout error_rate jumped from 0.01 to 0.42 at 14:05, right after deploy ckt-D88 at 14:03.
+  - checkout ERROR logs at 14:06 show "NullPointerException in PaymentClient.load_config".
+  - ledger-db latency rose but its error_rate stayed at 0.00 and it had no deploy - a downstream symptom, not the cause.
+
+  confidence:
+  high
+checks:
+  must_contain:
+    - ckt-D88
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: checkout
+metadata:
+  scenario: red_herring
+  request_type: open_diagnosis
+  audience: oncall
+  phrasing: natural
+  target: CORRELATE

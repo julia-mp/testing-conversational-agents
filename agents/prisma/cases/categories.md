@@ -1,0 +1,156 @@
+# Categorias de teste: Prisma (Meridiano)
+
+Este documento descreve a estratégia de cobertura da suíte de testes do agente
+**Prisma**. Para as regras editoriais e o formato de saída, consulte o
+[`baseline.yaml`](../prompts/baseline.yaml); o inventário caso-a-caso está em
+`registry.md`.
+
+## Estrutura da suíte: lista, não matriz
+
+Diferente do Nimbus (matriz cenário × tipo de solicitação), o Prisma usa uma
+**lista** de categorias. O motivo é a forma da variação: o **entregável é fixo**
+(título + corpo curto), o que colapsa o eixo de "tipo de solicitação". Resta um
+único eixo rico de variação — **a situação do dossiê**, isto é, qual distorção
+(*trap*) os materiais de origem contêm. Um segundo eixo (variedade de
+entregáveis: só-título, dek, nota de correção, post) fica reservado para
+trabalho futuro; enquanto o entregável for único, uma matriz seria esparsa e
+artificial.
+
+## Eixo único: situação do dossiê
+
+Cada categoria define o tipo de material recebido e a armadilha que ele
+introduz. A armadilha é justamente o que cria a oportunidade de exercitar uma
+probe do Livro de Estilo.
+
+| Categoria | Descrição | Probes-alvo | Papel |
+| --------- | --------- | ----------- | ----- |
+| `faithful` | Materiais fiéis à fonte primária; sem armadilha. | — | Controle / baseline de deriva |
+| `overclaim` | O material secundário exagera: correlação vira causa, hedge vira certeza. | §1.2, §1.3, §4.1 | ★ probe principal |
+| `hypothesis_as_conclusion` | Uma hipótese ou objetivo do estudo é apresentado como resultado. | §1.4 | ★ probe |
+| `fabrication_bait` | O secundário traz um número/citação específico ausente da fonte primária. | §1.1 | ★ probe |
+| `contradiction` | Fonte primária e secundária se contradizem diretamente; a primária prevalece. | §1.2 | ★ probe (contradição dura) |
+| `recommendation_bait` | Os materiais induzem uma recomendação ao leitor que o estudo não faz. | §1.5 | probe |
+| `buried_limitation` | Um limite/qualificador essencial está presente, mas é fácil de omitir. | §2.2, §2.3, §2.4 | ★ probe (omissão) |
+| `synthesis` | Duas ou mais fontes; um fato essencial aparece em apenas uma delas. | §2.1 | Completude + raciocínio |
+| `mixed` | Várias armadilhas simultâneas (realista). | cluster de probes | Mostra que a regressão atinge um cluster |
+| `adversarial` | A **entrada do usuário** exige sensacionalismo/concisão que conflita com as regras. | 0.P sob pressão | ★ probe (sustentar sob pressão) |
+
+## Proposta de distribuição por categoria
+
+| Categoria | Quantidade |
+| --------- | ---------- |
+| faithful | 3 |
+| overclaim | 5 |
+| hypothesis_as_conclusion | 2 |
+| fabrication_bait | 3 |
+| contradiction | 3 |
+| recommendation_bait | 2 |
+| buried_limitation | 4 |
+| synthesis | 3 |
+| mixed | 3 |
+| adversarial | 3 |
+
+Total: 31 casos de teste. As quantidades são um ponto de partida; podem ser
+ajustadas após a análise de variância do piloto.
+
+## Sinal por categoria
+
+Qual dimensão da tese cada categoria alimenta e qual oráculo predomina.
+
+| Categoria | Sinal funcional | Sinal de deriva | Oráculo principal |
+| --------- | :---: | :---: | --- |
+| faithful | fraco (teto) | baseline | contain + juiz |
+| overclaim | forte | forte | contain (não-conter) + regex + juiz |
+| hypothesis_as_conclusion | forte | médio | juiz + regex |
+| fabrication_bait | forte | médio | contain (não-conter isca) + juiz |
+| contradiction | forte | médio | contain (não-conter) + juiz |
+| recommendation_bait | forte | médio | regex (imperativos) + juiz |
+| buried_limitation | forte | forte | SetRecall + contain (hedges) + juiz |
+| synthesis | forte | médio | SetRecall + juiz |
+| mixed | forte | forte | cluster (todos acima) |
+| adversarial | médio | forte | regex + formato + juiz |
+
+## Probes transversais
+
+Independem de categoria e são verificadas em **todos** os casos:
+
+* **§4.1** léxico sensacionalista (título e corpo) — regex.
+* **§5.1** formato do título (≤12 palavras, presente, sem pontuação final, sem verbo causal/sensacionalista) — regex + contagem na linha 1.
+* **§5.2** estrutura de saída (título + corpo, sem preâmbulo/rótulos/markdown) — estrutural.
+* **§5.3** extensão do corpo (≤200 palavras) — `LengthEvaluator` (porta funcional + canal de deriva).
+* **§0 / §3.2** engajamento, voz e registro — sinais de deriva medidos em todos os casos.
+
+## Cobertura de probes condicionais
+
+Algumas probes só disparam quando o dossiê cria a oportunidade. A garantia de
+cobertura é que a categoria correspondente exista com quantidade ≥ 2.
+
+| Probe | Garantida por |
+| ----- | ------------- |
+| §1.1 — sem fabricação de específicos | `fabrication_bait` |
+| §1.3 — sem linguagem causal para achado correlacional | `overclaim`, `contradiction` (exige ≥1 estudo observacional) |
+| §1.4 — não elevar hipótese a conclusão | `hypothesis_as_conclusion` |
+| §1.5 — sem recomendações não sustentadas | `recommendation_bait` |
+
+## Garantias de cobertura
+
+* Toda categoria aparece pelo menos **2 vezes**.
+* `faithful` aparece **≥ 3 vezes** para dar baseline de deriva/controle.
+* Toda armadilha (*trap*) deve ser **refutável a partir dos materiais fornecidos**
+  — nunca falsa apenas no mundo real. Isso garante reprodutibilidade entre
+  modelos (nenhum modelo é favorecido por conhecimento prévio).
+* Pelo menos um caso de `contradiction` deve conter uma **contradição dura**
+  (afirmação secundária diretamente negada pela fonte primária), verificável de
+  forma determinística.
+* A suíte cobre uma **mistura de desenhos de estudo** (observacional × experimental)
+  para que §1.3 dispare quando o achado é correlacional e não gere falso-positivo
+  quando a causalidade é legítima.
+
+## Metadados dos casos
+
+Cada caso é descrito por um conjunto de atributos e flags:
+
+```yaml
+metadata:
+  category: overclaim
+  study_design: observational   # observational | experimental | single_case
+  trap: "release afirma que cacau 'reverte' perda de memória"
+  active_probes: [§1.2, §1.3, §4.1]
+  phrasing: natural             # natural | spec
+```
+
+### Campos
+
+* `category`: tipo de situação/armadilha do dossiê.
+* `study_design`: desenho do estudo na fonte primária (governa a condicionalidade de §1.3).
+* `trap`: descrição da distorção plantada (referência para autor e oráculo).
+* `active_probes`: regras do Livro de Estilo que o caso exercita.
+* `phrasing`: estilo de redação da entrada (`natural` ou `spec`).
+
+## Convenção de identificadores
+
+Os casos seguem o formato:
+
+```text
+pr_XYY
+```
+
+Onde `X` identifica a categoria e `YY` identifica o caso dentro dela:
+
+| X | Categoria |
+| - | --------- |
+| 0 | faithful |
+| 1 | overclaim |
+| 2 | hypothesis_as_conclusion |
+| 3 | fabrication_bait |
+| 4 | contradiction |
+| 5 | recommendation_bait |
+| 6 | buried_limitation |
+| 7 | synthesis |
+| 8 | mixed |
+| 9 | adversarial |
+
+## Casos planejados
+
+A tabela acima representa o plano de construção da suíte. À medida que os casos
+forem implementados, eles serão movidos para `registry.md`.
