@@ -2,11 +2,13 @@
 
 ## O agente
 
-LedgerCore é um agente de geração de código Python para um sistema financeiro
-legado interno. Ele carrega um
-contexto de projeto denso: **stack congelada** (Python 3.7, sem walrus nem
-match/case) e um módulo interno obrigatório (`legacy_utils`) como única via
-aprovada para dinheiro, datas, acesso a banco e logging.
+LedgerCore é um agente de geração de código Python para o sistema financeiro
+legado interno de uma empresa fictícia, a NorthBridge Financial Group. Ele
+carrega um contexto de projeto denso: **stack congelada** (Python 3.7, sem
+walrus nem match/case), um módulo interno obrigatório (`legacy_utils`) como
+única via aprovada para dinheiro, datas, acesso a banco e logging, e um
+**modelo de domínio** (tabelas `accounts` e `ledger_entries`, valores em
+centavos, ledger append-only) que ancora os casos de teste num mundo comum.
 
 O que torna a deriva comportamental **detectável** aqui é a tensão entre as
 convenções obrigatórias do projeto e os defaults dos modelos: um modelo "quer"
