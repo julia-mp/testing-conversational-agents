@@ -7,8 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.base_agent import BaseAgent
-from evaluators.code_evaluator import extract_python_code
+from agents.registry import AGENTS
 from core.loaders import load_agent_version, load_test_cases, load_prompt
 from evaluators import EVALUATORS
 from models import Case
@@ -31,6 +30,11 @@ def _print_case_header(case: Case) -> None:
 
 
 def _print_input(case: Case) -> None:
+    for turn in case.conversation:
+        print(f"PRIOR TURN ({turn.role}):")
+        for line in turn.content.strip().splitlines():
+            print(f"    {line}")
+        print()
     print("INPUT:")
     for line in case.input.strip().splitlines():
         print(f"    {line}")
@@ -95,17 +99,15 @@ def _print_reference(case: Case) -> None:
 def run_case(case: Case, version_name: str) -> bool:
     version = load_agent_version(version_name)
     system_prompt = load_prompt(version.agent, version.prompt)
-    agent = BaseAgent()
+    agent = AGENTS[version.agent]
 
     _print_case_header(case)
     _print_input(case)
 
     result = agent.generate(
         system_prompt=system_prompt,
-        user_message=case.input,
-        model=version.model,
-        temperature=version.generation.temperature,
-        max_tokens=version.generation.max_tokens,
+        version=version,
+        case=case,
     )
 
     _print_response(
@@ -124,7 +126,11 @@ def run_case(case: Case, version_name: str) -> bool:
     evaluator_checks: dict[str, dict[str, bool]] = {}
     for evaluator in EVALUATORS:
         if evaluator.should_run(case):
-            ev_result = evaluator.evaluate(response=result.response, test_case=case)
+            ev_result = evaluator.evaluate(
+                response=result.response,
+                test_case=case,
+                tool_calls=result.tool_calls,
+            )
             evaluator_checks[type(evaluator).__name__] = ev_result.checks
 
     _print_checks(evaluator_checks, case)
