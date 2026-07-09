@@ -14,4 +14,5 @@ AGENTS: dict[str, Agent] = {
     "code_generator": TextAgent(),
     "ledgercore": TextAgent(),
     "incident_investigator": IncidentInvestigatorAgent(),
+    "prisma": TextAgent(),
 }

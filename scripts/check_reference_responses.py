@@ -10,10 +10,21 @@ if str(ROOT) not in sys.path:
 from evaluators.containment_evaluator import ContainmentEvaluator
 from evaluators.code_evaluator import extract_python_code, run_unit_tests
 from evaluators.structural_evaluator import StructuralEvaluator
+from evaluators.format_evaluator import FormatEvaluator
+from evaluators.length_evaluator import LengthEvaluator
+from evaluators.set_recall_evaluator import SetRecallEvaluator
 from core.loaders import load_test_cases
 from models import Case
 
-EVALUATORS = [ContainmentEvaluator(), StructuralEvaluator()]
+# The deterministic, no-API evaluators: everything a reference response can be
+# validated against without calling a model or executing agent tools.
+EVALUATORS = [
+    ContainmentEvaluator(),
+    StructuralEvaluator(),
+    FormatEvaluator(),
+    LengthEvaluator(),
+    SetRecallEvaluator(),
+]
 
 SEP = "─" * 72
 

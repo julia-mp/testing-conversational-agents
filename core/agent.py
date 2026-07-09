@@ -44,10 +44,12 @@ class TextAgent:
         version: AgentVersion,
         case: Case,
     ) -> AgentResponse:
+        history = [turn.model_dump() for turn in case.conversation] or None
         return self._client.generate(
             system_prompt=system_prompt,
             user_message=case.input,
             model=version.model,
             temperature=version.generation.temperature,
             max_tokens=version.generation.max_tokens,
+            conversation_history=history,
         )

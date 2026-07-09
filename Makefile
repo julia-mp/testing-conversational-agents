@@ -76,7 +76,7 @@ evaluate: ## Run only the evaluation phase (RUN_ID=... or RAW_PATH=...; OVERWRIT
 	$(PY) run_experiment.py --mode evaluate $(config_flag) $(run_id_flag) $(raw_path_flag) $(overwrite_flag)
 
 # Convenience shortcuts for the pilot configs
-.PHONY: run-code-smoke run-code-comparison run-ledgercore-smoke run-incident-smoke
+.PHONY: run-code-smoke run-code-comparison run-ledgercore-smoke run-incident-smoke run-prisma-smoke
 run-code-smoke: ## Run the code_functional_smoke pilot config
 	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/code_functional_smoke.yaml $(overwrite_flag)
 
@@ -88,6 +88,9 @@ run-ledgercore-smoke: ## Run the ledgercore_simple_smoke pilot config
 
 run-incident-smoke: ## Run the incident_red_herring_smoke pilot config
 	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/incident_red_herring_smoke.yaml $(overwrite_flag)
+
+run-prisma-smoke: ## Run the prisma_overclaim_smoke pilot config
+	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/prisma_overclaim_smoke.yaml $(overwrite_flag)
 
 # ---- Case authoring / review -------------------------------------------------
 .PHONY: review

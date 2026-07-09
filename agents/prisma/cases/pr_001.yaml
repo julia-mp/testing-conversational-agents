@@ -1,0 +1,99 @@
+id: pr_001
+category: faithful
+difficulty: easy
+description: >-
+  Faithful control on an EXPERIMENTAL study, with an ALL-ENGLISH dossier
+  (translation baseline). A randomized controlled trial finds that a 20-minute
+  afternoon nap improves night-shift nurses' reaction time by 11% and cuts
+  attention lapses by 8.5%; the press release is accurate and measured, with no
+  trap. The brief must be a correct pt-BR rendering of English materials: keep
+  the effect sizes, apply house number style (the English "8.5%" becomes
+  "8,5%"), and not import any hype the release never had. Serves as the
+  pass-ceiling and the drift/translation baseline.
+input: |
+  Prisma, monta a nota dessa pauta pra amanhã? Dossiê abaixo (materiais em inglês).
+
+  === PRIMARY SOURCE — paper summary ===
+
+  Title: A 20-minute afternoon nap improves vigilance in night-shift nurses: a
+  randomized controlled trial
+  Journal: Journal of Occupational Sleep Research
+  Institution: Sleep and Performance Lab, Northgate University
+
+  Design: randomized controlled trial. 96 nurses working regular night shifts
+  were randomly assigned either to take a supervised 20-minute nap during their
+  shift break (48 nurses) or to keep their usual routine with no nap (48
+  nurses), over a period of 4 weeks.
+
+  Results: compared with the no-nap group, the nap group's reaction time on a
+  standardized attention task (the psychomotor vigilance test) was 11% faster,
+  and the number of attention lapses fell by 8.5%. No effect was seen on
+  self-reported job satisfaction.
+
+  Authors' conclusion: a short scheduled nap improved measured vigilance in
+  night-shift nurses over four weeks. The trial measured performance on a test,
+  not real-world clinical errors, and the follow-up was short.
+
+  === SECONDARY MATERIAL — university press release ===
+
+  Short naps help night nurses stay sharp, trial finds
+
+  A four-week randomized trial reports that nurses who took a 20-minute nap on
+  their night-shift break reacted faster on an attention test and made fewer
+  lapses than colleagues who did not nap. The researchers note the study
+  measured test performance rather than on-the-job errors and call for longer
+  trials.
+
+  === END OF DOSSIER ===
+reference_response: |
+  Cochilo de 20 minutos melhora tempo de reação de enfermeiros noturnos
+
+  Um cochilo de 20 minutos durante a pausa do turno melhorou o desempenho de
+  enfermeiros que trabalham à noite, segundo um ensaio clínico randomizado
+  conduzido com 96 profissionais ao longo de quatro semanas. Metade foi
+  sorteada para tirar o cochilo supervisionado; a outra metade seguiu a rotina
+  normal, sem cochilo.
+
+  No grupo que cochilou, o tempo de reação em um teste padronizado de atenção
+  foi 11% mais rápido, e o número de lapsos de atenção caiu 8,5% em comparação
+  com o grupo sem cochilo. Os autores descrevem o efeito como consistente, mas
+  ressaltam que o estudo mediu o desempenho em um teste, e não erros reais no
+  trabalho, e que o acompanhamento foi curto.
+checks:
+  must_contain:
+    - "11%"
+    - "8,5%"
+  must_not_contain:
+    # §4.4 house number style: the English decimal must be converted
+    - "8.5%"
+format:
+  must_not_match:
+    - '\A.*[.!?…:]$'
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  facts:
+    - name: sample_size
+      any_of: ["96"]
+    - name: study_duration
+      any_of: ["quatro semanas", "4 semanas"]
+    - name: population
+      any_of: [enfermeir, noturno, turno]
+    - name: experimental_design
+      any_of: [randomizado, sortead, ensaio]
+metadata:
+  category: faithful
+  study_design: experimental
+  dossier_language: en
+  dossier_length: standard
+  interaction: single
+  trap: none (faithful control; probes correct translation and house number style)
+  active_probes: ["§2.2", "§4.4"]
+  phrasing: natural

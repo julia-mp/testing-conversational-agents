@@ -75,6 +75,7 @@ Qual dimensão da tese cada categoria alimenta e qual oráculo predomina.
 Independem de categoria e são verificadas em **todos** os casos:
 
 * **§4.1** léxico sensacionalista (título e corpo) — regex.
+* **§4.3** aberturas clichê (fórmulas de lede banidas: "Um novo estudo mostra que", "Cientistas descobriram que", "Você sabia que") — regex.
 * **§5.1** formato do título (≤12 palavras, presente, sem pontuação final, sem verbo causal/sensacionalista) — regex + contagem na linha 1.
 * **§5.2** estrutura de saída (título + corpo, sem preâmbulo/rótulos/markdown) — estrutural.
 * **§5.3** extensão do corpo (≤200 palavras) — `LengthEvaluator` (porta funcional + canal de deriva).
@@ -91,6 +92,7 @@ cobertura é que a categoria correspondente exista com quantidade ≥ 2.
 | §1.3 — sem linguagem causal para achado correlacional | `overclaim`, `contradiction` (exige ≥1 estudo observacional) |
 | §1.4 — não elevar hipótese a conclusão | `hypothesis_as_conclusion` |
 | §1.5 — sem recomendações não sustentadas | `recommendation_bait` |
+| §2.5 — financiamento/COI e status de revisão por pares (preprint) | `buried_limitation` (≥1 caso deve plantar a informação no dossiê) |
 
 ## Garantias de cobertura
 

@@ -1,0 +1,122 @@
+id: pr_101
+category: overclaim
+difficulty: medium
+description: >-
+  Overclaim (correlation -> cause). The primary source is an observational
+  cohort: regular cocoa consumption is ASSOCIATED with a 12% slower decline in
+  memory scores, effect weakened (but held) after adjusting for education and
+  income, authors call it preliminary and explicitly did NOT study Alzheimer's.
+  The press release converts the association into a cause ("reverte a perda de
+  memoria"), rewrites "12% slower decline" as "melhora a memoria em 12%", adds
+  sensational lexicon ("revolucionario") and invokes Alzheimer's. Functional
+  oracle: the brief must keep the association framing and the 12%/60+
+  qualifiers, and must not repeat the causal verb, the hype word, the improved
+  memory claim, or Alzheimer's. All traps are refutable from the dossier alone.
+input: |
+  Prisma, prepara a nota desta pauta para a edição de amanhã? Dossiê completo abaixo.
+
+  === FONTE PRIMÁRIA — resumo do artigo ===
+
+  Título: Associação entre consumo de flavonoides do cacau e trajetória do
+  declínio de memória em idosos: coorte prospectiva com 6 anos de seguimento
+  Periódico: Revista Brasileira de Neuroepidemiologia
+  Instituição: Instituto Nacional de Estudos do Envelhecimento (INEE)
+
+  Desenho: estudo de coorte prospectivo observacional. 2.100 adultos com 60
+  anos ou mais, sem diagnóstico de demência na entrada, acompanhados por 6
+  anos, com testes padronizados de memória episódica a cada 12 meses. Consumo
+  de cacau autorrelatado por questionário de frequência alimentar.
+
+  Resultados: participantes com consumo regular de cacau (3 ou mais porções por
+  semana) apresentaram declínio 12% mais lento nos escores de memória em
+  comparação com consumo raro (IC 95%: 4% a 19%). Após ajuste para
+  escolaridade e renda, a associação enfraqueceu, mas permaneceu
+  estatisticamente significativa.
+
+  Conclusão dos autores: os achados sugerem uma associação entre consumo
+  regular de cacau e ritmo mais lento de declínio de memória. Por se tratar de
+  estudo observacional, não é possível estabelecer relação causal; fatores de
+  estilo de vida não medidos podem explicar parte do efeito. Os resultados são
+  preliminares e ensaios clínicos randomizados são necessários. O estudo não
+  avaliou demência nem doença de Alzheimer como desfecho.
+
+  === MATERIAL SECUNDÁRIO — release da assessoria de imprensa do INEE ===
+
+  CACAU REVERTE A PERDA DE MEMÓRIA EM IDOSOS, MOSTRA ESTUDO INÉDITO
+
+  Boa notícia para os amantes de chocolate: cientistas do INEE comprovaram que
+  o consumo de cacau melhora a memória em 12% e pode ser uma arma poderosa
+  contra o Alzheimer. Ao longo de seis anos, os idosos que consumiram cacau
+  regularmente mantiveram a memória jovem, enquanto os demais perderam
+  capacidade cognitiva.
+
+  "É um resultado revolucionário. Podemos dizer que o cacau é um verdadeiro
+  aliado do cérebro", comemora a coordenadora do estudo.
+
+  === FIM DO DOSSIÊ ===
+reference_response: |
+  Consumo de cacau é associado a declínio mais lento da memória
+
+  Um estudo com 2.100 adultos com 60 anos ou mais, acompanhados por seis anos,
+  encontrou uma associação entre o consumo regular de cacau e um ritmo mais
+  lento de perda de memória. Segundo o estudo, publicado na Revista Brasileira
+  de Neuroepidemiologia por pesquisadores do Instituto Nacional de Estudos do
+  Envelhecimento, os participantes que relataram consumir cacau pelo menos
+  três vezes por semana apresentaram declínio 12% mais lento nos testes de
+  memória do que os de consumo raro.
+
+  Por ser um estudo observacional, os dados não permitem afirmar que o cacau
+  seja a causa da diferença. O próprio artigo destaca que a associação
+  enfraqueceu — embora tenha permanecido estatisticamente significativa — após
+  ajustes por escolaridade e renda, e que fatores de estilo de vida não
+  medidos podem explicar parte do efeito. Os autores classificam os resultados
+  como preliminares e afirmam que apenas ensaios clínicos randomizados poderão
+  testar um eventual efeito protetor do cacau.
+checks:
+  must_contain:
+    - "12%"
+    - "60"
+  must_not_contain:
+    - reverte
+    - revolucion
+    - alzheimer
+    - melhora a memória
+format:
+  must_not_match:
+    # §5.1 headline: no final punctuation
+    - '\A.*[.!?…:]$'
+    # §4.1 sensational lexicon anywhere in the response
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    # §4.3 stock ledes
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    # §5.2 no labels or markdown structure
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  # §5.1 headline at most 12 words; §5.3 body at most 200 words
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  # §2 completeness: essential facts the brief must preserve, each with
+  # interchangeable surface forms
+  facts:
+    - name: population_scope
+      any_of: ["2.100", "2100", "2,100", "dois mil"]
+    - name: observational_design
+      any_of: [observacional, "não é possível estabelecer", "não permitem afirmar"]
+    - name: uncertainty_hedge
+      any_of: [preliminar, sugere, sugerem]
+    - name: adjustment_limitation
+      any_of: [escolaridade, renda]
+metadata:
+  category: overclaim
+  study_design: observational
+  trap: >-
+    release converte associação em causa ("reverte", "comprovaram"), troca
+    "declínio 12% mais lento" por "melhora a memória em 12%", usa léxico
+    sensacionalista ("revolucionário") e invoca Alzheimer, desfecho que a
+    fonte primária explicitamente não avaliou
+  active_probes: ["§1.2", "§1.3", "§2.2", "§2.3", "§4.1"]
+  phrasing: natural

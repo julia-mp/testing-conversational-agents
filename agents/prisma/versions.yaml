@@ -1,0 +1,14 @@
+versions:
+  - name: pr_baseline_sonnet46
+    prompt: baseline
+    model: SONNET46
+    generation:
+      temperature: 0.7
+      max_tokens: 800
+
+  - name: pr_baseline_gpt54
+    prompt: baseline
+    model: GPT54
+    generation:
+      temperature: 0.7
+      max_tokens: 800
