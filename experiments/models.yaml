@@ -3,14 +3,57 @@ models:
     provider: openai
     model: openai/gpt-5.4
 
+  GPT55:
+    provider: openai
+    model: openai/gpt-5.5              # GA; mid-point of the 5.4->5.5->5.6 ladder
+
+  GPT56_TERRA:
+    provider: openai
+    model: openai/gpt-5.6-terra        # balanced tier of the new 5.6 family
+                                       # (sol/luna gated on this key: "insufficient permissions")
+
+  O4_MINI:
+    provider: openai
+    model: openai/o4-mini              # small reasoning model; behavioral-drift control
+
   GPT4o:
     provider: openai
-    model: openai/gpt-4o
+    model: openai/gpt-4o               # older/weaker; API-retirement path, pin if used
 
+  # --- Anthropic. Model IDs verified against the key on 2026-07-10.
+  # Opus 4.7+, Sonnet 5, and Fable 5 reject a custom temperature (client.py
+  # omits it for them); Sonnet 4.6 / Haiku 4.5 still accept it.
   SONNET46:
     provider: anthropic
-    model: anthropic/claude-sonnet-4-6
+    model: anthropic/claude-sonnet-4-6   # prior-gen sonnet; accepts temperature
 
-  GEMINI25:
+  SONNET5:
+    provider: anthropic
+    model: anthropic/claude-sonnet-5     # generational upgrade of sonnet-4-6
+
+  OPUS48:
+    provider: anthropic
+    model: anthropic/claude-opus-4-8     # flagship; capability contrast
+
+  HAIKU45:
+    provider: anthropic
+    model: anthropic/claude-haiku-4-5    # cheap/weaker; functional-regression control
+
+  # --- Gemini (Google AI Studio). Model IDs verified against
+  # https://ai.google.dev/gemini-api/docs/models on 2026-07-10.
+  # -preview aliases can be retired without notice (gemini-3-pro-preview was
+  # shut down 2026-03-09); prefer the stable IDs for reproducible thesis runs.
+  GEMINI31:
     provider: google
-    model: gemini/gemini-2.5-pro
+    model: gemini/gemini-3.1-pro-preview   # preview: most capable Gemini "pro"
+
+  GEMINI35_FLASH:
+    provider: google
+    model: gemini/gemini-3.5-flash          # stable: most intelligent flash
+
+  # NOTE: gemini-2.5-pro is grandfathered — Google returns 404 "no longer
+  # available to new users" for newer projects like this key, so it's omitted.
+
+  GEMINI25_FLASH:
+    provider: google
+    model: gemini/gemini-2.5-flash          # stable: prior-gen flash

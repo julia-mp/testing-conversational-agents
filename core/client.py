@@ -1,4 +1,5 @@
 import json
+import re
 
 import litellm
 
@@ -11,6 +12,33 @@ from models import (
 )
 
 load_dotenv()
+
+
+def _bare_model(model: str) -> str:
+    """Strip the litellm ``provider/`` prefix, e.g. ``openai/gpt-5.6-terra`` -> ``gpt-5.6-terra``."""
+    return model.split("/")[-1]
+
+
+# Models that reject any non-default temperature (passing one 400s):
+#   - OpenAI o-series (o1/o3/o4...) and GPT-5.5+   (gpt-5.4 / gpt-4o are fine)
+#   - Anthropic Opus 4.7+, Sonnet 5+, Fable/Mythos (Opus 4.6 / Sonnet 4.6 /
+#     Haiku 4.5 still accept it)
+# Extend the version bounds if a later minor keeps this constraint.
+_FIXED_TEMPERATURE_RE = re.compile(
+    r"^(o\d"
+    r"|gpt-5\.[5-9]"
+    r"|claude-(opus-4-[789]|opus-[5-9]|sonnet-[5-9]|fable-|mythos-))"
+)
+
+
+def _supports_custom_temperature(model: str) -> bool:
+    return _FIXED_TEMPERATURE_RE.match(_bare_model(model)) is None
+
+
+def _needs_reasoning_effort_none_for_tools(model: str) -> bool:
+    """GPT-5.6 family rejects function tools on /chat/completions unless
+    ``reasoning_effort='none'`` is set."""
+    return _bare_model(model).startswith("gpt-5.6")
 
 class LiteLLMClient:
     """
@@ -49,6 +77,11 @@ class LiteLLMClient:
         messages.append({"role": "user", "content": user_message})
 
         use_tools = bool(tools) and tool_dispatcher is not None
+        # Record any requested generation params the target model won't honor,
+        # so a silently-ignored config is visible in the persisted result.
+        dropped_params: dict[str, Any] = {}
+        if not _supports_custom_temperature(model):
+            dropped_params["temperature"] = temperature
         tool_calls: list[ToolCall] = []
         input_tokens = 0
         output_tokens = 0
@@ -60,12 +93,17 @@ class LiteLLMClient:
                 completion_kwargs: dict[str, Any] = {
                     "model": model,
                     "messages": messages,
-                    "temperature": temperature,
                     "max_tokens": max_tokens,
                 }
+                # Some newer models reject a custom temperature; omit it and let
+                # them use their fixed default rather than 400-ing the call.
+                if _supports_custom_temperature(model):
+                    completion_kwargs["temperature"] = temperature
                 if use_tools:
                     completion_kwargs["tools"] = tools
                     completion_kwargs["tool_choice"] = "auto"
+                    if _needs_reasoning_effort_none_for_tools(model):
+                        completion_kwargs["reasoning_effort"] = "none"
 
                 response = litellm.completion(**completion_kwargs)
 
@@ -121,6 +159,7 @@ class LiteLLMClient:
                 model=model_name,
                 error=None,
                 tool_calls=tool_calls,
+                dropped_params=dropped_params,
             )
         except Exception as e:
             return AgentResponse(
@@ -130,4 +169,5 @@ class LiteLLMClient:
                 model=model,
                 error=str(e),
                 tool_calls=tool_calls,
+                dropped_params=dropped_params,
             )

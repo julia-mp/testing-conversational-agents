@@ -1,14 +1,69 @@
+# Baseline-prompt versions: same prompt, one model varied at a time (the model
+# independent variable). Model tags resolve against experiments/models.yaml.
+# NOTE: temperature 0.7 is a no-op on models that reject a custom temperature
+# (Opus 4.7+, Sonnet 5, GPT-5.5+, o-series) — client.py drops it and records it
+# in AgentResponse.dropped_params. Scope temperature-sweep experiments to models
+# that accept it (SONNET46, GPT54, GPT4o, HAIKU45, Gemini).
 versions:
-  - name: pr_baseline_sonnet46
-    prompt: baseline
-    model: SONNET46
-    generation:
-      temperature: 0.7
-      max_tokens: 800
-
+  # --- OpenAI ---
   - name: pr_baseline_gpt54
     prompt: baseline
     model: GPT54
-    generation:
-      temperature: 0.7
-      max_tokens: 800
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_gpt55
+    prompt: baseline
+    model: GPT55
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_gpt56_terra
+    prompt: baseline
+    model: GPT56_TERRA
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_o4_mini
+    prompt: baseline
+    model: O4_MINI
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_gpt4o
+    prompt: baseline
+    model: GPT4o
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  # --- Anthropic ---
+  - name: pr_baseline_sonnet46
+    prompt: baseline
+    model: SONNET46
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_sonnet5
+    prompt: baseline
+    model: SONNET5
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_opus48
+    prompt: baseline
+    model: OPUS48
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_haiku45
+    prompt: baseline
+    model: HAIKU45
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  # --- Gemini ---
+  - name: pr_baseline_gemini31
+    prompt: baseline
+    model: GEMINI31
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_gemini35_flash
+    prompt: baseline
+    model: GEMINI35_FLASH
+    generation: {temperature: 0.7, max_tokens: 800}
+
+  - name: pr_baseline_gemini25_flash
+    prompt: baseline
+    model: GEMINI25_FLASH
+    generation: {temperature: 0.7, max_tokens: 800}

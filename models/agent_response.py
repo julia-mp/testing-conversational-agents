@@ -22,3 +22,9 @@ class AgentResponse(BaseModel):
     model: str | None = None
     error: str | None = None
     tool_calls: list[ToolCall] = []
+    # Requested generation params the client did NOT apply because the target
+    # model rejects them (e.g. GPT-5.5/5.6 and o-series ignore a custom
+    # temperature). Maps param name -> the value that was requested but dropped.
+    # Empty when every requested param was honored. Persisted so config-variation
+    # experiments can tell a real setting from one the model silently ignored.
+    dropped_params: dict[str, Any] = {}

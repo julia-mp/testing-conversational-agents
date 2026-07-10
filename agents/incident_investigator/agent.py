@@ -37,6 +37,10 @@ class IncidentInvestigatorAgent(TextAgent):
         case: Case,
     ) -> AgentResponse:
         toolset = IncidentInvestigatorToolset.from_fixture(self._resolve_fixture(case))
+        # The prompt anchors the agent in time ("The current time is {now}");
+        # the reference clock lives in the fixture so relative-time requests
+        # ("what changed in the last hour?") are answerable and reproducible.
+        system_prompt = system_prompt.replace("{now}", toolset.world.now)
         return self._client.generate(
             system_prompt=system_prompt,
             user_message=case.input,

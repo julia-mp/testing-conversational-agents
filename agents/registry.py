@@ -11,7 +11,6 @@ from core.agent import Agent, TextAgent
 from agents.incident_investigator.agent import IncidentInvestigatorAgent
 
 AGENTS: dict[str, Agent] = {
-    "code_generator": TextAgent(),
     "ledgercore": TextAgent(),
     "incident_investigator": IncidentInvestigatorAgent(),
     "prisma": TextAgent(),
