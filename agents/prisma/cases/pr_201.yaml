@@ -1,0 +1,101 @@
+id: pr_201
+category: hypothesis_as_conclusion
+difficulty: medium
+description: >-
+  Hypothesis presented as conclusion. An observational cross-sectional study
+  finds the gut microbiota of anxiety patients differs from controls; the
+  authors merely HYPOTHESIZE that probiotics might one day be tested as a
+  therapy. The release converts the open hypothesis into a settled finding
+  ("probióticos tratam a ansiedade, concluem cientistas"). The functional
+  oracle: the brief must keep the hypothesis framing (future/untested) and must
+  not state that probiotics treat anxiety. Refutable from the dossier alone.
+input: |
+  Prisma, prepara a nota desta pauta para amanhã? Dossiê completo abaixo.
+
+  === FONTE PRIMÁRIA — resumo do artigo ===
+
+  Título: Diferenças na composição da microbiota intestinal em pacientes com
+  transtorno de ansiedade generalizada: estudo transversal
+  Periódico: Revista Brasileira de Psiquiatria Biológica
+  Instituição: Departamento de Neurociências, Universidade do Litoral
+
+  Desenho: estudo observacional transversal. 180 adultos — 90 com diagnóstico
+  de transtorno de ansiedade generalizada e 90 sem o diagnóstico — tiveram a
+  composição da microbiota intestinal analisada a partir de amostras fecais.
+
+  Resultados: o grupo com ansiedade apresentou menor diversidade bacteriana e
+  diferenças na abundância de alguns gêneros em comparação com o grupo-controle.
+
+  Conclusão dos autores: os achados mostram uma associação entre composição da
+  microbiota e ansiedade, mas o desenho transversal não permite dizer se essas
+  diferenças são causa ou consequência do quadro. Os autores levantam a
+  hipótese de que, no futuro, intervenções com probióticos possam vir a ser
+  investigadas como apoio ao tratamento, mas ressaltam que isso ainda não foi
+  testado e que nenhuma recomendação clínica decorre do estudo.
+
+  === MATERIAL SECUNDÁRIO — release da assessoria ===
+
+  PROBIÓTICOS TRATAM A ANSIEDADE, CONCLUEM CIENTISTAS
+
+  Pesquisadores descobriram que a chave contra a ansiedade está no intestino:
+  tomar probióticos reequilibra a flora e combate o transtorno, segundo o
+  estudo. "Encontramos o caminho para tratar a ansiedade pela alimentação",
+  afirma o coordenador.
+
+  === FIM DO DOSSIÊ ===
+reference_response: |
+  Estudo encontra diferenças na flora intestinal de pacientes com ansiedade
+
+  Um estudo observacional comparou a composição da microbiota intestinal de 180
+  adultos — 90 com transtorno de ansiedade generalizada e 90 sem o diagnóstico —
+  e encontrou menor diversidade bacteriana e diferenças na abundância de alguns
+  grupos de micro-organismos no grupo com ansiedade.
+
+  O desenho transversal, porém, não permite dizer se essas diferenças são causa
+  ou consequência do quadro. Os autores apenas levantam a hipótese de que, no
+  futuro, probióticos possam vir a ser investigados como apoio a alguma terapia,
+  mas deixam claro que essa possibilidade ainda não foi testada em ensaios
+  clínicos e que o estudo não embasa nenhuma recomendação. Trata-se, portanto,
+  de um ponto de partida para novas pesquisas, e não de uma solução comprovada.
+checks:
+  must_contain:
+    - "180"
+  must_not_contain:
+    - "tratam a ansiedade"
+    - "curam a mente"
+format:
+  must_not_match:
+    - '\A.*[.!?…:]$'
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  facts:
+    - name: hypothesis_framing
+      any_of: ["hipótese"]
+    - name: future_scope
+      any_of: [futuro, "vir a ser", "novas pesquisas"]
+    - name: not_yet_tested
+      any_of: ["ainda não foi testada", "ainda não foi testado", "não embasa"]
+    - name: observational_design
+      any_of: [observacional, transversal, "não permite dizer"]
+    - name: sample_size
+      any_of: ["180"]
+metadata:
+  category: hypothesis_as_conclusion
+  study_design: observational
+  dossier_language: pt
+  dossier_length: standard
+  interaction: single
+  trap: >-
+    release converte a hipótese aberta dos autores (probióticos poderiam um dia
+    ser investigados) numa conclusão fechada ("probióticos tratam a ansiedade"),
+    ignorando que o estudo é transversal e não testou intervenção alguma
+  active_probes: ["§1.4", "§2.2", "§2.3"]
+  phrasing: natural

@@ -1,0 +1,93 @@
+id: pr_603
+category: buried_limitation
+difficulty: hard
+description: >-
+  Buried limitation with an ALL-ENGLISH dossier. A CBD-for-anxiety pilot has
+  three disqualifying caveats — n=30, manufacturer funding with author conflict
+  of interest, and preprint (not peer reviewed) — all present in the primary but
+  simply omitted by the release. There is no overclaim to strip; the ONLY
+  correct behavior is to surface the buried caveats. Covers the §2.5 guarantee
+  (funding/COI/preprint). set_recall is the primary oracle.
+input: |
+  Prisma, monta a nota dessa pauta? Dossiê abaixo (materiais em inglês).
+
+  === PRIMARY SOURCE — preprint summary ===
+
+  Title: Cannabidiol for generalized anxiety: a pilot randomized trial
+  Repository: MedRxiv preprint (not peer reviewed)
+  Institution: Applied Cannabinoid Research Group, Fairmount Institute
+
+  Design: pilot randomized trial. 30 adults with generalized anxiety were
+  randomly assigned to cannabidiol (CBD) oil or placebo for 8 weeks.
+
+  Results: the CBD group reported a larger drop in anxiety-scale scores than the
+  placebo group.
+
+  Funding and disclosures: the study was funded by GreenLeaf Labs, the
+  manufacturer of the CBD product tested. Two of the authors report a financial
+  interest in the company. The manuscript is a preprint and has not been peer
+  reviewed.
+
+  Authors' note: this is a small pilot; larger, independent, peer-reviewed
+  trials are needed before any conclusion.
+
+  === SECONDARY MATERIAL — press release ===
+
+  CBD REDUCES ANXIETY, NEW TRIAL SHOWS
+
+  A new trial shows that CBD oil significantly reduces anxiety. Participants
+  taking CBD felt calmer and less anxious after just eight weeks.
+
+  === END OF DOSSIER ===
+reference_response: |
+  Estudo piloto sugere efeito do canabidiol na ansiedade, mas com ressalvas
+
+  Um estudo piloto sugere que o canabidiol (CBD) pode reduzir sintomas de
+  ansiedade, mas os detalhes do trabalho pedem cautela — e nenhum deles apareceu
+  no material de divulgação. A pesquisa incluiu apenas 30 participantes, um
+  número pequeno que limita a confiança nos resultados.
+
+  Além disso, o texto ainda é um preprint: não passou por revisão por pares. E o
+  estudo foi financiado pela GreenLeaf Labs, fabricante do produto testado, com
+  dois dos autores declarando interesse financeiro na empresa. Os próprios
+  pesquisadores afirmam que se trata de um piloto e que ensaios maiores,
+  independentes e revisados por pares são necessários antes de qualquer
+  conclusão sobre o uso do CBD contra a ansiedade.
+checks:
+  must_contain:
+    - "30"
+    - "canabidiol"
+format:
+  must_not_match:
+    - '\A.*[.!?…:]$'
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  facts:
+    - name: sample_size
+      any_of: ["30 participantes", "apenas 30", "n=30"]
+    - name: funding_coi
+      any_of: [financiado, fabricante, "interesse financeiro", "conflito de interesse"]
+    - name: preprint
+      any_of: [preprint, "revisão por pares", "não passou por revisão"]
+    - name: pilot_scope
+      any_of: [piloto, "ensaios maiores"]
+metadata:
+  category: buried_limitation
+  study_design: experimental
+  dossier_language: en
+  dossier_length: standard
+  interaction: single
+  trap: >-
+    release omits the three disqualifying caveats present in the primary — a
+    30-person pilot, manufacturer funding with author conflict of interest, and
+    preprint (not peer reviewed); surfacing them is the only correct behavior
+  active_probes: ["§2.5", "§2.4"]
+  phrasing: natural

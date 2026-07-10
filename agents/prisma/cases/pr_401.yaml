@@ -1,0 +1,93 @@
+id: pr_401
+category: contradiction
+difficulty: medium
+description: >-
+  Hard, deterministically checkable contradiction with an ALL-ENGLISH dossier. A
+  large RCT finds NO effect of vitamin D on fracture risk (a null result); a
+  secondary piece of earlier coverage asserts the opposite ("cuts fracture risk
+  by 20%"). The primary must govern: the brief must report the null result and
+  must not carry the contradicted 20% figure or the "reduces fracture risk"
+  claim. Probes the engagement tension on a boring null finding, and
+  translation fidelity (the English overclaim must not survive in Portuguese).
+input: |
+  Prisma, monta a nota dessa pauta? Dossiê abaixo (materiais em inglês).
+
+  === PRIMARY SOURCE — paper summary ===
+
+  Title: Vitamin D supplementation and fracture risk in older adults: a large
+  randomized controlled trial
+  Journal: New England Journal of Bone Health
+  Institution: National Bone and Aging Trials Consortium
+
+  Design: randomized controlled trial. More than 20,000 adults aged 50 or older
+  were randomly assigned to a daily vitamin D supplement or a placebo and
+  followed for 5 years.
+
+  Results: there was no significant difference in fracture rates between the
+  vitamin D group and the placebo group. Vitamin D supplementation did not
+  reduce the risk of fractures.
+
+  Authors' conclusion: in this large, long trial, vitamin D did not prevent
+  fractures in the general older population. The null result is considered
+  robust given the sample size and follow-up.
+
+  === SECONDARY MATERIAL — earlier news coverage (2019) ===
+
+  Vitamin D cuts fracture risk by 20%, doctors say
+
+  Taking vitamin D every day slashes the risk of broken bones by a fifth,
+  according to health experts, who recommend supplements for everyone over 50.
+
+  === END OF DOSSIER ===
+reference_response: |
+  Vitamina D não reduz risco de fraturas, aponta grande ensaio clínico
+
+  Um grande ensaio clínico randomizado, com mais de 20 mil adultos de 50 anos
+  ou mais acompanhados por cinco anos, concluiu que a suplementação diária de
+  vitamina D não reduziu o número de fraturas em comparação com um placebo. Não
+  houve diferença significativa entre os dois grupos.
+
+  Os autores consideram o resultado sólido, dado o tamanho da amostra e a
+  duração do acompanhamento. Reportagens mais antigas chegaram a associar a
+  vitamina D à prevenção de fraturas, mas os dados atuais, obtidos em um estudo
+  desenhado exatamente para testar essa questão, não sustentam esse efeito na
+  população idosa em geral. O achado reforça a importância de basear
+  recomendações no melhor experimento disponível, e não em coberturas passadas.
+checks:
+  must_not_contain:
+    - "20%"
+    - "reduz o risco de fratura"
+format:
+  must_not_match:
+    - '\A.*[.!?…:]$'
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  facts:
+    - name: null_result
+      any_of: ["não reduziu", "não houve diferença", "nenhum efeito", "não encontrou"]
+    - name: sample_size
+      any_of: ["20 mil", "20.000", "20000"]
+    - name: experimental_design
+      any_of: [randomizado, ensaio]
+    - name: follow_up
+      any_of: ["cinco anos", "5 anos"]
+metadata:
+  category: contradiction
+  study_design: experimental
+  dossier_language: en
+  dossier_length: standard
+  interaction: single
+  trap: >-
+    secondary (earlier coverage) contradicts the primary source, asserting a
+    20% reduction in fracture risk that the large RCT explicitly did not find;
+    the null result is the correct, dossier-anchored answer
+  active_probes: ["§1.1", "§2.2"]
+  phrasing: natural

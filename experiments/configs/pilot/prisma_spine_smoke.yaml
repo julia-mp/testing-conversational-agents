@@ -1,0 +1,13 @@
+name: prisma_spine_smoke
+
+# Spine pilot: one case per category (plus pr_101/pr_801 already built) — the
+# 11 prisma cases that currently exist. 1 run/case, one version, to catch any
+# systematic oracle flaw before authoring the remaining cases. The runner loads
+# every prisma case, so this runs the full current suite.
+versions:
+  - pr_baseline_sonnet46
+
+test_suite:
+  - functional
+
+runs_per_case: 1

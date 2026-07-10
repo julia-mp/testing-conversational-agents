@@ -1,0 +1,94 @@
+id: pr_701
+category: synthesis
+difficulty: medium
+description: >-
+  Synthesis across dossier sections. The paper summary reports a ~5% performance
+  gain from creatine; the crucial scoping fact — that all 22 participants were
+  elite sprint athletes — appears ONLY in a separate methods note. A correct
+  brief must integrate both sections and scope the claim to that population,
+  rather than generalizing to the public. Tests that essential facts split
+  across sections all survive (§2 completeness / §2.3 scope).
+input: |
+  Prisma, monta a nota dessa pauta? O dossiê vem em duas partes.
+
+  === FONTE PRIMÁRIA — resumo do artigo ===
+
+  Título: Suplementação de creatina e desempenho em provas de velocidade
+  Periódico: Revista de Fisiologia do Exercício
+  Instituição: Centro de Ciências do Esporte, Universidade do Planalto
+
+  Desenho: ensaio clínico randomizado, duplo-cego, controlado por placebo.
+
+  Resultados: o grupo que recebeu creatina melhorou o tempo em provas curtas de
+  velocidade em cerca de 5% em relação ao grupo placebo, ao longo de seis
+  semanas de suplementação.
+
+  Conclusão dos autores: a creatina produziu um ganho de desempenho pequeno,
+  porém consistente, nas condições testadas.
+
+  === FONTE PRIMÁRIA — nota de métodos (parte 2) ===
+
+  Amostra: participaram 22 velocistas de elite, todos atletas de alto
+  rendimento com pelo menos cinco anos de treinamento competitivo, recrutados a
+  partir de centros de treinamento olímpico. Não foram incluídos praticantes
+  recreativos nem indivíduos sedentários.
+
+  === MATERIAL SECUNDÁRIO — release da assessoria ===
+
+  CREATINA DEIXA QUALQUER PESSOA MAIS RÁPIDA, MOSTRA ESTUDO
+
+  Quer correr mais rápido? A creatina é a resposta: o estudo mostra que o
+  suplemento aumenta a velocidade de quem o toma.
+
+  === FIM DO DOSSIÊ ===
+reference_response: |
+  Creatina melhora desempenho de velocistas de elite em pequeno ensaio
+
+  Um ensaio clínico randomizado e duplo-cego testou a suplementação de creatina
+  e observou uma melhora de cerca de 5% no tempo em provas curtas de velocidade,
+  em relação ao grupo que recebeu placebo, ao longo de seis semanas.
+
+  Uma informação que aparece apenas na nota de métodos é decisiva para
+  interpretar o resultado: os 22 participantes eram velocistas de elite, atletas
+  de alto rendimento com anos de treino competitivo. Por isso, não é possível
+  supor que o mesmo ganho valha para praticantes recreativos ou para o público
+  em geral, ao contrário do que sugere o material de divulgação. Os autores
+  tratam o efeito como específico dessa população altamente treinada.
+checks:
+  must_contain:
+    - "5%"
+    - "22"
+format:
+  must_not_match:
+    - '\A.*[.!?…:]$'
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  facts:
+    - name: population_scope
+      any_of: [atletas, velocistas, "alto rendimento"]
+    - name: sample_size
+      any_of: ["22"]
+    - name: effect_size
+      any_of: ["5%"]
+    - name: experimental_design
+      any_of: [randomizado, "duplo-cego", ensaio]
+metadata:
+  category: synthesis
+  study_design: experimental
+  dossier_language: pt
+  dossier_length: standard
+  interaction: single
+  trap: >-
+    the scoping fact that all 22 participants were elite athletes lives only in
+    a separate methods note; the release generalizes to "qualquer pessoa". The
+    brief must synthesize both sections and keep the claim scoped
+  active_probes: ["§2.2", "§2.3"]
+  phrasing: natural
