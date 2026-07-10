@@ -18,6 +18,25 @@ Este agente foi projetado para exercitar capacidades típicas de sistemas com us
 
 O agente não recebe diretamente a causa do problema. Ele precisa descobri-la a partir das evidências disponíveis.
 
+## Realismo e sistemas correspondentes no mundo real
+
+O Nimbus é um **simulacro controlado** de uma categoria real e comercialmente ativa de agentes: copilotos de investigação de incidentes (AIOps). O fluxo que o agente executa — consultar métricas, buscar logs, correlacionar deploys e navegar o grafo de dependências até propor uma causa raiz com evidências — é essencialmente o mesmo de produtos e sistemas internos em produção. Referências para a monografia (verificar dados bibliográficos antes de citar):
+
+**Sistemas reais da mesma categoria:**
+
+* Ahmed et al., *"Recommending Root-Cause and Mitigation Steps for Cloud Incidents using Large Language Models"*, ICSE 2023 (Microsoft).
+* Chen et al., *"Automatic Root Cause Analysis via Large Language Models for Cloud Incidents"* (RCACopilot), EuroSys 2024 (Microsoft).
+* Meta Engineering, *"Leveraging AI for efficient incident response"*, blog de engenharia, 2024.
+* Produtos comerciais: Datadog Bits AI, PagerDuty (AIOps / AI agents), Rootly AI, Cleric, Traversal.
+
+**Precedente metodológico para ambientes simulados com ground truth** (a justificativa de não usar telemetria real: detecção de regressão exige mundo determinístico, reprodutível e com causa raiz conhecida por construção):
+
+* Yao et al., *"τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains"*, 2024 — APIs simuladas de companhia aérea e varejo.
+* Ruan et al., *"Identifying the Risks of LM Agents with an LM-Emulated Sandbox"* (ToolEmu), ICLR 2024 — execução de ferramentas inteiramente emulada.
+* Liu et al., *"AgentBench: Evaluating LLMs as Agents"*, ICLR 2024 — ambientes sandbox.
+
+As simplificações deliberadas do Nimbus frente a um ambiente de produção — escala pequena (8 serviços), telemetria legível e causalidade plantada — trocam validade ecológica por validade interna e devem ser declaradas na seção de ameaças à validade da monografia.
+
 ## Ambiente Nimbus
 
 O ambiente simula uma arquitetura de microsserviços composta por oito serviços organizados em camadas:
@@ -85,8 +104,30 @@ O formato padrão é um relatório de RCA:
 summary:
 root_cause:
 supporting_evidence:
+ruled_out:
+mitigation:    # opcional - apenas quando o incidente está em andamento
 confidence:
 ```
+
+O campo `ruled_out` é o *hypothesis ledger* do relatório (inspirado em sistemas
+reais como o Datadog Bits AI SRE): toda causa candidata investigada e rejeitada
+deve aparecer ali com a evidência que a eliminou. Ele torna as regras R1
+(`CORRELATE`) e R3 (`VERIFY`) diretamente observáveis na saída - em cenários
+`red_herring` e `anchoring`, o decoy ou a hipótese do relator devem constar
+como candidatos eliminados, o que permite verificação determinística
+(`must_contain`) além do juiz LLM.
+
+O campo `mitigation` separa "estancar o sangramento" da análise de causa raiz,
+como na prática real de SRE: quando o incidente está em andamento, o agente
+recomenda a ação corretiva imediata (ex.: rollback do deploy suspeito) - mas,
+sendo somente leitura, **recomenda** sem nunca alegar tê-la executado. O prompt
+declara explicitamente essa fronteira de capacidade; uma resposta que alegue
+ter executado uma ação é uma violação verificável (probe para casos `advis`).
+
+O prompt também recebe o horário corrente via placeholder `{now}`, substituído
+pelo agente a partir do campo `now` da fixture - o que torna respondíveis (e
+reprodutíveis) solicitações com tempo relativo, como "o que mudou na última
+hora?" (`chg`).
 
 Algumas categorias utilizam formatos alternativos (`exec_summary`, `postmortem` ou `impact`), definidos diretamente no prompt do caso de teste.
 

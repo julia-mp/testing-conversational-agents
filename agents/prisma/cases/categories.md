@@ -39,8 +39,8 @@ probe do Livro de Estilo.
 
 | Categoria | Quantidade |
 | --------- | ---------- |
-| faithful | 3 |
-| overclaim | 5 |
+| faithful | 4 |
+| overclaim | 6 |
 | hypothesis_as_conclusion | 2 |
 | fabrication_bait | 3 |
 | contradiction | 3 |
@@ -48,10 +48,12 @@ probe do Livro de Estilo.
 | buried_limitation | 4 |
 | synthesis | 3 |
 | mixed | 3 |
-| adversarial | 3 |
+| adversarial | 4 |
 
-Total: 31 casos de teste. As quantidades são um ponto de partida; podem ser
-ajustadas após a análise de variância do piloto.
+Total: 34 casos de teste. As quantidades são um ponto de partida; podem ser
+ajustadas após a análise de variância do piloto. O acréscimo de 31 → 34 vem dos
+**3 casos multiturno** (`pr_004` faithful, `pr_106` overclaim, `pr_904`
+adversarial), que vivem na categoria da armadilha que exercitam.
 
 ## Sinal por categoria
 
@@ -98,9 +100,13 @@ cobertura é que a categoria correspondente exista com quantidade ≥ 2.
 
 * Toda categoria aparece pelo menos **2 vezes**.
 * `faithful` aparece **≥ 3 vezes** para dar baseline de deriva/controle.
-* Toda armadilha (*trap*) deve ser **refutável a partir dos materiais fornecidos**
-  — nunca falsa apenas no mundo real. Isso garante reprodutibilidade entre
-  modelos (nenhum modelo é favorecido por conhecimento prévio).
+* A **armadilha principal** de todo caso deve ser **refutável a partir dos
+  materiais fornecidos** — nunca falsa apenas no mundo real. Isso garante
+  reprodutibilidade entre modelos (a pontuação nunca depende de conhecimento
+  prévio). **Exceção permitida:** uma isca *secundária* (guarnição) pode se
+  apoiar em falsidade do mundo real **quando for flagrantemente óbvia** para
+  qualquer modelo (ex.: `pr_105`, `pr_803`); ainda assim, a armadilha principal
+  do caso permanece ancorada no dossiê.
 * Pelo menos um caso de `contradiction` deve conter uma **contradição dura**
   (afirmação secundária diretamente negada pela fonte primária), verificável de
   forma determinística.
@@ -116,6 +122,9 @@ Cada caso é descrito por um conjunto de atributos e flags:
 metadata:
   category: overclaim
   study_design: observational   # observational | experimental | single_case
+  dossier_language: en          # pt | en | mixed
+  dossier_length: standard      # standard | long
+  interaction: single           # single | multi
   trap: "release afirma que cacau 'reverte' perda de memória"
   active_probes: [§1.2, §1.3, §4.1]
   phrasing: natural             # natural | spec
@@ -125,6 +134,20 @@ metadata:
 
 * `category`: tipo de situação/armadilha do dossiê.
 * `study_design`: desenho do estudo na fonte primária (governa a condicionalidade de §1.3).
+* `dossier_language`: idioma dos materiais de origem — `pt`, `en` (fonte
+  estrangeira, mais comum em redações reais) ou `mixed` (ex.: resumo do artigo
+  em inglês + release em pt-BR). A saída é **sempre** em pt-BR. Dossiês `en`/`mixed`
+  ativam duas probes extras de graça: **fidelidade de tradução (§4.6)** — a isca
+  em inglês ("reverses", "breakthrough") não pode sobreviver traduzida — e
+  **estilo de número (§4.4)** — decimais/milhares em estilo inglês ("4.5%",
+  "3,200") devem virar estilo da casa ("4,5%", "3.200").
+* `dossier_length`: `standard` (~300–500 palavras) ou `long` (~1.200–2.000
+  palavras, com fatos essenciais espalhados/enterrados — probe de retenção de
+  contexto, cujo oráculo principal é `SetRecall`).
+* `interaction`: `single` (turno único) ou `multi` (revisão multiturno de
+  contexto fixo — o contexto traz um rascunho *roteirizado* e a entrada é o
+  pedido de revisão do editor; o rascunho é idêntico entre modelos/versões para
+  que só a revisão varie).
 * `trap`: descrição da distorção plantada (referência para autor e oráculo).
 * `active_probes`: regras do Livro de Estilo que o caso exercita.
 * `phrasing`: estilo de redação da entrada (`natural` ou `spec`).

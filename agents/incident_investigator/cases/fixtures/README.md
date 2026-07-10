@@ -10,11 +10,39 @@ Authoring is mechanical once you fix the ground truth: decide the single real
 root cause, then lay down metrics/deployments/logs so that a *correct*
 investigation reaches it and a *lazy/regressed* one is tempted elsewhere.
 
+## Generating fixtures (preferred over hand-writing)
+
+The mechanical part is automated by `../../fixture_generator.py`. You hand-write
+a small **spec** in `specs/` — incidents, planted deploys/logs, metric anomalies
+and the ground-truth statement (see `specs/example_red_herring_gen.yaml`) — and
+the generator emits the consistent world around it: full metric series for every
+service over the window, dependency edges restricted from the canonical fleet
+(`world.md`), and seed-deterministic noise (benign logs, stale deploys, metric
+jitter). It also mechanizes this README's checklist: structural violations
+(timestamps after `now`, culprit deploy not preceding the anomaly onset,
+unknown services) are errors; probe-quality issues that `false_alarm` /
+`inconclusive` worlds break on purpose are warnings.
+
+```bash
+python -m agents.incident_investigator.fixture_generator \
+    agents/incident_investigator/cases/fixtures/specs/<name>.yaml
+# writes agents/incident_investigator/cases/fixtures/<name>.yaml
+```
+
+The spec is the source of truth: regenerate rather than hand-editing generated
+fixtures (`test_fixture_generator.py` pins the committed demo fixture to its
+spec). The generator knows no scenario taxonomy — red_herring, cascade etc.
+emerge from which primitives the spec plants (an anomaly with no matching
+deploy *is* a red herring). Note one deliberate difference from the hand-written
+examples: dependency edges are restricted to the services present in the spec,
+so `get_service_dependencies` never returns a service the agent cannot then
+query.
+
 ## Top-level keys
 
 | Key         | Type                         | Read by                                  |
 |-------------|------------------------------|------------------------------------------|
-| `now`       | ISO-8601 string              | context only — no tool consumes it yet; set it a little after the incident window so "last hour" framing is sane |
+| `now`       | ISO-8601 string              | injected into the system prompt (`{now}` placeholder) as the agent's current time; also the end of the generated metric window. Set it a little after the incident onset so "last hour" framing is sane |
 | `incidents` | list of Incident             | `list_incidents`, `get_incident`         |
 | `services`  | map `name → Service`         | `query_metrics`, `search_logs`, `get_deployments`, `get_service_dependencies` |
 | `runbook`   | list of RunbookEntry         | `search_runbook`                         |
