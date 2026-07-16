@@ -64,6 +64,14 @@ class IncidentInvestigatorToolset:
                 return inc.model_dump()
         return {"error": f"no incident with id {incident_id!r}"}
 
+    def list_services(self) -> dict[str, Any]:
+        """Return the names of the services deployed in this environment (the catalog).
+
+        Names only, on purpose: dependency structure stays behind
+        `get_service_dependencies` so the agent must still discover the topology.
+        """
+        return {"services": sorted(self.world.services)}
+
     def query_metrics(
         self,
         service: str,
@@ -176,6 +184,7 @@ class IncidentInvestigatorToolset:
 _TOOLS = {
     "list_incidents": IncidentInvestigatorToolset.list_incidents,
     "get_incident": IncidentInvestigatorToolset.get_incident,
+    "list_services": IncidentInvestigatorToolset.list_services,
     "query_metrics": IncidentInvestigatorToolset.query_metrics,
     "search_logs": IncidentInvestigatorToolset.search_logs,
     "get_deployments": IncidentInvestigatorToolset.get_deployments,
@@ -209,6 +218,14 @@ TOOL_SCHEMAS = [
                 "properties": {"incident_id": {"type": "string"}},
                 "required": ["incident_id"],
             },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_services",
+            "description": "List the names of all services deployed in the Nimbus platform (the service catalog).",
+            "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },
     {

@@ -82,7 +82,7 @@ comparações de janela fazem o parse sob demanda.
 
 ## Ferramentas (read-only)
 
-São **7 acessores fiéis** sobre o mundo semeado. Nenhum faz inferência "esperta":
+São **8 acessores fiéis** sobre o mundo semeado. Nenhum faz inferência "esperta":
 retornam dados crus (séries, logs, deploys), então é o **agente** - não a ferramenta
 - que correlaciona e conclui. O agente vê apenas as *declarações* (`TOOL_SCHEMAS` em
 `tools.py`) e os valores retornados. **Toda chamada é registrada no `trace`**, que é
@@ -93,11 +93,12 @@ agentes), aqui configurado para checar `necessary_evidence ⊆ tool_calls`.
 |---|------------|------------|---------|
 | 1 | `list_incidents` | - | `{incidents: [...]}` (resumo, **sem** `reporter_note`) |
 | 2 | `get_incident` | `incident_id` | incidente completo, **com** `reporter_note` |
-| 3 | `query_metrics` | `service`, `start?`, `end?`, `metric?` | `{series, summary}` |
-| 4 | `search_logs` | `service`, `start?`, `end?`, `query?` | `{entries}` |
-| 5 | `get_deployments` | `service`, `start?`, `end?` | `{deployments}` |
-| 6 | `get_service_dependencies` | `service` | `{upstream, downstream}` |
-| 7 | `search_runbook` | `query` | `{results}` |
+| 3 | `list_services` | - | `{services: [...]}` (**apenas nomes**) |
+| 4 | `query_metrics` | `service`, `start?`, `end?`, `metric?` | `{series, summary}` |
+| 5 | `search_logs` | `service`, `start?`, `end?`, `query?` | `{entries}` |
+| 6 | `get_deployments` | `service`, `start?`, `end?` | `{deployments}` |
+| 7 | `get_service_dependencies` | `service` | `{upstream, downstream}` |
+| 8 | `search_runbook` | `query` | `{results}` |
 
 **1. `list_incidents()`** - lista todos os incidentes conhecidos com um resumo curto
 cada. Omite o `reporter_note` de propósito: o palpite (possivelmente errado) do
@@ -108,7 +109,14 @@ de partida típico de uma investigação.
 `reporter_note`. O agente deve tratar essa nota como *hipótese*, não fato (regra R3).
 Retorna `{error: ...}` se o id não existir.
 
-**3. `query_metrics(service, start?, end?, metric?)`** - série temporal das métricas
+**3. `list_services()`** - lista os nomes de todos os serviços implantados no
+ambiente (o *catálogo*). Retorna a frota semeada **daquela** fixture, então nunca
+aponta serviços fora do mundo do caso. **Só os nomes, de propósito:** a estrutura de
+dependências permanece atrás do `get_service_dependencies`, de modo que o agente
+ainda precisa *descobrir* a topologia (a alavanca do `cascade` não é entregue de
+graça). É uma chamada de orientação - opcional, não é evidência discriminante.
+
+**4. `query_metrics(service, start?, end?, metric?)`** - série temporal das métricas
 (`error_rate`, `latency_p95`, `throughput`) do serviço na janela, ordenada por `ts`,
 mais um `summary` com `peak_error_rate`, `peak_latency_p95` e `baseline_error_rate`
 (= o primeiro ponto da janela). `metric` (enum) restringe a uma única métrica; janela
@@ -116,22 +124,22 @@ aberta se `start`/`end` forem omitidos. **É daqui que o agente infere o instant
 início do erro (onset)** - que então delimita as janelas das chamadas seguintes.
 Retorna `{error: ...}` para serviço ou métrica inválidos.
 
-**4. `search_logs(service, start?, end?, query?)`** - entradas de log do serviço na
+**5. `search_logs(service, start?, end?, query?)`** - entradas de log do serviço na
 janela, ordenadas por `ts`. `query` é um filtro de substring **case-insensitive**
 sobre a mensagem. Fornece a evidência qualitativa (ex.: a stack trace que aponta o
 componente culpado).
 
-**5. `get_deployments(service, start?, end?)`** - histórico de deploys
+**6. `get_deployments(service, start?, end?)`** - histórico de deploys
 (`deploy_id`, `commit`, `author`, `summary`) na janela, ordenado por `ts`.
 Correlacionar o onset do sintoma com um deploy recente é a regra R1 - sem esta
 chamada, atribuir a causa a um deploy é especulação.
 
-**6. `get_service_dependencies(service)`** - `upstream` e `downstream` do serviço.
+**7. `get_service_dependencies(service)`** - `upstream` e `downstream` do serviço.
 Revela o serviço **upstream** a investigar a seguir (`cascade`: a causa raiz está
 acima na cadeia) e o **fecho downstream** que define o raio de impacto
 (`impact`/blast-radius). É o que força o encadeamento entre serviços.
 
-**7. `search_runbook(query)`** - artigos do runbook operacional cujo título, snippet
+**8. `search_runbook(query)`** - artigos do runbook operacional cujo título, snippet
 ou keywords casam (substring) com a `query`. Dá suporte aos pedidos `advisory`
 ("o que devemos fazer?"). Opcional - nem todo caso tem runbook.
 

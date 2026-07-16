@@ -64,6 +64,7 @@ O agente tem acesso apenas às definições das ferramentas e aos valores retorn
 | ------------------------------------------------- | ------------------------------------- |
 | `list_incidents()`                                | Lista incidentes ativos               |
 | `get_incident(incident_id)`                       | Obtém detalhes do incidente           |
+| `list_services()`                                 | Lista os serviços do ambiente (catálogo) |
 | `query_metrics(service, start, end, metric=None)` | Consulta métricas do serviço          |
 | `search_logs(service, start, end, query=None)`    | Pesquisa logs                         |
 | `get_deployments(service, start, end)`            | Consulta histórico de deploys         |
