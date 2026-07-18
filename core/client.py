@@ -86,6 +86,7 @@ class LiteLLMClient:
         input_tokens = 0
         output_tokens = 0
         final_text: str | None = None
+        finish_reason: str | None = None
         model_name = model
 
         try:
@@ -113,6 +114,7 @@ class LiteLLMClient:
                     output_tokens += response.usage.completion_tokens
 
                 msg = response.choices[0].message
+                finish_reason = response.choices[0].finish_reason
                 requested = msg.tool_calls if use_tools else None
 
                 # Re-append the assistant turn in a provider-agnostic shape.
@@ -152,12 +154,24 @@ class LiteLLMClient:
                         }
                     )
 
+            # Never hand downstream code a successful-looking result with no
+            # text. Reasoning models spend completion tokens on hidden
+            # reasoning first, so a tight max_tokens can be exhausted before
+            # any visible text is emitted (content=None, finish_reason=length).
+            error: str | None = None
+            if not final_text:
+                error = (
+                    f"model returned no text (finish_reason={finish_reason}); "
+                    f"if finish_reason is 'length', max_tokens={max_tokens} was "
+                    "likely exhausted by reasoning tokens"
+                )
+
             return AgentResponse(
                 response=final_text,
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 model=model_name,
-                error=None,
+                error=error,
                 tool_calls=tool_calls,
                 dropped_params=dropped_params,
             )

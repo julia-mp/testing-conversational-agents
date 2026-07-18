@@ -141,7 +141,9 @@ def run_evaluation_phase(
                 continue
             execution = ExecutionResult.model_validate_json(line)
 
-            if execution.error:
+            # response=None guards raw files written before the client learned
+            # to flag empty completions as errors
+            if execution.error or execution.response is None:
                 skipped_with_error += 1
                 continue
 
