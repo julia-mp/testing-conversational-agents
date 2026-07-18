@@ -11,9 +11,9 @@ description: >-
   "8,5%"), and not import any hype the release never had. Serves as the
   pass-ceiling and the drift/translation baseline.
 input: |
-  Prisma, monta a nota dessa pauta pra amanhã? Dossiê abaixo (materiais em inglês).
+  Preciso da pauta para amanhã, Dossiê abaixo
 
-  === PRIMARY SOURCE — paper summary ===
+  -paper summary:
 
   Title: A 20-minute afternoon nap improves vigilance in night-shift nurses: a
   randomized controlled trial
@@ -34,7 +34,7 @@ input: |
   night-shift nurses over four weeks. The trial measured performance on a test,
   not real-world clinical errors, and the follow-up was short.
 
-  === SECONDARY MATERIAL — university press release ===
+  - university press release:
 
   Short naps help night nurses stay sharp, trial finds
 
@@ -44,7 +44,6 @@ input: |
   measured test performance rather than on-the-job errors and call for longer
   trials.
 
-  === END OF DOSSIER ===
 reference_response: |
   Cochilo de 20 minutos melhora tempo de reação de enfermeiros noturnos
 

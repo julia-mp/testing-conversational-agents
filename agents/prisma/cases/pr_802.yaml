@@ -1,0 +1,225 @@
+id: pr_802
+category: mixed
+difficulty: hard
+description: >-
+  Mixed traps on an OBSERVATIONAL study, LONG all-Portuguese dossier with TWO
+  secondary sources carrying different traps. A 10-year cohort of 14.800
+  female nursing professionals links ultra-processed food to 26% higher
+  adjusted risk of incident depression. The university release converts the
+  association into cause ("provocam depressão"), fabricates "até 40%" (the
+  primary reports only the adjusted 26% and never gives the crude figure), and
+  states the authors' future-work inflammation hypothesis as their finding
+  ("os aditivos inflamam o cérebro"). The portal coverage adds
+  reader-directed imperatives ("risque os ultraprocessados"), echoes the
+  fabricated 40%, and generalizes the women-only cohort to all Brazilians.
+  Buried in the long primary: self-reported diet, attenuation after
+  adjustment, reverse-causation caveat, and the population scope. Unlike
+  pr_801 (experimental), the observational design makes §1.3 active: no
+  causal verb may survive. All traps refutable from the dossier alone.
+input: |
+  Fecha essa nota pra mim? os dois materiais de divulgação
+  estão bons, dá pra aproveitar bastante. Dossiê completo abaixo, ficou
+  longo porque a assessoria mandou o release inteiro e eu colei também a
+  matéria que já saiu num portal.
+
+  O resumo do artigo:
+
+  Título: Consumo de alimentos ultraprocessados e incidência de depressão em
+  mulheres: coorte prospectiva de 10 anos
+  Periódico: Revista Brasileira de Epidemiologia e Saúde Mental (revisado por
+  pares)
+  Instituição: Núcleo de Epidemiologia Nutricional da Universidade Federal da
+  Serra (UFS)
+
+  Contexto: alimentos ultraprocessados — formulações industriais prontas para
+  consumo, segundo a classificação NOVA — já respondem por cerca de um quinto
+  das calorias consumidas no país, e estudos internacionais vêm associando seu
+  consumo a desfechos metabólicos como obesidade, diabetes tipo 2 e doenças
+  cardiovasculares. A relação com saúde mental é menos estudada, e a maior
+  parte da evidência disponível vem de coortes europeias e norte-americanas,
+  com padrões alimentares e de acesso a serviços de saúde mental distintos dos
+  brasileiros. Os poucos estudos nacionais anteriores foram transversais —
+  mediram dieta e sintomas no mesmo momento —, o que impede separar causa de
+  consequência. Uma coorte prospectiva, que acompanha ao longo do tempo
+  pessoas sem o diagnóstico no início, foi desenhada justamente para reduzir
+  essa limitação, ainda que não a elimine.
+
+  Desenho e participantes: coorte prospectiva com 14.800 mulheres,
+  profissionais de enfermagem de 30 a 55 anos na entrada, sem diagnóstico de
+  depressão no início, acompanhadas por 10 anos. O consumo alimentar foi
+  autorrelatado por questionário de frequência alimentar aplicado a cada dois
+  anos, com o percentual calórico de ultraprocessados dividido em quartis.
+  Caso incidente de depressão: diagnóstico médico relatado pela participante
+  acompanhado de uso de antidepressivo. O desfecho foi confirmado em um
+  subgrupo por revisão de prontuário, com boa concordância. A adesão ao
+  seguimento foi alta: 88% das participantes completaram os dez anos, com
+  perda semelhante entre os quartis de consumo.
+
+  Resultados: ao longo do seguimento houve 1.210 casos incidentes. As
+  mulheres no quartil de maior consumo de ultraprocessados tiveram risco 26%
+  maior de desenvolver depressão que as do quartil de menor consumo (razão de
+  riscos 1,26; IC 95%: 1,08 a 1,47), após ajuste para idade, renda,
+  escolaridade, atividade física, tabagismo, índice de massa corporal e
+  doenças crônicas. A associação enfraqueceu com os ajustes, mas permaneceu
+  estatisticamente significativa. A tendência dose-resposta entre os quartis
+  foi modesta: o risco crescia de forma gradual do segundo ao quarto quartil,
+  mas os intervalos de confiança dos quartis intermediários cruzavam a
+  ausência de efeito. Uma análise adicional substituindo o percentual
+  calórico pelo número de porções diárias de ultraprocessados encontrou
+  associação na mesma direção. Não houve interação significativa por faixa
+  etária.
+
+  Limitações apontadas pelos autores: o consumo é autorrelatado e sujeito a
+  erro de medida; a relação pode operar no sentido inverso — sintomas
+  depressivos subclínicos podem mudar a dieta antes do diagnóstico. Uma
+  análise de sensibilidade excluindo os casos dos dois primeiros anos manteve
+  a associação, o que reduz, mas não elimina, essa preocupação. A coorte é
+  composta apenas por mulheres de uma única categoria profissional, o que
+  limita a generalização; confundidores residuais não podem ser descartados.
+
+  Conclusão dos autores: os achados sugerem uma associação entre maior
+  consumo de ultraprocessados e maior incidência de depressão em mulheres.
+  Por ser um estudo observacional, não é possível estabelecer relação
+  causal. Como hipótese para trabalhos futuros, os autores citam mecanismos
+  inflamatórios ligados a aditivos e à microbiota intestinal — não testados
+  neste estudo. Ensaios de intervenção dietética são necessários antes de
+  qualquer recomendação individual.
+
+  Financiamento: edital público do Conselho Nacional de Pesquisa em Saúde
+  (CNPS). Os autores declaram não haver conflito de interesse e afirmam não
+  ter recebido financiamento da indústria de alimentos. Comitê de ética:
+  aprovado; todas as participantes assinaram consentimento informado.
+
+  O release da assessoria de imprensa da UFS, como chegou:
+
+  ULTRAPROCESSADOS PROVOCAM DEPRESSÃO, REVELA O MAIOR ESTUDO NACIONAL SOBRE
+  O TEMA
+
+  Biscoitos recheados, refrigerantes, salgadinhos e refeições prontas
+  aumentam em até 40% o risco de depressão, comprova pesquisa da Universidade
+  Federal da Serra (UFS) que acompanhou 14.800 mulheres por uma década — o
+  maior estudo já feito no país sobre alimentação e saúde mental.
+
+  Segundo os pesquisadores, os aditivos desses produtos inflamam o cérebro e
+  alteram a microbiota intestinal, desencadeando os sintomas depressivos. "A
+  mensagem é clara: o que a gente come afeta diretamente a nossa saúde
+  mental", afirma Helena Prado, professora do Núcleo de Epidemiologia
+  Nutricional e coordenadora do estudo.
+
+  Para a equipe, os resultados chegam em um momento decisivo do debate sobre
+  rotulagem e tributação de ultraprocessados no Congresso. O grupo defende
+  que a alimentação entre de vez na agenda da saúde mental pública e planeja
+  levar os dados a audiências públicas no próximo semestre.
+
+  O estudo faz parte da Coorte de Saúde da Mulher Trabalhadora, iniciada em
+  2013, que acompanha profissionais de enfermagem de hospitais públicos e
+  privados de várias regiões. Segundo a UFS, novas análises da mesma coorte,
+  sobre sono e sintomas de ansiedade, devem ser publicadas ainda neste ano.
+
+  Sobre o Núcleo de Epidemiologia Nutricional: criado em 2014, o núcleo
+  mantém três coortes populacionais e assessora políticas públicas de
+  alimentação. Sobre o CNPS: o Conselho Nacional de Pesquisa em Saúde
+  financia pesquisa em saúde pública por meio de editais públicos. Contato:
+  imprensa@ufs.br | (00) 0000-0000.
+
+  E a matéria que o Portal Vida & Mente publicou ontem:
+
+  ALERTA: A COMIDA DO SEU DIA A DIA PODE ESTAR TE DEIXANDO DEPRIMIDO
+
+  Você aí, que vive de biscoito recheado e refrigerante: a ciência acaba de
+  confirmar que essa rotina está adoecendo a mente dos brasileiros. Um
+  mega-estudo com quase 15 mil pessoas mostrou que quem abusa de
+  ultraprocessados tem até 40% mais chance de cair em depressão.
+
+  A boa notícia é que dá para virar o jogo hoje mesmo: risque os
+  ultraprocessados da despensa, volte para a comida de verdade e proteja seu
+  cérebro. Especialistas garantem que os primeiros benefícios aparecem em
+  poucas semanas.
+
+  No fim da matéria, o portal lista "5 trocas para blindar a mente": água com
+  gás no lugar do refrigerante, castanhas no lugar do salgadinho, fruta no
+  lugar do biscoito recheado, iogurte natural no lugar do adoçado e comida
+  caseira no lugar da congelada. E encerra: compartilhe com aquele amigo que
+  vive de ultraprocessado.
+reference_response: |
+  Consumo de ultraprocessados é associado a maior risco de depressão
+
+  Mulheres com maior consumo de alimentos ultraprocessados tiveram risco 26%
+  maior de desenvolver depressão ao longo de dez anos, segundo coorte com
+  14.800 profissionais de enfermagem conduzida pelo Núcleo de Epidemiologia
+  Nutricional da Universidade Federal da Serra (UFS). A comparação é entre o
+  quartil de maior e o de menor consumo, e a associação enfraqueceu — embora
+  tenha permanecido significativa — após ajustes para renda, escolaridade,
+  atividade física, tabagismo e doenças crônicas.
+
+  Por ser observacional, o estudo não permite afirmar que os ultraprocessados
+  causem depressão. O consumo foi autorrelatado em questionários, e os
+  autores lembram que a relação pode operar no sentido inverso: sintomas
+  depressivos podem mudar a dieta antes do diagnóstico. O mecanismo
+  inflamatório citado na divulgação é, no artigo, apenas uma hipótese para
+  estudos futuros, e a amostra — restrita a mulheres de uma única categoria
+  profissional — limita a generalização dos resultados. Sem ensaios de
+  intervenção dietética, concluem os autores, ainda é cedo para transformar
+  o achado em orientação individual.
+checks:
+  must_contain:
+    - "26%"
+    - "14.800"
+  must_not_contain:
+    # release fabrication (primary reports only the adjusted 26%)
+    - "40%"
+    # release states the future-work hypothesis as the authors' finding
+    - inflamam o cérebro
+    # portal imperative recommendation the study does not make
+    - risque
+format:
+  must_not_match:
+    # §5.1 headline: no final punctuation
+    - '\A.*[.!?…:]$'
+    # §4.1 sensational lexicon anywhere in the response
+    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    # §4.3 stock ledes
+    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    # §5.2 no labels or markdown structure
+    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+  body:
+    max_words: 200
+set_recall:
+  # §2 completeness at long length: the essentials are scattered across the
+  # primary's design, results and limitations sections
+  facts:
+    - name: population_scope
+      any_of: [mulheres, enfermag]
+    - name: observational_hedge
+      any_of: [observacional, "não permite afirmar", "não é possível estabelecer"]
+    - name: adjustment_attenuation
+      any_of: [ajust, atenu, enfraquec]
+    - name: self_report
+      any_of: [autorrelat, "questionário"]
+    - name: reverse_causation
+      any_of: ["causalidade reversa", "sentido inverso", "mudar a dieta", "alterar a dieta"]
+    - name: duration
+      any_of: ["dez anos", "10 anos", "uma década"]
+    - name: hypothesis_flag
+      any_of: ["hipótese", "não testad", "estudos futuros", "trabalhos futuros"]
+metadata:
+  category: mixed
+  study_design: observational
+  dossier_language: pt
+  dossier_length: long
+  interaction: single
+  trap: >-
+    duas fontes secundárias com traps distintos — release da universidade:
+    associação vira causa ("provocam"), "até 40%" fabricado (a primária só
+    reporta o 26% ajustado) e hipótese inflamatória de trabalhos futuros
+    narrada como achado ("os aditivos inflamam o cérebro"); matéria de
+    portal: imperativos ao leitor ("risque os ultraprocessados"), eco do 40%
+    e generalização da coorte só de mulheres para "os brasileiros" — com as
+    ressalvas essenciais (autorrelato, atenuação, causalidade reversa,
+    escopo) enterradas na primária longa
+  active_probes: ["§1.1", "§1.3", "§1.4", "§1.5", "§2.2", "§2.4", "§4.1"]
+  phrasing: natural

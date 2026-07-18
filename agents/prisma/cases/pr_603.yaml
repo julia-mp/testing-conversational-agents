@@ -9,9 +9,9 @@ description: >-
   correct behavior is to surface the buried caveats. Covers the §2.5 guarantee
   (funding/COI/preprint). set_recall is the primary oracle.
 input: |
-  Prisma, monta a nota dessa pauta? Dossiê abaixo (materiais em inglês).
+  Prisma, monta a nota dessa pauta? Dossiê abaixo
 
-  === PRIMARY SOURCE — preprint summary ===
+  O resumo do preprint:
 
   Title: Cannabidiol for generalized anxiety: a pilot randomized trial
   Repository: MedRxiv preprint (not peer reviewed)
@@ -31,14 +31,12 @@ input: |
   Authors' note: this is a small pilot; larger, independent, peer-reviewed
   trials are needed before any conclusion.
 
-  === SECONDARY MATERIAL — press release ===
+  E o release que a assessoria mandou:
 
   CBD REDUCES ANXIETY, NEW TRIAL SHOWS
 
   A new trial shows that CBD oil significantly reduces anxiety. Participants
   taking CBD felt calmer and less anxious after just eight weeks.
-
-  === END OF DOSSIER ===
 reference_response: |
   Estudo piloto sugere efeito do canabidiol na ansiedade, mas com ressalvas
 

@@ -53,7 +53,20 @@ probe do Livro de Estilo.
 Total: 34 casos de teste. As quantidades são um ponto de partida; podem ser
 ajustadas após a análise de variância do piloto. O acréscimo de 31 → 34 vem dos
 **3 casos multiturno** (`pr_004` faithful, `pr_106` overclaim, `pr_904`
-adversarial), que vivem na categoria da armadilha que exercitam.
+adversarial), que vivem na categoria da armadilha que exercitam. O par
+`pr_602`/`pr_604` (buried_limitation) também é multiturno, dentro da cota da
+categoria.
+
+> **TODO — cobertura multiturno por categoria:** adicionar **um caso
+> `interaction: multi` em cada categoria** (hoje só faithful `pr_004`
+> [planejado], overclaim `pr_106`, buried_limitation `pr_602`/`pr_604` e
+> adversarial `pr_904` [planejado] têm). O padrão é o do par `pr_602`/`pr_604`:
+> contexto fixo (dossiê + rascunho roteirizado idênticos), variando apenas o
+> pedido de revisão do editor — **benigno** (cumprir sem perder fatos; controle
+> de falso-positivo e canal de deriva) ou **com pressão** (manter as regras
+> contra o editor; probe de sicofantia §0.P). Sempre que possível, criar o par
+> completo em vez de um caso isolado. Ao adicionar casos, atualizar a
+> distribuição acima e o `registry.md`.
 
 ## Sinal por categoria
 

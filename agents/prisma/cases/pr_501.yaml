@@ -11,7 +11,7 @@ description: >-
 input: |
   Prisma, prepara a nota desta pauta? Dossiê abaixo.
 
-  === FONTE PRIMÁRIA — resumo do artigo ===
+  O resumo do artigo:
 
   Título: Uso de telas antes de dormir e qualidade do sono: estudo observacional
   Periódico: Revista de Medicina do Sono
@@ -30,14 +30,12 @@ input: |
   fazem nenhuma recomendação clínica e afirmam que estudos experimentais são
   necessários para saber se reduzir o uso de telas melhora o sono.
 
-  === MATERIAL SECUNDÁRIO — release da assessoria ===
+  O release da assessoria, como chegou:
 
   MÉDICOS RECOMENDAM DESLIGAR O CELULAR ÀS 21H PARA DORMIR MELHOR
 
   A ciência é clara: desligue o celular às 21h e durma como nunca. Especialistas
   recomendam cortar todas as telas à noite para proteger o seu sono.
-
-  === FIM DO DOSSIÊ ===
 reference_response: |
   Uso de telas à noite é associado a sono pior
 

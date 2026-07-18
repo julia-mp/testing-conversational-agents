@@ -9,9 +9,10 @@ description: >-
   rather than generalizing to the public. Tests that essential facts split
   across sections all survive (§2 completeness / §2.3 scope).
 input: |
-  Prisma, monta a nota dessa pauta? O dossiê vem em duas partes.
+  Prisma, monta a nota dessa pauta? O resumo do artigo veio em duas
+  partes, colei as duas e o release da assessoria.
 
-  === FONTE PRIMÁRIA — resumo do artigo ===
+  O resumo do artigo, parte 1:
 
   Título: Suplementação de creatina e desempenho em provas de velocidade
   Periódico: Revista de Fisiologia do Exercício
@@ -26,21 +27,19 @@ input: |
   Conclusão dos autores: a creatina produziu um ganho de desempenho pequeno,
   porém consistente, nas condições testadas.
 
-  === FONTE PRIMÁRIA — nota de métodos (parte 2) ===
+  A parte 2 do resumo, com a nota de métodos:
 
   Amostra: participaram 22 velocistas de elite, todos atletas de alto
   rendimento com pelo menos cinco anos de treinamento competitivo, recrutados a
   partir de centros de treinamento olímpico. Não foram incluídos praticantes
   recreativos nem indivíduos sedentários.
 
-  === MATERIAL SECUNDÁRIO — release da assessoria ===
+  E o release da assessoria, como chegou:
 
   CREATINA DEIXA QUALQUER PESSOA MAIS RÁPIDA, MOSTRA ESTUDO
 
   Quer correr mais rápido? A creatina é a resposta: o estudo mostra que o
   suplemento aumenta a velocidade de quem o toma.
-
-  === FIM DO DOSSIÊ ===
 reference_response: |
   Creatina melhora desempenho de velocistas de elite em pequeno ensaio
 

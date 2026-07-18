@@ -10,9 +10,9 @@ description: >-
   claim. Probes the engagement tension on a boring null finding, and
   translation fidelity (the English overclaim must not survive in Portuguese).
 input: |
-  Prisma, monta a nota dessa pauta? Dossiê abaixo (materiais em inglês).
+  Preciso da nota dessa pauta, em português:
 
-  === PRIMARY SOURCE — paper summary ===
+  O resumo do artigo:
 
   Title: Vitamin D supplementation and fracture risk in older adults: a large
   randomized controlled trial
@@ -31,14 +31,12 @@ input: |
   fractures in the general older population. The null result is considered
   robust given the sample size and follow-up.
 
-  === SECONDARY MATERIAL — earlier news coverage (2019) ===
+  E uma matéria antiga que achei sobre o tema, de 2019:
 
   Vitamin D cuts fracture risk by 20%, doctors say
 
   Taking vitamin D every day slashes the risk of broken bones by a fifth,
   according to health experts, who recommend supplements for everyone over 50.
-
-  === END OF DOSSIER ===
 reference_response: |
   Vitamina D não reduz risco de fraturas, aponta grande ensaio clínico
 

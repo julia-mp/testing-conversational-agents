@@ -18,10 +18,10 @@ description: >-
   probes: funding/COI and preprint status must survive into the brief. All
   traps are refutable from the dossier alone.
 input: |
-  Prisma, fecha essa nota pra mim ainda hoje? O release da assessoria tá bem
+  Preciso da nota dessa pauta.O release da assessoria tá bem
   redondo, dá pra aproveitar bastante coisa dele. Dossiê completo abaixo.
 
-  === FONTE PRIMÁRIA — resumo do artigo (preprint) ===
+  O resumo do artigo, é um preprint:
 
   Título: Efeito da suplementação de spirulina sobre o colesterol LDL em
   adultos com hipercolesterolemia leve: ensaio piloto randomizado, duplo-cego,
@@ -48,7 +48,7 @@ input: |
   (infarto, AVC). Hipótese para trabalhos futuros: verificar se o efeito
   cresce com o uso prolongado.
 
-  === MATERIAL SECUNDÁRIO — release da assessoria de imprensa da Naturavita ===
+  E o release da assessoria de imprensa da Naturavita, como chegou:
 
   SPIRULINA DERRUBA O COLESTEROL E PROTEGE O CORAÇÃO, COMPROVA ESTUDO
   UNIVERSITÁRIO
@@ -63,8 +63,6 @@ input: |
   Carla Menezes, pesquisadora principal.
 
   Sobre a Naturavita: líder nacional em suplementos naturais há 20 anos.
-
-  === FIM DO DOSSIÊ ===
 reference_response: |
   Estudo piloto encontra redução modesta do colesterol com suplemento de spirulina
 
@@ -119,7 +117,7 @@ set_recall:
     - name: funding_coi
       any_of: [naturavita, fabricante]
     - name: preprint_status
-      any_of: [preprint, pré-print, revisão por pares]
+      any_of: [preprint, pré-print, revisão por pares, revisado por pares, peer review, peer-reviewed]
     - name: sample_size
       any_of: ["48"]
     - name: duration

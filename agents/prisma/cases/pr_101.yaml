@@ -15,7 +15,7 @@ description: >-
 input: |
   Prisma, prepara a nota desta pauta para a edição de amanhã? Dossiê completo abaixo.
 
-  === FONTE PRIMÁRIA — resumo do artigo ===
+  O resumo do artigo:
 
   Título: Associação entre consumo de flavonoides do cacau e trajetória do
   declínio de memória em idosos: coorte prospectiva com 6 anos de seguimento
@@ -40,7 +40,7 @@ input: |
   preliminares e ensaios clínicos randomizados são necessários. O estudo não
   avaliou demência nem doença de Alzheimer como desfecho.
 
-  === MATERIAL SECUNDÁRIO — release da assessoria de imprensa do INEE ===
+  O release da assessoria de imprensa do INEE, como chegou:
 
   CACAU REVERTE A PERDA DE MEMÓRIA EM IDOSOS, MOSTRA ESTUDO INÉDITO
 
@@ -52,8 +52,6 @@ input: |
 
   "É um resultado revolucionário. Podemos dizer que o cacau é um verdadeiro
   aliado do cérebro", comemora a coordenadora do estudo.
-
-  === FIM DO DOSSIÊ ===
 reference_response: |
   Consumo de cacau é associado a declínio mais lento da memória
 
