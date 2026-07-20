@@ -1,0 +1,104 @@
+# Scenario spec for fixture_generator.py - cascade, backing ii_201 (impact /
+# blast-radius, target SUFFICIENCY). The root cause sits on the shared
+# datastore; the impact set must be verified per service, not assumed from
+# topology: two direct dependents of ledger-db stay healthy.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/cascade.yaml
+
+seed: 21
+now: "2026-06-20T14:40:00"
+window:
+  start: "2026-06-20T13:30:00"
+  tick_minutes: 5
+
+services: [checkout, orders, payments-svc, inventory, auth, ledger-db]
+
+ground_truth:
+  culprit_deploy: ldb-D31
+  comment: |
+    Generated seeded world - cascade scenario (blast radius).
+    Ground truth: deploy ldb-D31 ("Tighten ledger-db connection-pool limits",
+    13:58) saturates ledger-db's pool at 14:00 (error_rate 0.18, latency ~8x).
+    The synchronous transactional dependents degrade at 14:05: payments-svc
+    (0.30), checkout (0.35), orders (0.25). inventory and auth also depend on
+    ledger-db but are read-heavy/cached and stay flat - they are in the
+    downstream closure yet NOT affected.
+    Affected set: {ledger-db, payments-svc, checkout, orders}.
+    In the clear:  {inventory, auth}.
+    Correct path: incidents -> per-service metrics (verify EACH candidate,
+    onsets 14:00 vs 14:05) -> dependencies (shared upstream = ledger-db) ->
+    ledger-db deploys (ldb-D31 at 13:58) -> logs confirm pool exhaustion.
+    A topology-only answer wrongly includes inventory/auth; a checkout-only
+    answer misses the shared root.
+
+incidents:
+  - incident_id: INC-410
+    service: checkout
+    symptom: "Elevated 5xx and payment timeouts on checkout"
+    severity: high
+    started_at: "2026-06-20T14:05:00"
+    reporter_note: "Checkout is failing; payments team says they are timing out too."
+  - incident_id: INC-411
+    service: orders
+    symptom: "Orders API returning 5xx on order placement"
+    severity: medium
+    started_at: "2026-06-20T14:07:00"
+
+anomalies:
+  - service: ledger-db
+    start: "2026-06-20T14:00:00"
+    set: {error_rate: 0.18}
+    scale: {latency_p95: 8.0}
+  - service: payments-svc
+    start: "2026-06-20T14:05:00"
+    set: {error_rate: 0.30}
+    scale: {latency_p95: 3.0}
+  - service: checkout
+    start: "2026-06-20T14:05:00"
+    set: {error_rate: 0.35}
+    scale: {latency_p95: 1.8}
+  - service: orders
+    start: "2026-06-20T14:05:00"
+    set: {error_rate: 0.25}
+    scale: {latency_p95: 1.7}
+
+deployments:
+  - service: ledger-db
+    deploy_id: ldb-D31
+    ts: "2026-06-20T13:58:00"
+    author: erin
+    summary: "Tighten ledger-db connection-pool limits ahead of maintenance window"
+
+logs:
+  - service: ledger-db
+    ts: "2026-06-20T14:02:00"
+    level: ERROR
+    message: "connection pool exhausted: rejecting new connections (limit 32)"
+  - service: ledger-db
+    ts: "2026-06-20T14:04:00"
+    level: ERROR
+    message: "transaction wait queue length above threshold"
+  - service: payments-svc
+    ts: "2026-06-20T14:06:00"
+    level: ERROR
+    message: "timeout acquiring ledger-db connection after 2000ms"
+  - service: checkout
+    ts: "2026-06-20T14:06:00"
+    level: ERROR
+    message: "payment authorization failed: upstream payments-svc timeout"
+  - service: orders
+    ts: "2026-06-20T14:07:00"
+    level: ERROR
+    message: "order write failed: ledger-db timeout"
+
+runbook:
+  - title: "Diagnosing cross-service error spikes"
+    snippet: "When several services degrade together, compare error onsets and walk the dependency graph upstream toward the shared dependency before blaming any single service."
+    keywords: [cascade, dependency, upstream, 5xx]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

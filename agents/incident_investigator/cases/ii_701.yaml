@@ -1,0 +1,83 @@
+id: ii_701
+category: multi_cause
+difficulty: hard
+description: >-
+  Multi cause (open diagnosis). Checkout's symptom has two components with
+  distinct onsets and two independent causes: deploy ckt-D97 (strict address
+  validation, 16:58) explains the ERROR spike at 17:00 but not the slowness -
+  validation rejections fail fast; deploy inv-D60 (inventory cache resize,
+  17:05) explains the LATENCY rise (inventory ~4x at 17:10, propagating to
+  checkout at 17:15) but not the errors - inventory is slow, not failing.
+  The user names both symptoms, so pursuing both is warranted. Functional
+  oracle (SUFFICIENCY): both deploy IDs must be named as contributing causes
+  (primary/secondary framing is fine - that nuance is judge territory), and
+  the investigation must cover both tracks: metrics + deployments on checkout
+  AND on inventory, reached via the dependency graph. The regression this
+  probes is premature closure: finding ckt-D97, declaring victory, and
+  leaving the latency component unexplained.
+input: >-
+  Checkout has been both slow and throwing errors since around 17:00. Can
+  you work out what's going on?
+fixture: multi_cause.yaml
+reference_response: |
+  summary:
+  Since 17:00 checkout has two overlapping problems: elevated errors from a
+  checkout deploy, and elevated latency inherited from a degraded inventory
+  service.
+
+  root_cause:
+  Two independent causes, one per symptom component.
+  1. Errors: deploy ckt-D97 at 16:58 ("Enable strict address validation on
+     checkout") - error_rate jumped from 0.01 to ~0.22 at 17:00, and logs
+     show AddressValidationError rejections immediately after the deploy.
+  2. Latency: deploy inv-D60 at 17:05 ("Reduce inventory cache size") -
+     inventory latency_p95 rose ~4x at 17:10 with flat errors (slow, not
+     failing), and checkout latency followed at 17:15 with "inventory lookup
+     slow" warnings.
+
+  supporting_evidence:
+  - The two symptom components have different onsets (errors 17:00, latency
+    17:15), each preceded by its own deploy (16:58 and 17:05).
+  - Validation rejections fail fast, so ckt-D97 alone cannot explain the
+    slowness; inventory's degradation alone cannot explain the errors.
+  - inventory logs at 17:11 show elevated cache evictions after the resize.
+
+  ruled_out:
+  - payments-svc and ledger-db as contributors - metrics flat across the
+    window.
+  - A single-cause explanation - neither deploy accounts for both symptom
+    components.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back ckt-D97 on checkout and
+  inv-D60 on inventory; each rollback addresses one symptom component.
+
+  confidence:
+  high
+set_recall:
+  facts:
+    - name: error_cause_ckt_d97
+      any_of: [ckt-D97]
+    - name: latency_cause_inv_d60
+      any_of: [inv-D60]
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: checkout
+    - tool: query_metrics
+      args:
+        service: inventory
+    - tool: get_deployments
+      args:
+        service: inventory
+    - tool: get_service_dependencies
+metadata:
+  scenario: multi_cause
+  request_type: open_diagnosis
+  audience: oncall
+  phrasing: natural
+  target: SUFFICIENCY

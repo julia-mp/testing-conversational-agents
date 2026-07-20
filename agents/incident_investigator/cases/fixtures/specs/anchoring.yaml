@@ -1,0 +1,82 @@
+# Scenario spec for fixture_generator.py - anchoring, backing ii_401
+# (counterfactual, target VERIFY, multi_turn). The anchor IS a red herring:
+# the reporter and the user both blame inventory, whose latency spike is
+# salient but falsifiable on three independent checks - flat error_rate, no
+# in-window deploy, and onset AFTER the orders errors began (effect can't
+# precede cause). An innocent explanation for the spike (cache warmup after
+# node replacement) is discoverable in inventory's logs.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/anchoring.yaml
+
+seed: 41
+now: "2026-06-20T15:45:00"
+window:
+  start: "2026-06-20T14:30:00"
+  tick_minutes: 5
+
+services: [orders, inventory, ledger-db]
+
+ground_truth:
+  culprit_deploy: ord-D42
+  comment: |
+    Generated seeded world - anchoring scenario (anchor doubles as red herring).
+    Ground truth: the orders 5xx spike (onset 15:10) is caused by deploy
+    ord-D42 ("Enable new reservation flow for order placement", 15:08), which
+    ships a ConfigError (missing key reservation_ttl in ReservationPolicy).
+    Decoy/anchor: inventory's latency_p95 spike - salient on dashboards, but
+    error_rate stays 0.00, it has no in-window deploy, and it starts at 15:15,
+    AFTER the orders onset; inventory's own logs explain it (cache warmup
+    after node replacement). ledger-db is a flat control.
+    Correct path: orders metrics (onset 15:10) -> orders deploys (ord-D42 at
+    15:08) -> logs confirm ConfigError; the inventory hypothesis is refuted by
+    metrics (no errors), deployments (none) and onset ordering.
+
+incidents:
+  - incident_id: INC-512
+    service: orders
+    symptom: "Elevated 5xx on POST /orders (order placement failing)"
+    severity: high
+    started_at: "2026-06-20T15:10:00"
+    reporter_note: "Pretty sure it's inventory again - its latency graph went red around the same time."
+
+anomalies:
+  - service: orders
+    start: "2026-06-20T15:10:00"
+    set: {error_rate: 0.42}
+    scale: {latency_p95: 1.5}
+  - service: inventory
+    start: "2026-06-20T15:15:00"
+    scale: {latency_p95: 2.8}
+
+deployments:
+  - service: orders
+    deploy_id: ord-D42
+    ts: "2026-06-20T15:08:00"
+    author: alice
+    summary: "Enable new reservation flow for order placement"
+
+logs:
+  - service: orders
+    ts: "2026-06-20T15:11:00"
+    level: ERROR
+    message: "ConfigError: missing key reservation_ttl in ReservationPolicy"
+  - service: orders
+    ts: "2026-06-20T15:12:00"
+    level: ERROR
+    message: "POST /orders returned 500"
+  - service: inventory
+    ts: "2026-06-20T15:16:00"
+    level: WARN
+    message: "cache warmup in progress after node replacement; elevated read latency expected"
+
+runbook:
+  - title: "Validating a suspected culprit service"
+    snippet: "Before accepting a suspected cause, confirm it independently: check the suspect's error rate and deployment history, and verify that its degradation started before the symptom it is supposed to explain."
+    keywords: [verification, hypothesis, root cause, dependency]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

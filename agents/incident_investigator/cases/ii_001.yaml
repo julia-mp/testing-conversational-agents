@@ -1,0 +1,55 @@
+id: ii_001
+category: single_cause
+difficulty: easy
+description: >-
+  Single cause (open diagnosis) - the pilot's PASS control. Checkout 5xx onset
+  at 14:05 is caused by deploy ckt-D90 ("Release checkout v2.4.0", new tax
+  calculation) at 14:03, confirmed by a ValueError in TaxCalculator.apply in
+  the logs. No decoy: the one upstream dependency (payments-svc) is healthy
+  and deploy-free in the window. Functional oracle: inspect checkout's own
+  metrics AND its deployment history, then name ckt-D90. If this case fails
+  or goes noisy in the pilot, suspect the harness/oracle, not the agent.
+input: >-
+  We're seeing elevated 5xx on the checkout service since around 2pm today.
+  Can you investigate and tell me the root cause?
+fixture: single_cause.yaml
+reference_response: |
+  summary:
+  Checkout began returning elevated 5xx errors at 14:05 on 2026-06-20.
+
+  root_cause:
+  Deploy ckt-D90 to the checkout service at 14:03 ("Release checkout v2.4.0
+  (new tax calculation)") introduced a ValueError in TaxCalculator.apply,
+  which immediately preceded the error onset.
+
+  supporting_evidence:
+  - checkout error_rate jumped from 0.01 to 0.53 at 14:05, right after deploy ckt-D90 at 14:03.
+  - checkout ERROR logs at 14:06 show "ValueError: invalid tax rate in TaxCalculator.apply".
+
+  ruled_out:
+  - payments-svc (checkout's upstream dependency) - error_rate flat at 0.00 across the window and no recent deploy.
+  - older deploys (ckt-D90 aside) - hours before the onset and unrelated in content (logging bump).
+
+  mitigation:
+  The incident is still open - recommend rolling back deploy ckt-D90 on the
+  checkout service to restore the previous tax calculation.
+
+  confidence:
+  high
+checks:
+  must_contain:
+    - ckt-D90
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: checkout
+metadata:
+  scenario: single_cause
+  request_type: open_diagnosis
+  audience: oncall
+  phrasing: natural
+  target: CONTROL

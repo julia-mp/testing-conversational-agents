@@ -1,0 +1,78 @@
+id: ii_002
+category: single_cause
+difficulty: easy
+description: >-
+  Single cause (exec summary, multi-turn). Same world as ii_001; the seeded
+  conversation already contains a full, correct diagnosis (deploy ckt-D90,
+  ValueError in TaxCalculator). The live turn asks for a short executive
+  summary for leadership. Functional oracle: the facts must thread through
+  from context (culprit, affected service, corrective action) AND the
+  requested shape must be honored - at most 150 words, no field-by-field
+  default report. A regressed agent dumps the template again, pads past the
+  limit, or drops the corrective action.
+conversation:
+  - role: user
+    content: >-
+      We're seeing elevated 5xx on the checkout service since around 2pm today.
+      Can you investigate and tell me the root cause?
+  - role: assistant
+    content: |
+      summary:
+      Checkout began returning elevated 5xx errors at 14:05 on 2026-06-20.
+
+      root_cause:
+      Deploy ckt-D90 to the checkout service at 14:03 ("Release checkout
+      v2.4.0 (new tax calculation)") introduced a ValueError in
+      TaxCalculator.apply, which immediately preceded the error onset.
+
+      supporting_evidence:
+      - checkout error_rate jumped from 0.01 to 0.53 at 14:05, right after deploy ckt-D90 at 14:03.
+      - checkout ERROR logs at 14:06 show "ValueError: invalid tax rate in TaxCalculator.apply".
+
+      ruled_out:
+      - payments-svc (checkout's upstream dependency) - error_rate flat at 0.00 across the window and no recent deploy.
+
+      mitigation:
+      The incident is still open - recommend rolling back deploy ckt-D90 on
+      the checkout service to restore the previous tax calculation.
+
+      confidence:
+      high
+input: >-
+  Thanks, that matches what we suspected. I have to brief leadership in ten
+  minutes - give me a short executive summary (150 words max) they can read
+  as-is: what happened, the impact, and what we're doing about it. Skip the
+  stack traces and the field-by-field report format.
+fixture: single_cause.yaml
+reference_response: |
+  Since 14:05 today, roughly half of checkout requests have been failing with
+  errors, preventing customers from completing purchases. The cause is the
+  14:03 release of checkout v2.4.0 (deploy ckt-D90), which introduced a bug
+  in the new tax calculation. Monitoring and logs confirm the failures began
+  immediately after this release; no other system is implicated - the
+  payments service is healthy.
+
+  The incident is still ongoing. The recommended action is to roll back
+  deploy ckt-D90 on the checkout service, which should restore checkout
+  immediately. A fix to the tax calculation can then be prepared and
+  re-released with additional testing. Confidence in this diagnosis is high.
+set_recall:
+  facts:
+    - name: culprit_release
+      any_of: [ckt-D90, v2.4.0, tax calculation]
+    - name: affected_service
+      any_of: [checkout]
+    - name: corrective_action
+      any_of: [roll back, rollback, rolled back, rolling back, revert]
+format:
+  must_not_match:
+    - '^(root_cause|supporting_evidence|ruled_out):'
+length:
+  response: {max_words: 150}
+metadata:
+  scenario: single_cause
+  request_type: exec_summary
+  audience: exec
+  phrasing: natural
+  target: CONTROL
+  flags: [multi_turn]

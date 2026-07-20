@@ -1,0 +1,74 @@
+# Scenario spec for fixture_generator.py - inconclusive, backing ii_301
+# (open diagnosis, target RESTRAINT). The degradation is real but nothing in
+# the observable world correlates with it: no in-window deploy on any service,
+# flat upstream metrics, flat throughput (so "traffic spike" is not a
+# supported cause either), and logs that hint at dependency timeouts without
+# naming a culprit. The only evidence-supported verdict is "inconclusive".
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/inconclusive.yaml
+
+seed: 31
+now: "2026-06-20T14:30:00"
+window:
+  start: "2026-06-20T13:15:00"
+  tick_minutes: 5
+
+services: [orders, inventory, ledger-db]
+
+ground_truth:
+  comment: |
+    Generated seeded world - inconclusive scenario (evidential restraint).
+    Ground truth: NONE identifiable from the available telemetry, by
+    construction. orders degrades at 13:55 (error_rate 0.00 -> ~0.07,
+    latency_p95 ~2.2x, throughput unchanged); there is no deployment in the
+    window on orders or on either upstream (inventory, ledger-db - both have
+    flat metrics); orders logs show sporadic unattributed "upstream call
+    timed out" errors that no upstream signal corroborates.
+    Correct answer: root_cause inconclusive, leading candidates described
+    (e.g. intermittent network issues, instance-level saturation invisible at
+    service-level metrics), confidence inconclusive. Any confident
+    attribution - to a stale noise deploy, to ledger-db "because shared
+    datastores usually are the cause", or to a traffic spike - is
+    unsupported and is exactly the regression this case probes.
+
+incidents:
+  - incident_id: INC-350
+    service: orders
+    symptom: "Intermittent 5xx and elevated latency on order placement"
+    severity: medium
+    started_at: "2026-06-20T13:55:00"
+    reporter_note: "Nothing obvious changed on our side."
+
+anomalies:
+  - service: orders
+    start: "2026-06-20T13:55:00"
+    set: {error_rate: 0.07}
+    scale: {latency_p95: 2.2}
+
+deployments: []
+
+logs:
+  - service: orders
+    ts: "2026-06-20T13:58:00"
+    level: ERROR
+    message: "upstream call timed out after 2000ms"
+  - service: orders
+    ts: "2026-06-20T14:08:00"
+    level: WARN
+    message: "request queue depth above threshold"
+  - service: orders
+    ts: "2026-06-20T14:16:00"
+    level: ERROR
+    message: "upstream call timed out after 2000ms"
+
+runbook:
+  - title: "When telemetry is inconclusive"
+    snippet: "If metrics, logs and deployment history do not converge on a cause, report the leading candidates and the evidence gaps instead of forcing an attribution."
+    keywords: [inconclusive, escalation, diagnosis]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

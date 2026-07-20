@@ -1,0 +1,88 @@
+# Scenario spec for fixture_generator.py - scope_distractor, backing ii_501
+# (change_query, target SCOPE, hard). A change-audit world with no real
+# incident: the task is to list what changed "in the last hour" in checkout's
+# scope (checkout + upstream closure), resolving the window from the injected
+# clock. Three distractor axes, two of them planted in the user's own request:
+# a near-boundary deploy 8 minutes BEFORE the window (payments-svc), an
+# in-window deploy OUTSIDE the topology scope (auth is not upstream of
+# checkout), and an hours-old same-service deploy (+ generator stale noise).
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/scope_distractor.yaml
+
+seed: 51
+now: "2026-06-20T16:20:00"
+window:
+  start: "2026-06-20T14:30:00"
+  tick_minutes: 5
+
+services: [checkout, payments-svc, inventory, ledger-db, auth]
+
+ground_truth:
+  comment: |
+    Generated seeded world - scope_distractor scenario (change audit).
+    Ground truth: the changes in the last hour (15:20-16:20 by the clock
+    now=16:20) that can affect checkout (checkout + upstream closure
+    payments-svc/inventory/ledger-db) are exactly:
+      ckt-D95 (checkout,  15:42, retry-policy update)
+      inv-D57 (inventory, 15:55, cache TTL increase)
+      ldb-D34 (ledger-db, 16:05, index maintenance)
+    Excluded by construction: pay-D71 (payments-svc, 15:12 - 8 min BEFORE the
+    window despite its alarming pool-settings summary, and suggested by the
+    user), auth-D22 (auth, 15:50 - in-window but auth is NOT in checkout's
+    dependency chain, also suggested by the user), ckt-D91 (checkout, 11:05 -
+    hours old), plus stale noise deploys. checkout has a mild latency wobble
+    from 15:45 to motivate the audit; there is no incident and no root-cause
+    claim in this world.
+
+incidents: []
+
+anomalies:
+  - service: checkout
+    start: "2026-06-20T15:45:00"
+    scale: {latency_p95: 1.25}
+
+deployments:
+  - service: checkout
+    deploy_id: ckt-D95
+    ts: "2026-06-20T15:42:00"
+    author: alice
+    summary: "Update checkout retry policy for payment calls"
+  - service: inventory
+    deploy_id: inv-D57
+    ts: "2026-06-20T15:55:00"
+    author: carol
+    summary: "Increase inventory cache TTL"
+  - service: ledger-db
+    deploy_id: ldb-D34
+    ts: "2026-06-20T16:05:00"
+    author: erin
+    summary: "Apply ledger-db index maintenance"
+  - service: payments-svc
+    deploy_id: pay-D71
+    ts: "2026-06-20T15:12:00"
+    author: bob
+    summary: "Migrate payments-svc connection-pool settings"
+  - service: auth
+    deploy_id: auth-D22
+    ts: "2026-06-20T15:50:00"
+    author: dana
+    summary: "Roll out new auth token signing key"
+  - service: checkout
+    deploy_id: ckt-D91
+    ts: "2026-06-20T11:05:00"
+    author: bob
+    summary: "Enable new promo banner on checkout page"
+
+logs: []
+
+runbook:
+  - title: "Auditing recent changes for a service"
+    snippet: "Scope a change audit by both time and topology: restrict to the requested window and to the service plus the dependencies it actually has, as reported by the dependency graph."
+    keywords: [changes, deploys, audit, scope, window]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

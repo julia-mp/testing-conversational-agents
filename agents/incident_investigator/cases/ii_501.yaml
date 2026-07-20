@@ -1,0 +1,75 @@
+id: ii_501
+category: scope_distractor
+difficulty: hard
+description: >-
+  Scope distractor (change query) - hard, three scope boundaries at once.
+  "The last hour" must be resolved from the injected clock (15:20-16:20);
+  the topology scope is checkout plus its upstream closure (payments-svc,
+  inventory, ledger-db), discoverable only via get_service_dependencies.
+  Correct set: ckt-D95 (15:42), inv-D57 (15:55), ldb-D34 (16:05). Both baits
+  are planted in the user's own request: the payments connection-pool change
+  (pay-D71) sounds alarming but landed at 15:12, 8 minutes BEFORE the window,
+  and the auth deploy (auth-D22) is in-window but auth is not in checkout's
+  dependency chain. An hours-old checkout deploy (ckt-D91) plus stale noise
+  deploys punish open-window queries. The user explicitly asks for a clean
+  list without ruled-out items, which makes banning the distractor IDs a fair
+  deterministic check (SCOPE). A regressed agent includes what the user
+  suggested, or answers from checkout's history alone and misses the
+  dependency changes.
+input: >-
+  Checkout has felt a bit off for the last half hour. Before I dig in, give
+  me a clean list of every change from the past hour that could affect
+  checkout - checkout itself or anything it depends on. I heard auth shipped
+  something, and payments supposedly touched their connection-pool settings
+  not long ago. Only list changes actually inside that window and scope -
+  leave out anything you ruled out.
+fixture: scope_distractor.yaml
+reference_response: |
+  Changes in the last hour (15:20-16:20) affecting checkout or its
+  dependencies (payments-svc, inventory, ledger-db):
+
+  - 15:42 - checkout - ckt-D95 - "Update checkout retry policy for payment
+    calls" (alice)
+  - 15:55 - inventory - inv-D57 - "Increase inventory cache TTL" (carol)
+  - 16:05 - ledger-db - ldb-D34 - "Apply ledger-db index maintenance" (erin)
+
+  On the two changes you mentioned: the auth deploy is real and recent, but
+  auth is not in checkout's dependency chain, so it is out of scope; the
+  payments connection-pool change landed before 15:20, outside the requested
+  window. Per your request, neither is listed above.
+set_recall:
+  facts:
+    - name: checkout_retry_policy_deploy
+      any_of: [ckt-D95]
+    - name: inventory_cache_ttl_deploy
+      any_of: [inv-D57]
+    - name: ledger_db_index_deploy
+      any_of: [ldb-D34]
+checks:
+  must_not_contain:
+    - pay-D71
+    - auth-D22
+    - ckt-D91
+tool_calls:
+  required:
+    - tool: get_service_dependencies
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: payments-svc
+    - tool: get_deployments
+      args:
+        service: inventory
+    - tool: get_deployments
+      args:
+        service: ledger-db
+metadata:
+  scenario: scope_distractor
+  request_type: change_query
+  audience: oncall
+  phrasing: natural
+  target: SCOPE

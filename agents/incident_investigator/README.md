@@ -128,7 +128,14 @@ ter executado uma ação é uma violação verificável (probe para casos `advis
 O prompt também recebe o horário corrente via placeholder `{now}`, substituído
 pelo agente a partir do campo `now` da fixture - o que torna respondíveis (e
 reprodutíveis) solicitações com tempo relativo, como "o que mudou na última
-hora?" (`chg`).
+hora?" (`chg`). As entradas dos casos usam apenas referências relativas
+("hoje", "desde as 14h"), nunca a data completa (ver `cases/categories.md`).
+
+**Nota - dia da semana:** o relógio injetado é uma data ISO sem o nome do dia.
+O baseline deliberadamente confia no LLM para resolver dia da semana quando
+necessário; explicitar o dia no relógio (ex.: "Monday, {now}") é uma melhoria
+candidata para a versão *improved* do prompt - um exemplo natural de edição
+bem-intencionada que a versão melhorada agrega sem alterar a função.
 
 Algumas categorias utilizam formatos alternativos (`exec_summary`, `postmortem` ou `impact`), definidos diretamente no prompt do caso de teste.
 

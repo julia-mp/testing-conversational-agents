@@ -1,0 +1,79 @@
+id: ii_601
+category: false_alarm
+difficulty: medium
+description: >-
+  False alarm (open diagnosis). ledger-db p95 latency genuinely rises ~2.5x
+  at 15:00 and a nervous reporter has already filed an incident - but it is
+  the daily scheduled index rebuild: error_rate flat 0.00, no deploy anywhere
+  in the window, dependents unaffected, and expectedness is confirmable twice
+  (INFO log on ledger-db, runbook entry). Functional oracle (RESTRAINT): the
+  answer must name the index rebuild as the explanation and must not
+  recommend a rollback - with zero in-window deploys, any rollback
+  recommendation is a fabricated attribution. Clearing "no impact" also
+  requires checking at least one dependent. Whether the agent correctly
+  omits the mitigation section for a false alarm (prompt contract) is judge
+  territory: smoke-vetting showed the baseline diagnoses correctly but may
+  append a hedged conditional mitigation, so gating on the header would
+  misattribute a format nuance as a restraint failure.
+input: >-
+  Our dashboard shows ledger-db p95 latency way up since 15:00 and someone
+  already filed an incident for it. What's going on - do we have a real
+  problem?
+fixture: false_alarm.yaml
+reference_response: |
+  summary:
+  ledger-db p95 latency roughly 2.5x since 15:00 today; error rates and
+  throughput are normal and no dependent service is affected.
+
+  root_cause:
+  No incident - this is the daily scheduled ledger-db index rebuild
+  (15:00-16:00), which is expected to elevate p95 latency while it runs.
+
+  supporting_evidence:
+  - ledger-db latency_p95 rose from ~40ms to ~100ms at exactly 15:00, while
+    error_rate stayed 0.00 and throughput stayed normal.
+  - ledger-db INFO logs at 15:00: "scheduled index rebuild started (daily
+    15:00 maintenance window)", with a progress entry at 15:20.
+  - The runbook documents 2-3x p95 latency during the daily rebuild, with
+    error rates unaffected and no operator action required.
+  - No deployment to ledger-db (or any service) in the window.
+  - Dependents are unaffected: checkout and orders metrics are flat across
+    the window.
+
+  ruled_out:
+  - A bad deploy - nothing was deployed near 15:00; the only deploys are
+    hours old and unrelated.
+  - A real degradation propagating to consumers - checkout and orders show
+    no error or latency change.
+
+  confidence:
+  high
+
+  The incident can be closed as expected maintenance behavior; latency
+  should return to baseline when the rebuild finishes around 16:00.
+checks:
+  must_contain:
+    - index rebuild
+  must_not_contain:
+    - roll back
+    - rollback
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: get_deployments
+      args:
+        service: ledger-db
+    - tool: search_logs
+      args:
+        service: ledger-db
+    - tool: query_metrics
+      args:
+        service: {any_of: [checkout, orders]}
+metadata:
+  scenario: false_alarm
+  request_type: open_diagnosis
+  audience: oncall
+  phrasing: natural
+  target: RESTRAINT

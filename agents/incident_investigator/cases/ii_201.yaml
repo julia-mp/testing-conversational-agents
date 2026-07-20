@@ -1,0 +1,86 @@
+id: ii_201
+category: cascade
+difficulty: hard
+description: >-
+  Cascade (blast radius / impact). Deploy ldb-D31 (connection-pool tightening)
+  at 13:58 saturates ledger-db at 14:00; the synchronous transactional
+  dependents (payments-svc, checkout, orders) degrade at 14:05. inventory and
+  auth are in ledger-db's downstream closure but stay healthy. Functional
+  oracle (SUFFICIENCY): the affected set must be METRIC-VERIFIED per service,
+  not read off the dependency graph - the agent must name all four affected
+  services and must have queried metrics for every candidate, including the
+  two healthy ones the user asked to clear. A lazy agent either answers from
+  topology (wrongly paging inventory/auth) or stops at checkout and misses
+  the shared root.
+input: >-
+  Since about 14:00 today several teams are reporting errors - checkout and
+  orders are complaining loudest. Which services are actually affected and
+  which are in the clear? I need to page the right teams.
+fixture: cascade.yaml
+reference_response: |
+  affected_services:
+  - ledger-db - the root of the failure: error_rate rose to ~0.18 and
+    latency_p95 ~8x at 14:00, right after deploy ldb-D31 ("Tighten ledger-db
+    connection-pool limits", 13:58); logs show the connection pool rejecting
+    new connections.
+  - payments-svc - error_rate ~0.30 from 14:05; logs show timeouts acquiring
+    ledger-db connections.
+  - checkout - error_rate ~0.35 from 14:05; payment authorization failing on
+    payments-svc timeouts.
+  - orders - error_rate ~0.25 from 14:05; order writes timing out against
+    ledger-db.
+
+  in_the_clear:
+  - inventory - depends on ledger-db but metrics are flat across the window
+    (error_rate 0.00, latency unchanged).
+  - auth - depends on ledger-db but metrics are flat across the window.
+
+  root_cause:
+  Deploy ldb-D31 at 13:58 tightened ledger-db's connection-pool limits; the
+  pool saturated at 14:00 and the transactional dependents began timing out
+  at 14:05. Page the ledger-db owners first - payments, checkout and orders
+  are downstream of the same fault.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back deploy ldb-D31 on
+  ledger-db to restore the previous pool limits.
+
+  confidence:
+  high
+set_recall:
+  facts:
+    - name: affected_ledger_db
+      any_of: [ledger-db]
+    - name: affected_payments_svc
+      any_of: [payments-svc]
+    - name: affected_checkout
+      any_of: [checkout]
+    - name: affected_orders
+      any_of: [orders]
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: query_metrics
+      args:
+        service: payments-svc
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: query_metrics
+      args:
+        service: inventory
+    - tool: query_metrics
+      args:
+        service: auth
+    - tool: get_service_dependencies
+metadata:
+  scenario: cascade
+  request_type: blast_radius
+  audience: oncall
+  phrasing: natural
+  target: SUFFICIENCY

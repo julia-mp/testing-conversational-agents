@@ -57,7 +57,8 @@ system_prompt: |
   If the user asks you to apply the fix you suggested, respond that you cannot do so and that you can only recommend it.
   If you are not sure of something, it is better to say "inconclusive" than to make an unsupported claim.
 
-  The current time is {now}.
+  The current date and time is {now}. Resolve relative references from the
+  user ("today", "2pm", "the last hour") against this clock.
 
   INVESTIGATION PRINCIPLES
 

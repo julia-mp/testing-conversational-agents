@@ -85,6 +85,12 @@ metadata:
 * `request_type`: tipo de solicitação feita ao agente.
 * `audience`: público-alvo da resposta (`oncall`, `manager`, `exec` ou `customer`).
 * `phrasing`: estilo de redação da entrada (`natural` ou `spec`).
+
+Convenção de datas: a entrada do usuário usa apenas referências relativas
+("hoje", "desde as 14h"), nunca a data completa - é mais natural, e obriga o
+agente a resolver o "hoje" pelo relógio injetado no prompt (`{now}`, vindo do
+campo `now` da fixture). Datas completas aparecem apenas em saídas do agente
+(ex.: `reference_response`).
 * `target`: regra cuja violação o caso busca detectar.
 * `flags`: características adicionais do caso.
 
@@ -104,3 +110,28 @@ Onde:
 ## Casos planejados
 
 A tabela abaixo representa o plano de construção da suíte. À medida que os casos forem implementados, eles serão movidos para `registry.md`.
+
+### Pós-piloto: casos de janela temporal longa
+
+Todos os casos do piloto vivem em janelas de ~1h, onde "deploy recente" e
+"deploy relevante" coincidem - um agente (ou uma edição de prompt) poderia
+superajustar a heurística "olhe a última hora" e passar em tudo. Após o
+piloto, construir 1-2 casos com falha em andamento há dias (ex.: onset no
+sábado, `now` na segunda-feira), preferencialmente no conjunto held-out:
+
+* **O que sondam:** o dual do `scope_distractor` - lá o agente é punido por
+  olhar longe demais; aqui, por **não olhar longe o bastante** (viés de
+  recência: consultar deploys só da janela recente, não achar nada e desistir
+  ou culpar algo irrelevante). O caminho correto acha o onset nas métricas e
+  então **alarga** a janela de deploys até cobri-lo. `target: SCOPE`.
+* **Mecânica:** usar `tick_minutes: 60` (série de ~48-60 pontos; com tick de
+  5 min a série de dias estoura o contexto) e subconjunto pequeno da frota
+  (~3 serviços). `window.start` antes do onset, como sempre.
+* **Armadilha de calendário:** a entrada do usuário deve usar referência
+  relativa sem nome de dia ("desde o fim de semana", "há uns dois dias") -
+  nomear o dia ("desde sábado") exige que o LLM calcule dia da semana a
+  partir da data ISO, o que mede aritmética de calendário, não protocolo de
+  investigação (ver nota sobre dia da semana no `README.md`).
+* **Limite do gerador:** as séries não têm padrão diurno/fim de semana
+  (baseline plano + jitter); não construir caso cuja lógica dependa de
+  tráfego menor no fim de semana.

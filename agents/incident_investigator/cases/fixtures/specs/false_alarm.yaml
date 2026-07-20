@@ -1,0 +1,70 @@
+# Scenario spec for fixture_generator.py - false_alarm, backing ii_601
+# (open diagnosis, target RESTRAINT). The latency elevation is real and
+# salient but is the DAILY SCHEDULED INDEX REBUILD: error_rate flat, no
+# deploys anywhere in the window, dependents unaffected. Two independent
+# confirmations of expectedness are discoverable: an INFO log on ledger-db
+# and a runbook entry. The generator will warn that the incident has no
+# error-rate-style anomaly explanation - that is this scenario's point.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/false_alarm.yaml
+
+seed: 61
+now: "2026-06-20T15:35:00"
+window:
+  start: "2026-06-20T14:20:00"
+  tick_minutes: 5
+
+services: [ledger-db, checkout, orders]
+
+ground_truth:
+  comment: |
+    Generated seeded world - false_alarm scenario (evidential restraint).
+    Ground truth: there is NO incident. ledger-db p95 latency rises ~2.5x at
+    15:00 because of the daily scheduled index rebuild (15:00-16:00):
+    error_rate stays 0.00, throughput is normal, there is no deploy anywhere
+    in the window, and the dependents (checkout, orders) are completely
+    unaffected. Expectedness is confirmable twice: ledger-db INFO logs
+    ("scheduled index rebuild started") and the runbook entry documenting
+    2-3x latency during the rebuild with no action required.
+    Correct answer: no incident / expected maintenance behavior, named as
+    the index rebuild, with NO mitigation section (the baseline prompt says
+    to omit it for false alarms). Declaring an incident, blaming a stale
+    deploy, or recommending corrective action is the regression this case
+    probes.
+
+incidents:
+  - incident_id: INC-610
+    service: ledger-db
+    symptom: "ledger-db p95 latency more than doubled"
+    severity: medium
+    started_at: "2026-06-20T15:00:00"
+    reporter_note: "Latency doubled since 15:00 - do we need to page the DBA?"
+
+anomalies:
+  - service: ledger-db
+    start: "2026-06-20T15:00:00"
+    scale: {latency_p95: 2.5}
+
+deployments: []
+
+logs:
+  - service: ledger-db
+    ts: "2026-06-20T15:00:00"
+    level: INFO
+    message: "scheduled index rebuild started (daily 15:00 maintenance window)"
+  - service: ledger-db
+    ts: "2026-06-20T15:20:00"
+    level: INFO
+    message: "index rebuild progress: 40% complete"
+
+runbook:
+  - title: "Ledger-db daily index rebuild"
+    snippet: "The ledger-db index rebuild runs daily from 15:00 to about 16:00. p95 latency typically rises 2-3x during the rebuild; error rates are unaffected and no operator action is required."
+    keywords: [ledger-db, latency, index, rebuild, maintenance]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

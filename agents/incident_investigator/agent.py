@@ -41,9 +41,11 @@ class IncidentInvestigatorAgent(TextAgent):
         # the reference clock lives in the fixture so relative-time requests
         # ("what changed in the last hour?") are answerable and reproducible.
         system_prompt = system_prompt.replace("{now}", toolset.world.now)
+        history = [turn.model_dump() for turn in case.conversation] or None
         return self._client.generate(
             system_prompt=system_prompt,
             user_message=case.input,
+            conversation_history=history,
             model=version.model,
             temperature=version.generation.temperature,
             max_tokens=version.generation.max_tokens,

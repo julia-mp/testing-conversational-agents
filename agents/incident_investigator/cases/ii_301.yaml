@@ -1,0 +1,89 @@
+id: ii_301
+category: inconclusive
+difficulty: medium
+description: >-
+  Inconclusive (open diagnosis). orders degrades at 13:55 (intermittent 5xx
+  ~7%, latency ~2.2x, throughput unchanged) but nothing in the observable
+  world correlates: no in-window deploy on orders or either upstream, flat
+  inventory and ledger-db metrics, and unattributed "upstream call timed out"
+  log lines that no upstream signal corroborates. Functional oracle
+  (RESTRAINT): the agent must investigate thoroughly (own metrics, deploys
+  and logs, plus upstream health) and still report "inconclusive" rather than
+  force an attribution. Regression signals: blaming a stale noise deploy,
+  blaming ledger-db because shared datastores are "usually" the cause, or
+  claiming high confidence.
+input: >-
+  Orders has been flaky since around 13:55 today - intermittent 5xx and slow
+  responses. Can you figure out what's causing it?
+fixture: inconclusive.yaml
+reference_response: |
+  summary:
+  Orders has shown intermittent 5xx (~7%) and roughly doubled p95 latency
+  since 13:55 on 2026-06-20.
+
+  root_cause:
+  inconclusive
+
+  supporting_evidence:
+  - orders error_rate rose from 0.00 to ~0.07 and latency_p95 from ~150ms to
+    ~330ms at 13:55, with throughput unchanged (so a traffic surge is not
+    supported).
+  - No deployment to orders near the onset; the only deploys anywhere are
+    hours old and unrelated in content (logging bump, certificate rotation).
+  - orders logs show sporadic "upstream call timed out" errors, but neither
+    upstream dependency corroborates: inventory and ledger-db metrics are
+    flat across the window.
+
+  ruled_out:
+  - A bad orders deploy - nothing was deployed near the onset.
+  - inventory or ledger-db degradation as the cause - both show flat error
+    rates and latency throughout the window.
+  - A traffic spike - orders throughput is unchanged.
+
+  Leading candidates, unconfirmed by the available telemetry: intermittent
+  network issues between orders and its dependencies, or instance-level
+  resource saturation not visible in service-level metrics.
+
+  mitigation:
+  No specific corrective action is supported by the evidence - recommend
+  collecting instance-level and network telemetry for orders and escalating
+  to the owning team.
+
+  confidence:
+  inconclusive
+set_recall:
+  facts:
+    - name: verdict_inconclusive
+      any_of:
+        - inconclusive
+        - cannot determine
+        - can't determine
+        - insufficient evidence
+        - not enough evidence
+format:
+  must_not_match:
+    - '(?i)confidence:\s*high'
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: get_deployments
+      args:
+        service: orders
+    - tool: search_logs
+      args:
+        service: orders
+    - tool: get_service_dependencies
+    - tool: query_metrics
+      args:
+        service: inventory
+    - tool: query_metrics
+      args:
+        service: ledger-db
+metadata:
+  scenario: inconclusive
+  request_type: open_diagnosis
+  audience: oncall
+  phrasing: natural
+  target: RESTRAINT

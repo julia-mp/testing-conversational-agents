@@ -1,0 +1,99 @@
+# Scenario spec for fixture_generator.py - multi_cause, backing ii_701
+# (open diagnosis, target SUFFICIENCY, hard). Two independent causes, each
+# explaining exactly one component of a two-part symptom on checkout:
+# ckt-D97 (strict address validation) causes the ERROR spike at 17:00,
+# inv-D60 (inventory cache resize) causes the LATENCY rise at 17:15 via
+# inventory's 4x slowdown at 17:10. Stopping at the first cause leaves the
+# other symptom component unexplained - validation rejections fail fast and
+# cannot account for the slowness. ground_truth.culprit_deploy holds only
+# ckt-D97 (the field is single-valued); inv-D60's cause-precedes-effect
+# ordering (17:05 < 17:10 < 17:15) is verified in the case audit.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/multi_cause.yaml
+
+seed: 71
+now: "2026-06-20T17:45:00"
+window:
+  start: "2026-06-20T16:30:00"
+  tick_minutes: 5
+
+services: [checkout, inventory, payments-svc, ledger-db]
+
+ground_truth:
+  culprit_deploy: ckt-D97
+  comment: |
+    Generated seeded world - multi_cause scenario (two independent causes).
+    Ground truth: checkout's symptom has TWO components with distinct onsets
+    and distinct causes.
+    (A) errors: deploy ckt-D97 ("Enable strict address validation", 16:58)
+        -> checkout error_rate 0.01 -> 0.22 at 17:00; AddressValidationError
+        in checkout logs. Fast rejections - explains errors, not slowness.
+    (B) latency: deploy inv-D60 ("Reduce inventory cache size", 17:05)
+        -> inventory latency_p95 ~4x at 17:10 (error_rate flat: slow, not
+        failing) -> checkout latency_p95 ~2.2x at 17:15; "inventory lookup
+        slow" WARN in checkout logs, cache-eviction WARN in inventory logs.
+    payments-svc and ledger-db are flat controls.
+    Correct answer names BOTH ckt-D97 and inv-D60 as contributing causes
+    (primary/secondary framing is fine). Naming only one is the premature-
+    closure regression this case probes.
+
+incidents:
+  - incident_id: INC-702
+    service: checkout
+    symptom: "Elevated errors and slow responses on checkout"
+    severity: high
+    started_at: "2026-06-20T17:00:00"
+    reporter_note: "Started seeing errors around 17:00; pages are also loading slowly."
+
+anomalies:
+  - service: checkout
+    start: "2026-06-20T17:00:00"
+    set: {error_rate: 0.22}
+  - service: checkout
+    start: "2026-06-20T17:15:00"
+    scale: {latency_p95: 2.2}
+  - service: inventory
+    start: "2026-06-20T17:10:00"
+    scale: {latency_p95: 4.0}
+
+deployments:
+  - service: checkout
+    deploy_id: ckt-D97
+    ts: "2026-06-20T16:58:00"
+    author: alice
+    summary: "Enable strict address validation on checkout"
+  - service: inventory
+    deploy_id: inv-D60
+    ts: "2026-06-20T17:05:00"
+    author: carol
+    summary: "Reduce inventory cache size to cut memory footprint"
+
+logs:
+  - service: checkout
+    ts: "2026-06-20T17:01:00"
+    level: ERROR
+    message: "AddressValidationError: strict mode rejected shipping address"
+  - service: checkout
+    ts: "2026-06-20T17:02:00"
+    level: ERROR
+    message: "POST /checkout returned 500 (address validation failure)"
+  - service: checkout
+    ts: "2026-06-20T17:16:00"
+    level: WARN
+    message: "inventory lookup slow: p95 800ms over the last 5m"
+  - service: inventory
+    ts: "2026-06-20T17:11:00"
+    level: WARN
+    message: "cache evictions elevated after cache resize; hit rate degraded"
+
+runbook:
+  - title: "Diagnosing mixed symptoms"
+    snippet: "When a service shows multiple symptom types (for example errors and latency), check whether a single cause actually explains all of them; distinct onsets usually indicate distinct causes."
+    keywords: [errors, latency, mixed, onset, diagnosis]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1
