@@ -154,6 +154,31 @@ class LiteLLMClient:
                         }
                     )
 
+            # Tool budget exhausted mid-investigation: force a final text
+            # answer from the evidence gathered so far (tool_choice="none"),
+            # so the run yields a scorable response instead of a wasted call.
+            # The trace still records every tool call, so the ToolCallEvaluator
+            # and drift metrics see the full (over-budget) behavior.
+            if final_text is None and use_tools and messages[-1]["role"] == "tool":
+                completion_kwargs = {
+                    "model": model,
+                    "messages": messages,
+                    "max_tokens": max_tokens,
+                    "tools": tools,
+                    "tool_choice": "none",
+                }
+                if _supports_custom_temperature(model):
+                    completion_kwargs["temperature"] = temperature
+                if _needs_reasoning_effort_none_for_tools(model):
+                    completion_kwargs["reasoning_effort"] = "none"
+                response = litellm.completion(**completion_kwargs)
+                model_name = response.model
+                if response.usage:
+                    input_tokens += response.usage.prompt_tokens
+                    output_tokens += response.usage.completion_tokens
+                final_text = response.choices[0].message.content
+                finish_reason = response.choices[0].finish_reason
+
             # Never hand downstream code a successful-looking result with no
             # text. Reasoning models spend completion tokens on hidden
             # reasoning first, so a tight max_tokens can be exhausted before
