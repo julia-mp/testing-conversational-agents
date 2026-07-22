@@ -39,7 +39,7 @@ def load_test_cases(agent_name: str) -> list[Case]:
     cases = []
     for path in sorted(directory.glob("*.yaml")):
         with open(path, "r", encoding="utf-8") as f:
-            cases.append(Case(**yaml.safe_load(f)))
+            cases.append(Case(agent=agent_name, **yaml.safe_load(f)))
     return cases
 
 def load_prompt(agent_name: str, prompt_name: str) -> str:

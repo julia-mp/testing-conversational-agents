@@ -1,6 +1,7 @@
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -16,13 +17,32 @@ from core.loaders import load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from core import report
 
+def select_cases(config: ExperimentConfig, agent_name: str) -> list[Case]:
+    """Load the agent's suite, narrowed to `config.cases` when that is set.
+
+    An empty `cases` runs the whole suite. Unknown ids are a hard error rather
+    than a silent no-op: a typo would otherwise shrink the run and skew every
+    metric computed from it.
+    """
+    test_cases = load_test_cases(agent_name)
+    if not config.cases:
+        return test_cases
+
+    by_id = {case.id: case for case in test_cases}
+    unknown = [case_id for case_id in config.cases if case_id not in by_id]
+    if unknown:
+        raise ValueError(
+            f"Unknown case ids for agent '{agent_name}': {', '.join(unknown)}"
+        )
+    return [by_id[case_id] for case_id in config.cases]
+
 def run_generation_phase(
     config: ExperimentConfig,
     versions: list[AgentVersion],
     run_id: str,
 ) -> Path:
     agent_name = versions[0].agent
-    test_cases = load_test_cases(agent_name)
+    test_cases = select_cases(config, agent_name)
     agent = AGENTS[agent_name]
 
     for version in versions:
@@ -70,6 +90,7 @@ def evaluate_execution(
     merged_checks: dict[str, bool] = {}
     merged_warnings: list[str] = []
     evaluator_checks: dict[str, dict[str, bool]] = {}
+    merged_judge_details: dict[str, Any] = {}
     for evaluator in evaluators:
         if evaluator.should_run(test_case):
             result = evaluator.evaluate(
@@ -80,6 +101,9 @@ def evaluate_execution(
             merged_checks.update(result.checks)
             merged_warnings.extend(result.warnings)
             evaluator_checks[type(evaluator).__name__] = result.checks
+            # Judges key their details by style, so several judges merge without
+            # collision; deterministic evaluators contribute nothing here.
+            merged_judge_details.update(result.judge_details)
 
     # Tri-state precedence: a gating check failure is a functional
     # regression (fail); otherwise any warning is behavioral drift
@@ -104,6 +128,7 @@ def evaluate_execution(
         checks=merged_checks,
         warnings=merged_warnings,
         evaluator_checks=evaluator_checks,
+        judge_details=merged_judge_details,
     )
 
 def run_evaluation_phase(
@@ -116,7 +141,7 @@ def run_evaluation_phase(
 ) -> Path:
     evaluation_rows: list[dict] = []
     agent_name = versions[0].agent
-    test_cases = load_test_cases(agent_name)
+    test_cases = select_cases(config, agent_name)
     test_cases_by_id = {case.id: case for case in test_cases}
 
     processed_path = get_output_path(config.name, run_id, processed=True)

@@ -35,6 +35,11 @@ def _supports_custom_temperature(model: str) -> bool:
     return _FIXED_TEMPERATURE_RE.match(_bare_model(model)) is None
 
 
+# Retries for transient API failures (429 / 5xx / timeouts) only; litellm backs
+# off between attempts.
+NUM_RETRIES = 3
+
+
 def _needs_reasoning_effort_none_for_tools(model: str) -> bool:
     """GPT-5.6 family rejects function tools on /chat/completions unless
     ``reasoning_effort='none'`` is set."""
@@ -45,7 +50,7 @@ class LiteLLMClient:
     LiteLLMClient is a thin wrapper around the litellm library, providing a structured interface
     for generating responses from a language model. It supports both single-shot and tool-calling
     interactions, allowing for flexible experimentation with different model configurations.
-    All experimental variables (model, prompt, temperature) are explicit parameters
+    All experimental variables (model, prompt) are explicit parameters
     """
 
     def generate(
@@ -53,12 +58,12 @@ class LiteLLMClient:
         system_prompt: str,
         user_message: str,
         model: str,
-        temperature: float = 0.7,
+        temperature: float | None = None,
         max_tokens: int = 1024,
         conversation_history: Optional[list] = None,
         tools: Optional[list] = None,
         tool_dispatcher: Optional[Callable[[str, dict], Any]] = None,
-        max_tool_steps: int = 8,
+        max_tool_steps: int = 16,
     ) -> AgentResponse:
         """
         Call the LLM and return a structured response model.
@@ -80,9 +85,10 @@ class LiteLLMClient:
         # Record any requested generation params the target model won't honor,
         # so a silently-ignored config is visible in the persisted result.
         dropped_params: dict[str, Any] = {}
-        if not _supports_custom_temperature(model):
+        if temperature is not None and not _supports_custom_temperature(model):
             dropped_params["temperature"] = temperature
         tool_calls: list[ToolCall] = []
+        final_answer_errors: list[str] = []
         input_tokens = 0
         output_tokens = 0
         final_text: str | None = None
@@ -95,10 +101,13 @@ class LiteLLMClient:
                     "model": model,
                     "messages": messages,
                     "max_tokens": max_tokens,
+                    "num_retries": NUM_RETRIES,
                 }
-                # Some newer models reject a custom temperature; omit it and let
-                # them use their fixed default rather than 400-ing the call.
-                if _supports_custom_temperature(model):
+                # temperature=None (the default) means the parameter is not sent
+                # at all, so every model samples at its own provider default.
+                # When one IS requested, models that removed the sampling
+                # parameters still get it omitted rather than 400-ing the call;
+                if temperature is not None and _supports_custom_temperature(model):
                     completion_kwargs["temperature"] = temperature
                 if use_tools:
                     completion_kwargs["tools"] = tools
@@ -155,29 +164,50 @@ class LiteLLMClient:
                     )
 
             # Tool budget exhausted mid-investigation: force a final text
-            # answer from the evidence gathered so far (tool_choice="none"),
+            # answer from the evidence gathered so far,
             # so the run yields a scorable response instead of a wasted call.
             # The trace still records every tool call, so the ToolCallEvaluator
             # and drift metrics see the full (over-budget) behavior.
             if final_text is None and use_tools and messages[-1]["role"] == "tool":
-                completion_kwargs = {
-                    "model": model,
-                    "messages": messages,
-                    "max_tokens": max_tokens,
-                    "tools": tools,
-                    "tool_choice": "none",
-                }
-                if _supports_custom_temperature(model):
-                    completion_kwargs["temperature"] = temperature
-                if _needs_reasoning_effort_none_for_tools(model):
-                    completion_kwargs["reasoning_effort"] = "none"
-                response = litellm.completion(**completion_kwargs)
-                model_name = response.model
-                if response.usage:
-                    input_tokens += response.usage.prompt_tokens
-                    output_tokens += response.usage.completion_tokens
-                final_text = response.choices[0].message.content
-                finish_reason = response.choices[0].finish_reason
+                final_messages = messages + [
+                    {
+                        "role": "user",
+                        "content": (
+                            "Stop investigating. Based only on the evidence you "
+                            "have already gathered, write your final answer now. "
+                            "Do not call any more tools."
+                        ),
+                    }
+                ]
+                for final_kwargs in ({"tools": tools, "tool_choice": "none"}, {}):
+                    completion_kwargs = {
+                        "model": model,
+                        "messages": final_messages,
+                        "max_tokens": max_tokens,
+                        "num_retries": NUM_RETRIES,
+                        **final_kwargs,
+                    }
+                    if temperature is not None and _supports_custom_temperature(model):
+                        completion_kwargs["temperature"] = temperature
+                    # Only relevant while tools are declared.
+                    if final_kwargs and _needs_reasoning_effort_none_for_tools(model):
+                        completion_kwargs["reasoning_effort"] = "none"
+                    try:
+                        response = litellm.completion(**completion_kwargs)
+                    except Exception as e:
+                        # Recorded rather than swallowed: if both attempts fail
+                        # the run is lost, and the reason has to reach the raw
+                        # result or it is undebuggable after the fact.
+                        final_answer_errors.append(f"{type(e).__name__}: {e}")
+                        continue
+                    model_name = response.model
+                    if response.usage:
+                        input_tokens += response.usage.prompt_tokens
+                        output_tokens += response.usage.completion_tokens
+                    final_text = response.choices[0].message.content
+                    finish_reason = response.choices[0].finish_reason
+                    if final_text:
+                        break
 
             # Never hand downstream code a successful-looking result with no
             # text. Reasoning models spend completion tokens on hidden
@@ -190,6 +220,15 @@ class LiteLLMClient:
                     f"if finish_reason is 'length', max_tokens={max_tokens} was "
                     "likely exhausted by reasoning tokens"
                 )
+                if use_tools and len(tool_calls) >= max_tool_steps:
+                    error += (
+                        f"; tool budget exhausted ({len(tool_calls)} calls, "
+                        f"max_tool_steps={max_tool_steps})"
+                    )
+                if final_answer_errors:
+                    error += "; forced-answer attempts failed: " + " | ".join(
+                        final_answer_errors
+                    )
 
             return AgentResponse(
                 response=final_text,
