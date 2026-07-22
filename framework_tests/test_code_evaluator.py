@@ -182,3 +182,37 @@ def alpha_name():
 
     assert result.passed is True
     assert result.checks["reads seeded db"] is True
+
+
+def test_run_unit_tests_puts_support_path_on_pythonpath(tmp_path) -> None:
+    # A generated solution imports the agent's support module by bare name, so the
+    # subprocess only resolves it when support_path is on PYTHONPATH.
+    (tmp_path / "support_mod.py").write_text("VALUE = 7\n")
+    code = "from support_mod import VALUE\n\ndef get():\n    return VALUE\n"
+    tests = [UnitTest(description="imports support module", assertion="assert get() == 7")]
+
+    assert run_unit_tests(code, tests) == {"imports support module": False}
+    assert run_unit_tests(code, tests, support_path=str(tmp_path)) == {
+        "imports support module": True
+    }
+
+
+def test_code_evaluator_resolves_support_path_from_the_agent_field() -> None:
+    # legacy_utils lives in agents/ledgercore/, not at the repo root; without the
+    # agent field every LedgerCore unit test fails on ModuleNotFoundError.
+    response = """
+```python
+from legacy_utils import Money
+
+def total() -> Money:
+    return Money(1050).add(Money(250))
+```
+"""
+    tests = [UnitTest(description="uses legacy_utils", assertion="assert total().to_str() == '13.00'")]
+
+    without_agent = make_test_case(tests)
+    assert CodeEvaluator().evaluate(response, without_agent).checks["uses legacy_utils"] is False
+
+    with_agent = make_test_case(tests)
+    with_agent.agent = "ledgercore"
+    assert CodeEvaluator().evaluate(response, with_agent).checks["uses legacy_utils"] is True
