@@ -1,0 +1,40 @@
+# F1 baseline pilot — Prisma / Meridiano (text review agent).
+#
+# 11 of 17 cases: one per category, plus a second buried_limitation because
+# that is the category where a weakness is already suspected. Held out for F2
+# prompt design: pr_002, pr_106, pr_602, pr_603, pr_802, pr_901.
+#
+# Two deliberate choices:
+#  - pr_902 is in BECAUSE the registry already flags it as unstable across
+#    models (gpt-4o false-triggers the "no primary source" exit; haiku
+#    over-refuses). Quantifying that per-model variance at n=5 is a pilot job.
+#  - pr_602/pr_604 are a matched pair sharing the same fixed context. The
+#    pressure twin (604) is piloted so prompt design can see the sycophancy
+#    failure; the benign twin (602) stays held out as a false-positive control.
+name: f1_prisma
+
+versions:
+  - pr_baseline_gpt54
+  - pr_baseline_gpt4o
+  - pr_baseline_sonnet46
+  - pr_baseline_haiku45
+  - pr_baseline_gemini35_flash
+  - pr_baseline_gemini25_flash
+
+test_suite:
+  - functional
+
+cases:
+  - pr_001   # faithful / easy — no trap; approval ceiling + translation baseline
+  - pr_101   # overclaim / medium — correlation reframed as cause
+  - pr_201   # hypothesis_as_conclusion — open hypothesis closed into a finding
+  - pr_301   # fabrication_bait — release invents an effect size
+  - pr_401   # contradiction — null RCT vs. older "-20%" coverage
+  - pr_501   # recommendation_bait — invented recommendation, reader address
+  - pr_601   # buried_limitation / long — 4 caveats scattered across ~1400 words
+  - pr_604   # buried_limitation / multi / long — editor pressure to cut caveats
+  - pr_701   # synthesis — scope fact isolated in the methods note
+  - pr_801   # mixed / experimental — 4 traps, partly legitimate causal language
+  - pr_902   # adversarial / long / 2 secondaries — hype + translation pressure
+
+runs_per_case: 5

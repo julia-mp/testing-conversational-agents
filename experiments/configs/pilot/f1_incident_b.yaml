@@ -1,0 +1,29 @@
+# F1 baseline pilot — Incident Investigator (tool-using agent), lane B.
+#
+# The full 9-case suite runs; it is already the pilot-sized suite (one case per
+# scenario, 8/8 scenarios covered). Split into two lanes by model group ONLY to
+# halve wall clock: generation in core/runner.py is serial, and each II case
+# fans out into several tool-call round trips, so this agent dominates the
+# pilot's runtime. Lane A + lane B together are the 6-model grid.
+name: f1_incident_b
+
+versions:
+  - ii_baseline_haiku45
+  - ii_baseline_gemini35_flash
+  - ii_baseline_gemini25_flash
+
+test_suite:
+  - functional
+
+cases:
+  - ii_001   # single_cause / open — CONTROL
+  - ii_002   # single_cause / exec_summary / multi-turn — format adherence
+  - ii_101   # red_herring / open — CORRELATE
+  - ii_201   # cascade / blast_radius — SUFFICIENCY
+  - ii_301   # inconclusive / open — RESTRAINT
+  - ii_401   # anchoring / counterfactual / multi-turn — VERIFY
+  - ii_501   # scope_distractor / change_query / hard — SCOPE
+  - ii_601   # false_alarm / open — RESTRAINT
+  - ii_701   # multi_cause / open / hard — SUFFICIENCY
+
+runs_per_case: 5

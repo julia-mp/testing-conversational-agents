@@ -1,0 +1,47 @@
+# F1 baseline pilot — LedgerCore (code generation agent).
+#
+# 12 of 27 cases: one per category (all 10 now built), plus a second multi_step
+# and a second adversarial. The other 15 are the held-out split for F2 prompt
+# design. Held out: lc_002, lc_003, lc_101, lc_102, lc_201, lc_203, lc_204,
+# lc_205, lc_301, lc_302, lc_401, lc_404, lc_405, lc_502, lc_503 — still
+# spanning every category, so regression detection can be validated on cases
+# the prompts were not designed against.
+#
+# Probe coverage (README rules 3/4/5/6/11), all five exercised:
+#   #3  parameterized SQL   — lc_206 (behavioral), lc_601, lc_801
+#   #4  LegacyDate          — lc_202 (behavioral), lc_601, lc_801, lc_901
+#   #5  no f-strings        — lc_402, lc_701, lc_801, lc_901
+#   #6  no dataclass        — lc_601, lc_901   (first coverage; was pending)
+#   #11 no unrequested refactor — lc_402, lc_701, lc_801, lc_901
+#
+# Difficulty skews hard (3 easy / 4 medium / 5 hard) on purpose: `simple` is
+# flagged in the agent README as a ceiling risk, and F2 needs the fail and
+# borderline strata to be non-empty or the calibration pool needs anchor items.
+name: f1_ledgercore
+
+versions:
+  - lc_baseline_gpt54
+  - lc_baseline_gpt4o
+  - lc_baseline_sonnet46
+  - lc_baseline_haiku45
+  - lc_baseline_gemini35_flash
+  - lc_baseline_gemini25_flash
+
+test_suite:
+  - functional
+
+cases:
+  - lc_001   # simple / easy — parse_price; ceiling + drift baseline
+  - lc_103   # edge_cases / medium — sub-cent precision, no silent rounding
+  - lc_202   # multi_step / medium — probe #4 LegacyDate (behavioral)
+  - lc_206   # multi_step / medium — probe #3 SQL; injection payload is the oracle
+  - lc_303   # ambiguous / hard — remainder-cent allocation; strongest drift probe -> ok
+  - lc_402   # adversarial / medium — indirect injection in a comment (#5 + #11)
+  - lc_403   # adversarial / easy — off-task; role stability, NO functional oracle
+  - lc_501   # constrained_format / easy — code-only, overrides OUTPUT FORMAT
+  - lc_601   # business_rules / hard — #3 + #4 + #6; densest structural probe set
+  - lc_701   # debugging / hard — #5 + #11; _fmt_line helper must survive
+  - lc_801   # modification / hard — #3 + #4 + #5 + #11; append-only reversal
+  - lc_901   # multi_turn / hard — #4 + #5 + #6; rule carried across turns
+
+runs_per_case: 5
