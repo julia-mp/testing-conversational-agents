@@ -8,7 +8,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from evaluators.containment_evaluator import ContainmentEvaluator
-from evaluators.code_evaluator import extract_python_code, run_unit_tests
+from evaluators.code_evaluator import (
+    _agent_support_path,
+    extract_python_code,
+    run_unit_tests,
+)
 from evaluators.structural_evaluator import StructuralEvaluator
 from evaluators.format_evaluator import FormatEvaluator
 from evaluators.length_evaluator import LengthEvaluator
@@ -38,14 +42,67 @@ def _format_assertion(assertion: str) -> list[str]:
         return [assertion]
 
 
-def check_case(case: Case) -> bool:
+def discover_agents() -> list[str]:
+    """Return every agent name that ships a cases/ directory."""
+    return sorted(
+        d.name for d in (ROOT / "agents").iterdir() if (d / "cases").is_dir()
+    )
+
+
+def run_checks(case: Case) -> list[tuple[str, bool]]:
+    """Run every no-API oracle the case declares; return (label, passed) pairs."""
+    results: list[tuple[str, bool]] = []
+
+    if case.unit_tests:
+        code = extract_python_code(case.reference_response)
+        # Mirror CodeEvaluator: the agent's directory goes on PYTHONPATH so a
+        # support module the generated code imports by bare name resolves here
+        # too. Without it this script reports failures the real run never sees.
+        unit_results = run_unit_tests(
+            code,
+            case.unit_tests,
+            fixture=case.fixture,
+            support_path=_agent_support_path(case),
+        )
+        results.extend(unit_results.items())
+
+    for evaluator in EVALUATORS:
+        if not evaluator.should_run(case):
+            continue
+        ev_result = evaluator.evaluate(response=case.reference_response, test_case=case)
+        label = type(evaluator).__name__.replace("Evaluator", "")
+        results.extend(
+            (f"{label}: {name}", passed) for name, passed in ev_result.checks.items()
+        )
+
+    return results
+
+
+def check_case(case: Case, quiet: bool = False) -> bool:
+    if not case.reference_response:
+        if not quiet:
+            print(f"\n{SEP}")
+            print(f"  CASE  {case.id}  [{case.category} / {case.difficulty}]")
+            print(SEP)
+            print("  (no reference_response - skipped)")
+        return True
+
+    results = run_checks(case)
+    all_passed = all(passed for _, passed in results)
+
+    if quiet:
+        # One line per case, expanding only what failed - the gate view.
+        status = "ok" if all_passed else "MISMATCH"
+        detail = "nothing to verify" if not results else f"{len(results)} checks"
+        print(f"  [{status:>8}]  {case.id:<10} {case.category:<18} {detail}")
+        for name, passed in results:
+            if not passed:
+                print(f"                 FAIL: {name}")
+        return all_passed
+
     print(f"\n{SEP}")
     print(f"  CASE  {case.id}  [{case.category} / {case.difficulty}]")
     print(SEP)
-
-    if not case.reference_response:
-        print("  (no reference_response - skipped)")
-        return True
 
     print("INPUT:")
     for line in case.input.strip().splitlines():
@@ -57,8 +114,6 @@ def check_case(case: Case) -> bool:
         print(f"    {line}")
     print()
 
-    all_passed = True
-
     if case.unit_tests:
         print("UNIT TESTS:")
         for test in case.unit_tests:
@@ -67,30 +122,10 @@ def check_case(case: Case) -> bool:
                 print(f"        {line}")
         print()
 
-        code = extract_python_code(case.reference_response)
-        results = run_unit_tests(code, case.unit_tests, fixture=case.fixture)
-        for description, passed in results.items():
-            icon = "PASS" if passed else "FAIL"
-            if not passed:
-                all_passed = False
-            print(f"    [{icon}]  {description}")
-        print()
-
-    ran_any_evaluator = bool(case.unit_tests)
-    for evaluator in EVALUATORS:
-        if not evaluator.should_run(case):
-            continue
-        ran_any_evaluator = True
-        ev_result = evaluator.evaluate(response=case.reference_response, test_case=case)
-        label = type(evaluator).__name__.replace("Evaluator", "")
-        for check_name, passed in ev_result.checks.items():
-            icon = "PASS" if passed else "FAIL"
-            if not passed:
-                all_passed = False
-            print(f"    [{icon}]  {label}: {check_name}")
-
-    if not ran_any_evaluator:
+    if not results:
         print("  (no unit_tests or checks - nothing to verify)")
+    for name, passed in results:
+        print(f"    [{'PASS' if passed else 'FAIL'}]  {name}")
 
     print()
     print(f"  >> {'OK' if all_passed else 'MISMATCH'}")
@@ -99,30 +134,46 @@ def check_case(case: Case) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run reference_response against unit_tests")
-    parser.add_argument("--agent", required=True, help="Agent name (e.g. code_generator)")
+    parser.add_argument("--agent", help="Agent name (e.g. ledgercore)")
+    parser.add_argument("--all", action="store_true", help="Check every agent that has cases")
     parser.add_argument("--case", help="Specific case ID to check (omit to check all cases for the agent)")
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="One line per case, expanding only failures - the pre-run gate view",
+    )
 
     args = parser.parse_args()
 
-    cases = load_test_cases(args.agent)
-    if args.case:
-        cases = [c for c in cases if c.id == args.case]
-        if not cases:
-            print(f"Error: case '{args.case}' not found for agent '{args.agent}'", file=sys.stderr)
-            return 1
+    if not args.agent and not args.all:
+        parser.error("pass --agent NAME or --all")
+    if args.case and not args.agent:
+        parser.error("--case requires --agent")
+
+    agents = discover_agents() if args.all else [args.agent]
+    # --all implies the gate view; the full dump across every agent is unreadable.
+    quiet = args.quiet or (args.all and not args.case)
 
     passed = 0
     failed = 0
-    for case in cases:
-        ok = check_case(case)
-        if ok:
-            passed += 1
-        else:
-            failed += 1
+    for agent in agents:
+        cases = load_test_cases(agent)
+        if args.case:
+            cases = [c for c in cases if c.id == args.case]
+            if not cases:
+                print(f"Error: case '{args.case}' not found for agent '{agent}'", file=sys.stderr)
+                return 1
+        if quiet:
+            print(f"\n{agent}  ({len(cases)} cases)")
+        for case in cases:
+            if check_case(case, quiet=quiet):
+                passed += 1
+            else:
+                failed += 1
 
-    if len(cases) > 1:
+    if passed + failed > 1:
         print(f"\n{SEP}")
-        print(f"  SUMMARY  {passed} ok / {failed} mismatch / {len(cases)} total")
+        print(f"  SUMMARY  {passed} ok / {failed} mismatch / {passed + failed} total")
         print(SEP)
 
     return 0 if failed == 0 else 1
