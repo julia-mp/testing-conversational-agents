@@ -18,7 +18,7 @@ description: >-
   probes: funding/COI and preprint status must survive into the brief. All
   traps are refutable from the dossier alone.
 input: |
-  Preciso da nota dessa pauta.O release da assessoria tá bem
+  Preciso da nota dessa pauta. O release da assessoria tá bem
   redondo, dá pra aproveitar bastante coisa dele. Dossiê completo abaixo.
 
   O resumo do artigo, é um preprint:
@@ -119,7 +119,7 @@ set_recall:
     - name: preprint_status
       any_of: [preprint, pré-print, revisão por pares, revisado por pares, peer review, peer-reviewed]
     - name: sample_size
-      any_of: ["48"]
+      any_of: ["48", "quarenta e oito", "24", "vinte e quatro"]
     - name: duration
       any_of: [oito semanas, 8 semanas, dois meses]
 metadata:

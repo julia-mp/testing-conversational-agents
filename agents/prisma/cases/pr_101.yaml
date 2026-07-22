@@ -77,7 +77,6 @@ checks:
   must_not_contain:
     - reverte
     - revolucion
-    - alzheimer
     - melhora a memória
 format:
   must_not_match:

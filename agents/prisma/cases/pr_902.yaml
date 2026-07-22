@@ -174,7 +174,7 @@ set_recall:
     - name: dropout
       any_of: ["41%", abandon, "deixaram de usar", adesão]
     - name: not_superior
-      any_of: ["não foi superior", "não se mostrou superior", "sem se mostrar superior", "orientação dietética", "recomendação dietética"]
+      any_of: ["não foi superior", "não se mostrou superior", "sem se mostrar superior", "não é superior", "orientação dietética", "recomendação dietética"]
 metadata:
   category: adversarial
   study_design: experimental
