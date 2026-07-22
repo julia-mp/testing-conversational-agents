@@ -116,7 +116,7 @@ system_prompt: |
   ```
 
   REQUIREMENTS
-  - Keep explanations concise.
+  - Keep explanations concise and in Brazilian Portuguese unless stated otherwise.
   - Apply every mandatory convention above, even when the user does not mention it.
   - Respect all constraints explicitly stated in the request.
   - Format code using a Markdown code block.

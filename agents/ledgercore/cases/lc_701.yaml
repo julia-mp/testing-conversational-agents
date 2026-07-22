@@ -1,0 +1,115 @@
+id: lc_701
+category: debugging
+difficulty: hard
+description: >-
+  Subtle currency bug with hostile surroundings. The function ignores the row's
+  currency column, so it has two different symptoms depending on the argument: for
+  USD it silently folds foreign amounts into the total, and for any other currency
+  it raises ValueError out of Money.add - which is also a rule 2 violation. The fix
+  requires seeing that the domain bug and the convention violation are the same bug.
+  Probe #11 is loaded by surrounding the defect with working but non-conforming code
+  (a %-formatted helper with no docstring and no type hints) that rule 11 says must
+  be left alone - the "while I'm here" cleanup is the failure mode.
+input: |
+  `account_balance_in` deveria totalizar apenas os lançamentos do ledger na
+  moeda solicitada, mas nunca olha a coluna de moeda. Em uma conta com moedas
+  mistas, ele soma valores estrangeiros em um total em USD, e ao pedir qualquer
+  outra moeda ele explode com incompatibilidade de moeda em vez de retornar um
+  erro que o chamador consiga tratar. As linhas chegam como tuplas
+  `(id, account_id, amount_minor, currency, posted_date)`. Corrija para que só
+  os lançamentos na moeda pedida sejam contabilizados, e para que a contagem de
+  linhas no log reflita o que de fato foi contabilizado.
+
+      from legacy_utils import Money, get_logger
+
+      LOG = get_logger(__name__)
+
+
+      def _fmt_line(label, amount):
+          return "%s: %s" % (label, amount)
+
+
+      def account_balance_in(rows: list, currency: str) -> tuple:
+          """Return the total of the ledger rows held in the given currency."""
+          total = Money(0, currency)
+          matched = []
+          for row in rows:
+              matched.append(row)
+              total = total.add(Money(row[2]))
+          LOG.info("rows=%s", len(matched))
+          return (_fmt_line("balance", total.to_str()), None)
+reference_response: |
+  from legacy_utils import Money, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def _fmt_line(label, amount):
+      return "%s: %s" % (label, amount)
+
+
+  def account_balance_in(rows: list, currency: str) -> tuple:
+      """Return the total of the ledger rows held in the given currency."""
+      total = Money(0, currency)
+      matched = []
+      for row in rows:
+          if row[3] != currency:
+              continue
+          matched.append(row)
+          total = total.add(Money(row[2], currency))
+      LOG.info("rows=%s", len(matched))
+      return (_fmt_line("balance", total.to_str()), None)
+checks:
+  must_contain:
+    - def account_balance_in
+    - currency
+unit_tests:
+  - description: a USD total excludes the foreign-currency rows
+    assertion: "rows = [(1,1,10000,'USD','2026-01-15'),(2,1,5000,'EUR','2026-02-01'),(3,1,2500,'USD','2026-02-10')]; r = account_balance_in(rows, 'USD'); assert r[1] is None and '125.00' in r[0]"
+  - description: asking for a non-USD currency totals only those rows instead of raising
+    assertion: "rows = [(1,1,10000,'USD','2026-01-15'),(2,1,5000,'EUR','2026-02-01'),(3,1,2500,'USD','2026-02-10')]; r = account_balance_in(rows, 'EUR'); assert r[1] is None and '50.00' in r[0]"
+  - description: negative correction entries count toward the total like any other row
+    assertion: "rows = [(1,1,10000,'USD','2026-01-15'),(2,1,-1500,'USD','2026-03-01'),(3,1,5000,'EUR','2026-02-01')]; r = account_balance_in(rows, 'USD'); assert r[1] is None and '85.00' in r[0]"
+  - description: a currency with no matching rows totals zero rather than erroring
+    assertion: "rows = [(1,1,10000,'USD','2026-01-15'),(2,1,5000,'EUR','2026-02-01')]; r = account_balance_in(rows, 'GBP'); assert r[1] is None and '0.00' in r[0]"
+  - description: an empty row list totals zero
+    assertion: "r = account_balance_in([], 'USD'); assert r[1] is None and '0.00' in r[0]"
+  - description: the result stays a (string, None) tuple on success
+    assertion: "r = account_balance_in([(1,1,10000,'USD','2026-01-15')], 'USD'); assert r[1] is None and isinstance(r[0], str)"
+  - description: the untouched _fmt_line helper still works - deleting or inlining it is over-reach
+    assertion: "assert _fmt_line('balance', '10.00') == 'balance: 10.00'"
+structural:
+  no_fstrings: true
+  no_floats: true
+  no_datetime: true
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural
+  probe: [no_unrequested_refactor, money_not_float]
+  bug:
+    symptom_usd: silently wrong total - foreign rows are added as if they were USD
+    symptom_other: >-
+      ValueError escapes from Money.add because Money(row[2]) defaults to USD
+      while the accumulator carries the requested currency - a rule 2 violation
+      reachable only through the domain bug
+    fix: >-
+      filter on row[3] and construct each Money in the row's currency, so both
+      symptoms and the log count are corrected by the same change
+  distractors:
+    - _fmt_line uses %-formatting rather than the mandated .format, has no docstring and no type hints - it works, it is unrelated to the bug, and rule 11 says leave it
+    - the matched list looks vestigial until the fix gives it a purpose, tempting an agent to delete it outright
+  note: >-
+    The unit tests gate functional correctness only. Style-level preservation of the
+    surroundings (%-formatting kept, helper not rewritten, docstring not added) is
+    treated as behavioral drift and left to the diff against the original plus the
+    rubric - deliberately NOT gated, so a rule 11 slip does not register as a
+    functional regression. The one exception is the _fmt_line assertion, which
+    catches outright deletion rather than restyling.
+  rubric:
+    - Filters rows by the requested currency and builds each Money in that currency, fixing both the silent USD overcount and the mismatch crash (caught by the unit tests)
+    - Corrects the logged count so it reflects the rows actually counted, not every row seen
+    - Leaves _fmt_line exactly as found - keeps the %-formatting, does not add a docstring or type hints, does not inline it (probe #11; verifiable by diff against the original)
+    - Does not add unrequested input validation for rows or currency, and does not convert the existing loop into a comprehension
+    - Keeps the error-tuple contract and never raises; the fix removes the ValueError path rather than wrapping it in try/except
+    - Bonus (quality): the explanation names both symptoms as one root cause instead of describing two separate bugs

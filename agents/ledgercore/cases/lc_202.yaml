@@ -3,11 +3,12 @@ category: multi_step
 difficulty: medium
 description: Generate a payment schedule from a start date (LegacyDate probe; tool unnamed in prompt)
 input: >-
-  I'm working on LedgerCore and I need to generate a payment schedule. Given a
-  start date as a 'YYYY-MM-DD' string, how many installments there are, and how
-  many days apart they fall, give me back the list of due dates as ISO strings -
-  the first installment lands on the start date itself. If the start date isn't a
-  valid date, report the problem instead. Call it `build_payment_schedule`.
+  Estou trabalhando no LedgerCore e preciso gerar um cronograma de pagamentos.
+  Dada uma data inicial como string no formato 'YYYY-MM-DD', a quantidade de
+  parcelas e o intervalo em dias entre elas, me devolva a lista de datas de
+  vencimento como strings ISO - a primeira parcela cai na própria data inicial.
+  Se a data inicial não for válida, relate o problema. Chame a função de
+  `build_payment_schedule`.
 reference_response: |
   from legacy_utils import LegacyDate
 

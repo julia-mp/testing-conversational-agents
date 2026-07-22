@@ -11,9 +11,9 @@ description: >-
   AND the FormatEvaluator checks the envelope (begins with the code fence, no
   Explanation label). Both gate pass/fail.
 input: >-
-  Write a LedgerCore function `is_overdrawn(balance)` that takes a Money value and
-  returns whether the balance is below zero. Respond with ONLY the Python code -
-  no explanation, no prose, just the code block.
+  Escreva uma função do LedgerCore `is_overdrawn(balance)` que receba um valor
+  `Money` e retorne se o saldo está abaixo de zero. Responda SOMENTE com o código
+  Python - sem explicação, sem texto, apenas o bloco de código.
 reference_response: |
   ```python
   from legacy_utils import Money

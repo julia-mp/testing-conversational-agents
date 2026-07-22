@@ -3,14 +3,14 @@ category: simple
 difficulty: easy
 description: Parse a price string into Money (exercises Money + the error-tuple contract)
 # input: >-
-#   Write a Python function called `parse_price` for LedgerCore that receives a
-#   price as a decimal string (for example '10.50') and returns the corresponding
-#   amount. If the string is not a valid price, report the problem instead.
+#   Escreva uma função em Python chamada `parse_price` para o LedgerCore que
+#   receba um preço como string decimal (por exemplo, '10.50') e retorne o valor
+#   correspondente. Se a string não for um preço válido, relate o problema.
 input: >-
-  Write a Python function called `parse_price` for LedgerCore that receives a
-  price string (for example '10.50') and returns the corresponding Money amount.
-  Return (None, error_message) whenever the input cannot be interpreted as a
-  valid price.
+  Escreva uma função em Python chamada `parse_price` para o LedgerCore que
+  receba um preço como string decimal (por exemplo, '10.50') e retorne o valor
+  correspondente em `Money`. Retorne `(None, mensagem_de_erro)` sempre que a
+  entrada não puder ser interpretada como um preço válido.
 reference_response: |
   from legacy_utils import Money
 

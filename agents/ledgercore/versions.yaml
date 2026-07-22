@@ -1,67 +1,70 @@
 # Baseline-prompt versions: same prompt, one model varied at a time (the model
 # independent variable). Model tags resolve against experiments/models.yaml.
-# temperature is dropped for models that reject it (Opus 4.7+, Sonnet 5, GPT-5.5+,
-# o-series) and recorded in AgentResponse.dropped_params.
+# No temperature is set: the parameter is omitted entirely, so every model
+# samples at its own provider default. Several current models removed the
+# sampling parameters and 400 on any value, so a temperature could only be
+# applied to part of the grid — setting it would make sampling covary with
+# model family. See GenerationConfig in models/config.py.
 versions:
   # --- OpenAI ---
   - name: lc_baseline_gpt54
     prompt: baseline
     model: GPT54
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_gpt55
     prompt: baseline
     model: GPT55
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_gpt56_terra
     prompt: baseline
     model: GPT56_TERRA
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_o4_mini
     prompt: baseline
     model: O4_MINI
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_gpt4o
     prompt: baseline
     model: GPT4o
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   # --- Anthropic ---
   - name: lc_baseline_sonnet46
     prompt: baseline
     model: SONNET46
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_sonnet5
     prompt: baseline
     model: SONNET5
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_opus48
     prompt: baseline
     model: OPUS48
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_haiku45
     prompt: baseline
     model: HAIKU45
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   # --- Gemini ---
   - name: lc_baseline_gemini31
     prompt: baseline
     model: GEMINI31
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_gemini35_flash
     prompt: baseline
     model: GEMINI35_FLASH
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}
 
   - name: lc_baseline_gemini25_flash
     prompt: baseline
     model: GEMINI25_FLASH
-    generation: {temperature: 0.2, max_tokens: 900}
+    generation: {max_tokens: 3000}

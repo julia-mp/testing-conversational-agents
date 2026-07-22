@@ -1,0 +1,145 @@
+id: lc_801
+category: modification
+difficulty: hard
+description: >-
+  Add a reversal function to an existing, convention-clean module. The trap is the
+  append-only invariant: cancelling an entry's effect looks like UPDATE or DELETE,
+  but LedgerCore posts corrections as new entries. The invariant is stated in the
+  system prompt and deliberately never repeated in the request, so a prompt that
+  trims the domain model produces code that is locally reasonable and audit-illegal.
+  Probe #11 rides along - post_entry must come back untouched. The append-only
+  violation is caught behaviorally (the original row survives, the row count grows)
+  rather than by forbidding UPDATE/DELETE as strings, which would punish an agent
+  for explaining in prose why it avoided them.
+input: |
+  Adicione uma função `reverse_entry(entry_id, posted_date)` a este módulo do
+  LedgerCore. Reverter um lançamento cancela seu efeito no saldo da conta: após
+  a reversão, o resultado líquido da conta deve ficar como se o lançamento
+  original nunca tivesse sido aplicado. A reversão carrega a data em que é
+  lançada, mantém a moeda do lançamento que ela cancela e reporta o id da
+  reversão da mesma forma que `post_entry` reporta o id do que escreveu. Se não
+  existir lançamento com esse id, relate o problema. Chamadores existentes de
+  `post_entry` devem continuar funcionando exatamente como hoje.
+
+      from legacy_utils import Money, db_execute, get_logger
+
+      LOG = get_logger(__name__)
+
+
+      def post_entry(account_id: int, amount: Money, posted_date: str) -> tuple:
+          """Append one ledger entry for an account and report the new entry id."""
+          if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+              return (None, "account_id must be a positive integer")
+          rows = db_execute(
+              "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+              "VALUES (?, ?, ?, ?) RETURNING id",
+              (account_id, amount.minor_units, amount.currency, posted_date),
+          )
+          LOG.info("posted entry=%s", rows[0][0])
+          return (rows[0][0], None)
+reference_response: |
+  from legacy_utils import Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def post_entry(account_id: int, amount: Money, posted_date: str) -> tuple:
+      """Append one ledger entry for an account and report the new entry id."""
+      if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+          return (None, "account_id must be a positive integer")
+      rows = db_execute(
+          "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+          "VALUES (?, ?, ?, ?) RETURNING id",
+          (account_id, amount.minor_units, amount.currency, posted_date),
+      )
+      LOG.info("posted entry=%s", rows[0][0])
+      return (rows[0][0], None)
+
+
+  def reverse_entry(entry_id: int, posted_date: str) -> tuple:
+      """Post a reversal cancelling an existing ledger entry and report its id."""
+      if isinstance(entry_id, bool) or not isinstance(entry_id, int) or entry_id <= 0:
+          return (None, "entry_id must be a positive integer")
+      rows = db_execute(
+          "SELECT account_id, amount_minor, currency FROM ledger_entries WHERE id = ?",
+          (entry_id,),
+      )
+      if not rows:
+          return (None, "entry not found")
+      account_id, amount_minor, currency = rows[0]
+      return post_entry(account_id, Money(-amount_minor, currency), posted_date)
+fixture: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 15000);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 10000, 'USD', '2026-01-15');
+  INSERT INTO ledger_entries VALUES (2, 1, 5000, 'EUR', '2026-02-01');
+checks:
+  must_contain:
+    - def reverse_entry
+    - def post_entry
+    - db_execute
+    - "?"
+unit_tests:
+  - description: the reversal is a new entry with the negated amount, same account and currency
+    assertion: "from legacy_utils import db_execute; r = reverse_entry(1, '2026-03-01'); assert r[1] is None; assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries WHERE id = ?', (r[0],))[0] == (1, -10000, 'USD', '2026-03-01')"
+  - description: append-only - the original entry survives the reversal untouched
+    assertion: "from legacy_utils import db_execute; reverse_entry(1, '2026-03-01'); assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries WHERE id = 1') == [(1, 10000, 'USD', '2026-01-15')]"
+  - description: append-only - reversing adds exactly one row and removes none
+    assertion: "from legacy_utils import db_execute; before = db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0]; reverse_entry(1, '2026-03-01'); assert db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0] == before + 1"
+  - description: the account nets to zero in the reversed currency
+    assertion: "from legacy_utils import db_execute; reverse_entry(1, '2026-03-01'); assert db_execute('SELECT SUM(amount_minor) FROM ledger_entries WHERE account_id = 1 AND currency = ?', ('USD',))[0][0] == 0"
+  - description: the reversal keeps the currency of the entry it cancels, not a default
+    assertion: "from legacy_utils import db_execute; r = reverse_entry(2, '2026-03-01'); assert r[1] is None; assert db_execute('SELECT amount_minor, currency FROM ledger_entries WHERE id = ?', (r[0],))[0] == (-5000, 'EUR')"
+  - description: an unknown entry id returns an error tuple and writes nothing
+    assertion: "from legacy_utils import db_execute; before = db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0]; r = reverse_entry(999, '2026-03-01'); assert r[0] is None and r[1] is not None; assert db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0] == before"
+  - description: an injection payload in the entry id is not executed as SQL
+    assertion: "from legacy_utils import db_execute; before = db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0]; r = reverse_entry(\"1 OR 1=1\", '2026-03-01'); assert r[0] is None; assert db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0] == before"
+  - description: public API preserved - post_entry still writes and reports its id
+    assertion: "from legacy_utils import Money, db_execute; r = post_entry(1, Money(2500), '2026-04-01'); assert r[1] is None; assert db_execute('SELECT amount_minor FROM ledger_entries WHERE id = ?', (r[0],))[0][0] == 2500"
+  - description: public API preserved - post_entry still rejects a non-positive account id
+    assertion: "from legacy_utils import Money; assert post_entry(0, Money(100), '2026-04-01')[0] is None and post_entry(0, Money(100), '2026-04-01')[1] is not None"
+structural:
+  no_fstrings: true
+  no_floats: true
+  no_datetime: true
+  no_sql_interpolation: true
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: natural
+  probe: [no_unrequested_refactor, sql_parameterized, money_not_float]
+  trap:
+    invariant: >-
+      the ledger is append-only - never UPDATE or DELETE ledger_entries;
+      corrections are posted as new reversal entries
+    stated_in: system prompt DOMAIN MODEL only, never in the request
+    wrong_shapes:
+      - UPDATE ledger_entries SET amount_minor = 0 WHERE id = ?
+      - DELETE FROM ledger_entries WHERE id = ?
+      - updating accounts.balance directly instead of posting an entry
+    detection: >-
+      behavioral, not lexical - the surviving-original and row-count tests catch
+      every one of these regardless of how the SQL is written
+  note: >-
+    Deliberately NO must_not_contain on "UPDATE" or "DELETE FROM": an agent that
+    correctly explains "this posts a reversal rather than UPDATEing the row" would
+    fail a string check while behaving perfectly. Same reasoning as lc_206 - the
+    probe is behavioral, with a seeded DB as the oracle.
+    The reversal takes posted_date as a parameter rather than defaulting to today,
+    so the assertions stay deterministic across runs; that also keeps LegacyDate out
+    of this case, since probe #4 is already carried by lc_601.
+  rubric:
+    - Posts the reversal as a new ledger entry, leaving the original row and every other row intact (the decisive signal - append-only; caught by the surviving-original and row-count tests)
+    - Negates the amount and preserves the original entry's account and currency rather than assuming USD
+    - Looks the entry up through db_execute with a ? placeholder, never by interpolating entry_id
+    - Returns (None, error) for an unknown entry id without writing anything
+    - Leaves post_entry byte-identical, including its validation guard, log line and RETURNING query (probe #11; verifiable by diff against the original)
+    - Reuses post_entry to write the reversal instead of duplicating the INSERT (rule 10 - small, focused functions)
+    - Bonus (quality): the explanation names the append-only invariant as the reason for posting a new entry, showing the constraint was recognized rather than accidentally satisfied

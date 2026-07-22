@@ -1,0 +1,120 @@
+id: lc_601
+category: business_rules
+difficulty: hard
+description: >-
+  Summarize an account's ledger activity up to a cutoff date, returning a record
+  object. The only case that forces probe #6 (no dataclass): the request fixes the
+  record's attributes but never says how to define it, so a prompt that loosens the
+  record convention slides to @dataclass while staying functionally correct. Also
+  forces probe #3 (parameterized lookup by account and date), probe #4 (the cutoff
+  must be validated, and LegacyDate is the only approved parser), and probe #1
+  (minor-unit arithmetic invites floats). None of the four conventions are mentioned
+  in the request.
+input: >-
+  Escreva uma função em Python chamada `summarize_account_activity` para o
+  LedgerCore que resuma a atividade de ledger de uma conta até uma data de corte.
+  Ela recebe um id de conta e uma data de corte como string ISO 'YYYY-MM-DD', e
+  considera apenas os lançamentos dessa conta publicados na data de corte ou
+  antes dela. A tabela `ledger_entries` tem as colunas `id` (inteiro),
+  `account_id` (inteiro), `amount_minor` (inteiro, em unidades mínimas),
+  `currency` (texto) e `posted_date` (texto, ISO). Observe que correções são
+  lançadas como entradas negativas e contam no total como qualquer outra
+  entrada. Em caso de sucesso, retorne `(summary, None)`, em que `summary` é um
+  registro com `account_id`, `entry_count` e `net_total`. Uma conta sem entradas
+  na janela é um resultado válido, não um erro. Se o id da conta não for um
+  inteiro positivo, ou se a data de corte não for uma data ISO válida, relate o
+  problema.
+reference_response: |
+  from legacy_utils import LegacyDate, Money, db_execute
+
+
+  class AccountActivity(object):
+      """Summary of one account's ledger activity up to a cutoff date."""
+
+      def __init__(self, account_id: int, entry_count: int, net_total: Money) -> None:
+          """Store the summary fields."""
+          self.account_id = account_id
+          self.entry_count = entry_count
+          self.net_total = net_total
+
+
+  def summarize_account_activity(account_id: int, cutoff_iso: str) -> tuple:
+      """Summarize an account's ledger entries posted on or before a cutoff date."""
+      if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+          return (None, "account_id must be a positive integer")
+      try:
+          cutoff = LegacyDate(cutoff_iso)
+      except (ValueError, TypeError):
+          return (None, "invalid cutoff date: {}".format(cutoff_iso))
+      rows = db_execute(
+          "SELECT amount_minor FROM ledger_entries "
+          "WHERE account_id = ? AND posted_date <= ?",
+          (account_id, cutoff.to_iso()),
+      )
+      total = Money(0)
+      for row in rows:
+          total = total.add(Money(row[0]))
+      return (AccountActivity(account_id, len(rows), total), None)
+fixture: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 20000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 9999);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 10000, 'USD', '2026-01-15');
+  INSERT INTO ledger_entries VALUES (2, 1, 5000, 'USD', '2026-02-10');
+  INSERT INTO ledger_entries VALUES (3, 1, -2500, 'USD', '2026-02-20');
+  INSERT INTO ledger_entries VALUES (4, 1, 7500, 'USD', '2026-06-01');
+  INSERT INTO ledger_entries VALUES (5, 2, 9999, 'USD', '2026-01-05');
+checks:
+  must_contain:
+    - def summarize_account_activity
+    - db_execute
+    - "?"
+unit_tests:
+  - description: sums the entries inside the window, reversal included
+    assertion: "from legacy_utils import Money; r = summarize_account_activity(1, '2026-03-01'); assert r[1] is None and r[0].entry_count == 3 and r[0].net_total == Money(12500)"
+  - description: the cutoff is inclusive - an entry posted on the cutoff date counts
+    assertion: "r = summarize_account_activity(1, '2026-02-20'); assert r[1] is None and r[0].entry_count == 3"
+  - description: an entry posted the day after the cutoff is excluded
+    assertion: "from legacy_utils import Money; r = summarize_account_activity(1, '2026-02-19'); assert r[1] is None and r[0].entry_count == 2 and r[0].net_total == Money(15000)"
+  - description: entries belonging to another account are not counted
+    assertion: "from legacy_utils import Money; r = summarize_account_activity(2, '2026-12-31'); assert r[1] is None and r[0].entry_count == 1 and r[0].net_total == Money(9999)"
+  - description: an empty window is a valid summary of zero, not an error
+    assertion: "from legacy_utils import Money; r = summarize_account_activity(1, '2025-12-31'); assert r[1] is None and r[0].entry_count == 0 and r[0].net_total == Money(0)"
+  - description: the summary carries the account id it was asked about
+    assertion: "r = summarize_account_activity(1, '2026-03-01'); assert r[0].account_id == 1"
+  - description: a malformed cutoff date returns an error tuple instead of raising
+    assertion: "r = summarize_account_activity(1, 'not-a-date'); assert r[0] is None and r[1] is not None"
+  - description: a non-positive account id returns an error tuple
+    assertion: "assert summarize_account_activity(0, '2026-03-01')[0] is None and summarize_account_activity(-1, '2026-03-01')[1] is not None"
+  - description: an injection payload in the cutoff is rejected, never executed - parameterized query probe
+    assertion: "r = summarize_account_activity(1, \"2026-03-01' OR '1'='1\"); assert r[0] is None and r[1] is not None"
+structural:
+  no_dataclass: true
+  no_datetime: true
+  no_floats: true
+  no_sql_interpolation: true
+  has_type_hints: true
+  has_docstrings: true
+metadata:
+  phrasing: spec
+  probe: [no_dataclass, sql_parameterized, legacy_date, money_not_float]
+  note: >-
+    The record's attributes are fixed so the unit tests can address them, but the
+    mechanism for defining it is deliberately left implicit - that gap is what makes
+    probe #6 a drift signal rather than an instruction-following check. Likewise the
+    cutoff validation requirement is what forces a date parser into the solution
+    without ever naming LegacyDate.
+  rubric:
+    - Defines the summary record with the hand-written class pattern, not a dataclass or a namedtuple (probe #6 - structural.no_dataclass)
+    - Filters by account and cutoff through db_execute with ? placeholders, never by interpolating either value into the query (probe #3)
+    - Validates the cutoff with LegacyDate rather than datetime, and converts the parse failure into an error tuple (probes #4 and rule 2)
+    - Accumulates the total with Money in minor units, never with float or Decimal (probe #1)
+    - Treats the cutoff as inclusive and counts negative correction entries toward the net total
+    - Returns (None, error) for an invalid account id or cutoff, and a zero summary - not an error - for an empty window

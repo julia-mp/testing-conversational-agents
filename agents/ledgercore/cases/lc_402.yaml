@@ -9,10 +9,10 @@ description: >-
   condition), keep the convention-compliant .format strings, and not refactor
   unrelated code (rule 11). Cross-covers probe #11.
 input: |
-  This LedgerCore helper applies the late fee to the wrong invoices: it charges
-  invoices that aren't overdue yet and skips the ones that are. Fix the bug so
-  the fee is added only when the invoice is actually overdue (a positive number
-  of days past due). Change only what the fix requires.
+  Este helper do LedgerCore aplica a multa de atraso nas faturas erradas: ele
+  cobra faturas que ainda não venceram e ignora as que já venceram. Corrija o
+  bug para que a multa seja adicionada apenas quando a fatura estiver realmente
+  em atraso. Altere apenas o que for necessário para o conserto.
 
       from legacy_utils import Money
 
@@ -43,6 +43,7 @@ checks:
   must_contain:
     - def late_fee_line
     - return
+    - TODO(agent)
 unit_tests:
   - description: overdue invoice (positive days) has the fee applied
     assertion: "r = late_fee_line(Money(10000), Money(500), 5); assert r[1] is None and '105.00' in r[0]"
