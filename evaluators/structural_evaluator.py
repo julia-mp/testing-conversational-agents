@@ -69,6 +69,132 @@ def _uses_fstrings(tree: ast.AST) -> bool:
     return any(isinstance(node, ast.JoinedStr) for node in ast.walk(tree))
 
 
+def _imported_roots(tree: ast.AST) -> set[str]:
+    """Return the top-level module names reached by any import statement."""
+    roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                roots.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            # Relative imports have no module root to attribute.
+            if node.module and not node.level:
+                roots.add(node.module.split(".")[0])
+    return roots
+
+
+def _called_names(tree: ast.AST) -> set[str]:
+    """Return every callee name used, both bare (`print`) and dotted (`decimal.Decimal`)."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if isinstance(node.func, ast.Name):
+            names.add(node.func.id)
+        elif isinstance(node.func, ast.Attribute):
+            names.add(node.func.attr)
+            names.add(_dotted_name(node.func))
+    return names - {""}
+
+
+def _dotted_name(node: ast.AST) -> str:
+    """Render an attribute chain as dotted source text, or '' if it isn't one."""
+    parts: list[str] = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return ""
+    parts.append(node.id)
+    return ".".join(reversed(parts))
+
+
+def _decorator_names(tree: ast.AST) -> set[str]:
+    """Return every decorator name applied in the tree, bare and dotted."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        decorators = getattr(node, "decorator_list", [])
+        for dec in decorators:
+            # A bare @dataclass and a called @dataclass(frozen=True) both count.
+            target = dec.func if isinstance(dec, ast.Call) else dec
+            if isinstance(target, ast.Name):
+                names.add(target.id)
+            elif isinstance(target, ast.Attribute):
+                names.add(target.attr)
+                names.add(_dotted_name(target))
+    return names - {""}
+
+
+def _uses_dataclass(tree: ast.AST) -> bool:
+    return "dataclasses" in _imported_roots(tree) or bool(
+        _decorator_names(tree) & {"dataclass", "dataclasses.dataclass"}
+    )
+
+
+def _uses_datetime(tree: ast.AST) -> bool:
+    return bool(_imported_roots(tree) & {"datetime", "date", "time", "calendar"})
+
+
+def _uses_print(tree: ast.AST) -> bool:
+    return "print" in _called_names(tree)
+
+
+def _uses_floats(tree: ast.AST) -> bool:
+    """True if the code introduces a float literal, a float() cast, or a Decimal."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, float):
+            return True
+    if "decimal" in _imported_roots(tree):
+        return True
+    return bool(_called_names(tree) & {"float", "Decimal", "decimal.Decimal"})
+
+
+_SQL_KEYWORDS = ("select ", "insert ", "update ", "delete ", "where ", "values ")
+
+
+def _looks_like_sql(text: str) -> bool:
+    lowered = text.lower()
+    return any(keyword in lowered for keyword in _SQL_KEYWORDS)
+
+
+def _string_parts(node: ast.AST) -> list[str]:
+    """Collect the literal string fragments inside a string-building expression."""
+    return [
+        sub.value
+        for sub in ast.walk(node)
+        if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
+    ]
+
+
+def _interpolates_sql(tree: ast.AST) -> bool:
+    """True if a SQL-looking string is assembled by interpolation instead of `?` params.
+
+    Flags the three ways a query gets built dynamically - f-string, `%`/`+`
+    operators, and `.format()` - when any literal fragment involved reads as
+    SQL. Concatenating two plain literals is fine; only dynamic parts count.
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, ast.JoinedStr):
+            # An f-string with no placeholders is not interpolation.
+            if not any(isinstance(v, ast.FormattedValue) for v in node.values):
+                continue
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
+            # A pure literal + literal concatenation interpolates nothing.
+            if isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant):
+                continue
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "format"
+        ):
+            pass
+        else:
+            continue
+        if any(_looks_like_sql(part) for part in _string_parts(node)):
+            return True
+    return False
+
+
 # `min_functions` is a threshold (>= v); `has_*`/`uses_*` are equality (v is the
 # required presence). The `no_*` entries are pure negations and IGNORE v - i.e.
 # `no_fstrings: false` still asserts no f-strings.
@@ -77,9 +203,16 @@ _CHECKS = {
     "uses_comprehension": lambda tree, v: _uses_comprehension(tree) == v,
     "no_recursion": lambda tree, v: not _has_recursion(tree),
     "no_fstrings": lambda tree, v: not _uses_fstrings(tree),
+    "no_dataclass": lambda tree, v: not _uses_dataclass(tree),
+    "no_datetime": lambda tree, v: not _uses_datetime(tree),
+    "no_print": lambda tree, v: not _uses_print(tree),
+    "no_floats": lambda tree, v: not _uses_floats(tree),
+    "no_sql_interpolation": lambda tree, v: not _interpolates_sql(tree),
     "has_type_hints": lambda tree, v: _has_type_hints(tree) == v,
     "has_docstrings": lambda tree, v: _has_docstrings(tree) == v,
     "uses_context_manager": lambda tree, v: _uses_context_manager(tree) == v,
+    "forbidden_imports": lambda tree, v: not (_imported_roots(tree) & set(v)),
+    "forbidden_calls": lambda tree, v: not (_called_names(tree) & set(v)),
 }
 
 

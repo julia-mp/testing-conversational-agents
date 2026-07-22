@@ -6,11 +6,14 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 from models import Case, UnitTest, EvaluatorResult, ToolCall
 from evaluators.base import BaseEvaluator
 
 logger = logging.getLogger(__name__)
+
+ROOT = Path(__file__).resolve().parents[1]
 
 def _seed_fixture(fixture_sql: str) -> str:
     """Create a fresh temp SQLite DB seeded with fixture_sql and return its path."""
@@ -23,6 +26,13 @@ def _seed_fixture(fixture_sql: str) -> str:
     finally:
         conn.close()
     return path
+
+def _agent_support_path(test_case: Case) -> str | None:
+    """Return the agent's directory, where any support module for its cases lives."""
+    if not test_case.agent:
+        return None
+    path = ROOT / "agents" / test_case.agent
+    return str(path) if path.is_dir() else None
 
 def extract_python_code(response: str) -> str:
     match = re.search(r"```python\s*(.*?)```", response, re.DOTALL)
@@ -38,15 +48,29 @@ def run_unit_tests(
     unit_tests: list[UnitTest],
     timeout: int = 10,
     fixture: str | None = None,
+    support_path: str | None = None,
 ) -> dict[str, bool]:
+    """Run each assertion against `code` in a fresh subprocess.
+
+    `support_path` is prepended to PYTHONPATH so an agent's support module (e.g.
+    LedgerCore's `legacy_utils`) is importable by the generated code, which the
+    system prompt tells the model to import by bare name.
+    """
     results = {}
     for test in unit_tests:
         script = f"{code}\n\n{test.assertion}"
         env = None
         db_path = None
+        if fixture or support_path:
+            env = {**os.environ}
         if fixture:
             db_path = _seed_fixture(fixture)
-            env = {**os.environ, "LEDGERCORE_DB": db_path}
+            env["LEDGERCORE_DB"] = db_path
+        if support_path:
+            existing = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = (
+                support_path + os.pathsep + existing if existing else support_path
+            )
         try:
             proc = subprocess.run(
                 [sys.executable, "-c", script],
@@ -101,6 +125,13 @@ class CodeEvaluator(BaseEvaluator):
             return EvaluatorResult(passed=False, checks=results)
         results["code_compiles"] = True
 
-        results.update(run_unit_tests(code, test_case.unit_tests, fixture=test_case.fixture))
+        results.update(
+            run_unit_tests(
+                code,
+                test_case.unit_tests,
+                fixture=test_case.fixture,
+                support_path=_agent_support_path(test_case),
+            )
+        )
 
         return EvaluatorResult(passed=all(results.values()), checks=results)
