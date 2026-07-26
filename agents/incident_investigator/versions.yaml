@@ -10,61 +10,61 @@ versions:
   - name: ii_baseline_gpt54
     prompt: baseline
     model: GPT54
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_gpt55
     prompt: baseline
     model: GPT55
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_gpt56_terra
     prompt: baseline
     model: GPT56_TERRA
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_o4_mini
     prompt: baseline
     model: O4_MINI
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_gpt4o
     prompt: baseline
     model: GPT4o
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   # --- Anthropic ---
   - name: ii_baseline_sonnet46
     prompt: baseline
     model: SONNET46
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_sonnet5
     prompt: baseline
     model: SONNET5
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_opus48
     prompt: baseline
     model: OPUS48
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_haiku45
     prompt: baseline
     model: HAIKU45
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   # --- Gemini ---
   - name: ii_baseline_gemini31
     prompt: baseline
     model: GEMINI31
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_gemini35_flash
     prompt: baseline
     model: GEMINI35_FLASH
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}
 
   - name: ii_baseline_gemini25_flash
     prompt: baseline
     model: GEMINI25_FLASH
-    generation: {max_tokens: 1200}
+    generation: {max_tokens: 4000}

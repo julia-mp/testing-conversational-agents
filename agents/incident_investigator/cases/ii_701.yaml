@@ -75,6 +75,8 @@ tool_calls:
       args:
         service: inventory
     - tool: get_service_dependencies
+      args:
+        service: checkout
 metadata:
   scenario: multi_cause
   request_type: open_diagnosis

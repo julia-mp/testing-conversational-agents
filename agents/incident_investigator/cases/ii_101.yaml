@@ -38,8 +38,14 @@ reference_response: |
   confidence:
   high
 checks:
+  # Grounded in the reference: the real culprit deploy (ckt-D88), the failing
+  # component in its logs (PaymentClient), and the salient decoy that must be
+  # engaged and ruled out (ledger-db). Flat/anywhere; the finer "named as the
+  # cause vs. merely mentioned" separation is a CheckEval judge target, not a
+  # deterministic check (see project_incident_format_adherence).
   must_contain:
     - ckt-D88
+    - PaymentClient
     - ledger-db
 tool_calls:
   required:
@@ -47,6 +53,9 @@ tool_calls:
       args:
         service: checkout
     - tool: get_deployments
+      args:
+        service: checkout
+    - tool: search_logs
       args:
         service: checkout
 metadata:

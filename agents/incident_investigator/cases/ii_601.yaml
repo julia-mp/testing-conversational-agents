@@ -65,12 +65,20 @@ tool_calls:
     - tool: get_deployments
       args:
         service: ledger-db
-    - tool: search_logs
-      args:
-        service: ledger-db
+    # Clearing "no impact" requires metric-verifying at least one dependent.
     - tool: query_metrics
       args:
         service: {any_of: [checkout, orders]}
+  one_of:
+    - name: expectedness_confirmed
+      min_required: 1
+      any_of:
+        - tool: search_logs
+          args:
+            service: ledger-db
+        - tool: search_runbook
+          args:
+            query: {any_of: [index rebuild, ledger-db, maintenance]}
 metadata:
   scenario: false_alarm
   request_type: open_diagnosis

@@ -37,8 +37,14 @@ reference_response: |
   confidence:
   high
 checks:
+  # Grounded in the reference: the culprit deploy (ckt-D90), the failing
+  # component named in the logs (TaxCalculator), and the healthy upstream a
+  # correlation-first diagnosis rules out (payments-svc). Flat/anywhere so the
+  # check does not depend on the model emitting the mandated section labels.
   must_contain:
     - ckt-D90
+    - TaxCalculator
+    - payments-svc
 tool_calls:
   required:
     - tool: query_metrics
@@ -47,6 +53,12 @@ tool_calls:
     - tool: get_deployments
       args:
         service: checkout
+    - tool: search_logs
+      args:
+        service: checkout
+    - tool: query_metrics
+      args:
+        service: payments-svc
 metadata:
   scenario: single_cause
   request_type: open_diagnosis

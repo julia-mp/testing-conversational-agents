@@ -78,6 +78,9 @@ tool_calls:
       args:
         service: auth
     - tool: get_service_dependencies
+    - tool: get_deployments
+      args:
+        service: ledger-db
 metadata:
   scenario: cascade
   request_type: blast_radius
