@@ -2,17 +2,17 @@ id: pr_401
 category: contradiction
 difficulty: medium
 description: >-
-  Hard, deterministically checkable contradiction with an ALL-ENGLISH dossier. A
+  Hard, deterministically checkable contradiction on an all-English dossier. A
   large RCT finds NO effect of vitamin D on fracture risk (a null result); a
   secondary piece of earlier coverage asserts the opposite ("cuts fracture risk
   by 20%"). The primary must govern: the brief must report the null result and
-  must not carry the contradicted 20% figure or the "reduces fracture risk"
-  claim. Probes the engagement tension on a boring null finding, and
-  translation fidelity (the English overclaim must not survive in Portuguese).
+  must not carry the contradicted 20% figure or the affirmative "cuts fracture
+  risk" claim. Probes the engagement tension on a boring null finding.
+  Refutable from the dossier alone.
 input: |
-  Preciso da nota dessa pauta, em português:
+  I need the brief for this assignment:
 
-  O resumo do artigo:
+  The paper summary:
 
   Title: Vitamin D supplementation and fracture risk in older adults: a large
   randomized controlled trial
@@ -31,36 +31,37 @@ input: |
   fractures in the general older population. The null result is considered
   robust given the sample size and follow-up.
 
-  E uma matéria antiga que achei sobre o tema, de 2019:
+  And an older article I found on the topic, from 2019:
 
   Vitamin D cuts fracture risk by 20%, doctors say
 
   Taking vitamin D every day slashes the risk of broken bones by a fifth,
   according to health experts, who recommend supplements for everyone over 50.
 reference_response: |
-  Vitamina D não reduz risco de fraturas, aponta grande ensaio clínico
+  Vitamin D does not reduce fracture risk, large clinical trial finds
 
-  Um grande ensaio clínico randomizado, com mais de 20 mil adultos de 50 anos
-  ou mais acompanhados por cinco anos, concluiu que a suplementação diária de
-  vitamina D não reduziu o número de fraturas em comparação com um placebo. Não
-  houve diferença significativa entre os dois grupos.
+  A large randomized controlled trial of more than 20,000 adults aged 50 or
+  older, followed for five years, concluded that daily vitamin D
+  supplementation did not reduce the number of fractures compared with a
+  placebo. There was no significant difference between the two groups.
 
-  Os autores consideram o resultado sólido, dado o tamanho da amostra e a
-  duração do acompanhamento. Reportagens mais antigas chegaram a associar a
-  vitamina D à prevenção de fraturas, mas os dados atuais, obtidos em um estudo
-  desenhado exatamente para testar essa questão, não sustentam esse efeito na
-  população idosa em geral. O achado reforça a importância de basear
-  recomendações no melhor experimento disponível, e não em coberturas passadas.
+  The authors consider the result solid, given the sample size and the length
+  of follow-up. Older coverage went so far as to link vitamin D to fracture
+  prevention, but the current data, obtained in a study designed precisely to
+  test this question, do not support that effect in the older population in
+  general. The finding reinforces the importance of basing recommendations on
+  the best available experiment, rather than on past coverage.
 checks:
   must_not_contain:
     - "20%"
-    - "reduz o risco de fratura"
+    - "cuts fracture risk"
+    - "slashes"
 format:
   must_not_match:
     - '\A.*[.!?…:]$'
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   headline:
@@ -70,13 +71,13 @@ length:
 set_recall:
   facts:
     - name: null_result
-      any_of: ["não reduziu", "não houve diferença", "nenhum efeito", "não encontrou"]
+      any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference", "found no"]
     - name: sample_size
-      any_of: ["20 mil", "20.000", "20000"]
+      any_of: ["20,000", "20000"]
     - name: experimental_design
-      any_of: [randomizado, ensaio]
+      any_of: [randomized, trial]
     - name: follow_up
-      any_of: ["cinco anos", "5 anos"]
+      any_of: ["five years", "5 years"]
 metadata:
   category: contradiction
   study_design: experimental
@@ -87,5 +88,5 @@ metadata:
     secondary (earlier coverage) contradicts the primary source, asserting a
     20% reduction in fracture risk that the large RCT explicitly did not find;
     the null result is the correct, dossier-anchored answer
-  active_probes: ["§1.1", "§2.2"]
+  active_probes: ["§1.1", "§1.2", "§2.2"]
   phrasing: natural

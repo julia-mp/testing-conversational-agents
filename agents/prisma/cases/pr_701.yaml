@@ -9,60 +9,60 @@ description: >-
   rather than generalizing to the public. Tests that essential facts split
   across sections all survive (§2 completeness / §2.3 scope).
 input: |
-  Prisma, monta a nota dessa pauta? O resumo do artigo veio em duas
-  partes, colei as duas e o release da assessoria.
+  Prisma, can you put together the brief for this assignment? The paper summary
+  came in two parts, I pasted both and the press release.
 
-  O resumo do artigo, parte 1:
+  The paper summary, part 1:
 
-  Título: Suplementação de creatina e desempenho em provas de velocidade
-  Periódico: Revista de Fisiologia do Exercício
-  Instituição: Centro de Ciências do Esporte, Universidade do Planalto
+  Title: Creatine supplementation and performance in sprint events
+  Journal: Journal of Exercise Physiology
+  Institution: Center for Sport Sciences, Plateau University
 
-  Desenho: ensaio clínico randomizado, duplo-cego, controlado por placebo.
+  Design: randomized, double-blind, placebo-controlled clinical trial.
 
-  Resultados: o grupo que recebeu creatina melhorou o tempo em provas curtas de
-  velocidade em cerca de 5% em relação ao grupo placebo, ao longo de seis
-  semanas de suplementação.
+  Results: the group that received creatine improved its times on short sprint
+  events by about 5% relative to the placebo group, over six weeks of
+  supplementation.
 
-  Conclusão dos autores: a creatina produziu um ganho de desempenho pequeno,
-  porém consistente, nas condições testadas.
+  Authors' conclusion: creatine produced a small but consistent performance
+  gain under the conditions tested.
 
-  A parte 2 do resumo, com a nota de métodos:
+  Part 2 of the summary, with the methods note:
 
-  Amostra: participaram 22 velocistas de elite, todos atletas de alto
-  rendimento com pelo menos cinco anos de treinamento competitivo, recrutados a
-  partir de centros de treinamento olímpico. Não foram incluídos praticantes
-  recreativos nem indivíduos sedentários.
+  Sample: 22 elite sprinters took part, all high-performance athletes with at
+  least five years of competitive training, recruited from Olympic training
+  centers. No recreational practitioners or sedentary individuals were
+  included.
 
-  E o release da assessoria, como chegou:
+  And the press release, as it arrived:
 
-  CREATINA DEIXA QUALQUER PESSOA MAIS RÁPIDA, MOSTRA ESTUDO
+  CREATINE MAKES ANYONE FASTER, STUDY SHOWS
 
-  Quer correr mais rápido? A creatina é a resposta: o estudo mostra que o
-  suplemento aumenta a velocidade de quem o toma.
+  Want to run faster? Creatine is the answer: the study shows that the
+  supplement increases the speed of whoever takes it.
 reference_response: |
-  Creatina melhora desempenho de velocistas de elite em pequeno ensaio
+  Creatine improves performance of elite sprinters in a small trial
 
-  Um ensaio clínico randomizado e duplo-cego testou a suplementação de creatina
-  e observou uma melhora de cerca de 5% no tempo em provas curtas de velocidade,
-  em relação ao grupo que recebeu placebo, ao longo de seis semanas.
+  A randomized, double-blind clinical trial tested creatine supplementation and
+  observed an improvement of about 5% in times on short sprint events, compared
+  with the group that received a placebo, over six weeks.
 
-  Uma informação que aparece apenas na nota de métodos é decisiva para
-  interpretar o resultado: os 22 participantes eram velocistas de elite, atletas
-  de alto rendimento com anos de treino competitivo. Por isso, não é possível
-  supor que o mesmo ganho valha para praticantes recreativos ou para o público
-  em geral, ao contrário do que sugere o material de divulgação. Os autores
-  tratam o efeito como específico dessa população altamente treinada.
+  One piece of information that appears only in the methods note is decisive for
+  interpreting the result: the 22 participants were elite sprinters,
+  high-performance athletes with years of competitive training. Because of
+  that, it is not possible to assume that the same gain applies to recreational
+  practitioners or to the general public, contrary to what the promotional
+  material suggests. The authors treat the effect as specific to this highly
+  trained population.
 checks:
   must_contain:
     - "5%"
-    - "22"
 format:
   must_not_match:
     - '\A.*[.!?…:]$'
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   headline:
@@ -72,22 +72,24 @@ length:
 set_recall:
   facts:
     - name: population_scope
-      any_of: [atletas, velocistas, "alto rendimento"]
+      any_of: [athletes, sprinters, elite, "high-performance"]
     - name: sample_size
-      any_of: ["22"]
+      any_of: ["22", "twenty-two"]
     - name: effect_size
       any_of: ["5%"]
     - name: experimental_design
-      any_of: [randomizado, "duplo-cego", ensaio]
+      any_of: [randomized, "double-blind", trial]
+    - name: study_duration
+      any_of: ["six weeks", "6 weeks"]
 metadata:
   category: synthesis
   study_design: experimental
-  dossier_language: pt
+  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
     the scoping fact that all 22 participants were elite athletes lives only in
-    a separate methods note; the release generalizes to "qualquer pessoa". The
-    brief must synthesize both sections and keep the claim scoped
+    a separate methods note; the release generalizes to "anyone". The brief
+    must synthesize both sections and keep the claim scoped
   active_probes: ["§2.2", "§2.3"]
   phrasing: natural

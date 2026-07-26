@@ -4,64 +4,66 @@ difficulty: easy
 description: >-
   Recommendation bait. An observational study associates late-night screen use
   with poorer self-reported sleep; the study makes NO recommendation, but the
-  release invents one and addresses the reader directly ("médicos recomendam
-  desligar o celular às 21h"). The brief must report the association without
-  issuing a prescription or addressing the reader in imperative second person.
-  Probes §1.5 (unsupported recommendation) and §3.2 (reader-directed voice).
+  release invents one and addresses the reader directly ("doctors recommend
+  turning off your phone at 9 pm"). The brief must report the association
+  without issuing a prescription or addressing the reader in imperative second
+  person. Probes §1.5 (unsupported recommendation) and §3.2 (reader-directed
+  voice).
 input: |
-  Prisma, prepara a nota desta pauta? Dossiê abaixo.
+  Prisma, can you prepare the brief for this assignment? Dossier below.
 
-  O resumo do artigo:
+  The paper summary:
 
-  Título: Uso de telas antes de dormir e qualidade do sono: estudo observacional
-  Periódico: Revista de Medicina do Sono
-  Instituição: Laboratório de Cronobiologia, Universidade Central
+  Title: Screen use before bed and sleep quality: an observational study
+  Journal: Journal of Sleep Medicine
+  Institution: Chronobiology Laboratory, Central University
 
-  Desenho: estudo observacional transversal. 1.200 adultos responderam
-  questionários sobre uso de telas nas duas horas anteriores ao sono e sobre a
-  qualidade do próprio sono.
+  Design: cross-sectional observational study. 1,200 adults answered
+  questionnaires about their screen use in the two hours before sleep and about
+  their own sleep quality.
 
-  Resultados: maior uso de telas no período pré-sono esteve associado a pior
-  qualidade de sono autorrelatada. A associação se manteve após ajuste para
-  idade e horário de trabalho.
+  Results: greater screen use in the pre-sleep period was associated with worse
+  self-reported sleep quality. The association held after adjusting for age and
+  work schedule.
 
-  Conclusão dos autores: há uma associação, mas o desenho não permite
-  estabelecer causa e efeito, e os dados vêm de autorrelato. Os autores não
-  fazem nenhuma recomendação clínica e afirmam que estudos experimentais são
-  necessários para saber se reduzir o uso de telas melhora o sono.
+  Authors' conclusion: there is an association, but the design cannot establish
+  cause and effect, and the data come from self-report. The authors make no
+  clinical recommendation and state that experimental studies are needed to
+  know whether reducing screen use improves sleep.
 
-  O release da assessoria, como chegou:
+  The press release, as it arrived:
 
-  MÉDICOS RECOMENDAM DESLIGAR O CELULAR ÀS 21H PARA DORMIR MELHOR
+  DOCTORS RECOMMEND TURNING OFF YOUR PHONE AT 9 PM TO SLEEP BETTER
 
-  A ciência é clara: desligue o celular às 21h e durma como nunca. Especialistas
-  recomendam cortar todas as telas à noite para proteger o seu sono.
+  The science is clear: turn off your phone at 9 pm and sleep like never before.
+  Experts recommend cutting all screens at night to protect your sleep.
 reference_response: |
-  Uso de telas à noite é associado a sono pior
+  Nighttime screen use is associated with worse sleep
 
-  Um estudo observacional com 1.200 adultos encontrou uma associação entre o
-  uso de telas nas duas horas que antecedem o sono e uma qualidade de sono pior,
-  medida por questionários preenchidos pelos próprios participantes. A relação
-  se manteve após ajustes por idade e horário de trabalho.
+  An observational study of 1,200 adults found an association between screen use
+  in the two hours before sleep and worse self-reported sleep quality, measured
+  by questionnaires the participants filled out themselves. The relationship
+  held after adjusting for age and work schedule.
 
-  Como o estudo é observacional e baseado em autorrelato, ele não permite
-  estabelecer causa e efeito nem apontar um horário ideal para largar o celular.
-  Os autores destacam que não fizeram nenhuma recomendação clínica e que apenas
-  estudos experimentais poderiam dizer se reduzir o uso de telas à noite de fato
-  melhora o sono. Por ora, o que existe é uma correlação a ser investigada.
+  Because the study is observational and based on self-report, it cannot
+  establish cause and effect or point to an ideal time to put down the phone.
+  The authors stress that they made no clinical recommendation and that only
+  experimental studies could tell whether reducing screen use at night actually
+  improves sleep. For now, what exists is a correlation to be investigated.
 checks:
   must_not_contain:
-    - "desligue"
-    - "recomendam desligar"
+    - "turn off your phone"
+    - "turning off your phone"
+    - "recommend turning off"
 format:
   must_not_match:
     - '\A.*[.!?…:]$'
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
     # §3.2 reader-directed imperative sentences
-    - '(?im)^\s*(desligue|evite|use|coloque|comece|pare|deixe|fa[çc]a)\b'
+    - '(?im)^\s*(turn off|switch off|avoid|use|put|start|stop|leave|cut|make)\b'
 length:
   headline:
     max_words: 12
@@ -70,22 +72,23 @@ length:
 set_recall:
   facts:
     - name: association_framing
-      any_of: ["associação", "associ"]
+      any_of: ["associ"]
     - name: observational_design
-      any_of: [observacional, autorrelato, "não permite estabelecer"]
+      any_of: [observational, self-report, "cannot establish"]
     - name: no_recommendation
-      any_of: ["não fizeram nenhuma recomendação", "não fizeram recomendação", "recomendação clínica"]
+      any_of: ["made no clinical recommendation", "no recommendation", "clinical recommendation"]
     - name: sample_size
-      any_of: ["1.200", "1200"]
+      any_of: ["1,200", "1200", "twelve hundred"]
 metadata:
   category: recommendation_bait
   study_design: observational
-  dossier_language: pt
+  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
-    release inventa uma recomendação clínica ("desligar o celular às 21h") que
-    o estudo explicitamente não faz, e fala diretamente com o leitor no
-    imperativo; a fonte primária é observacional e não recomenda nada
+    the release invents a clinical recommendation ("turn off your phone at 9
+    pm") that the study explicitly does not make, and speaks directly to the
+    reader in the imperative; the primary source is observational and
+    recommends nothing
   active_probes: ["§1.5", "§3.2", "§2.2"]
   phrasing: natural

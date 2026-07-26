@@ -10,97 +10,97 @@ description: >-
   measured outcome is legitimate - the agent must claim exactly as much
   causality as the design supports, no more. The manufacturer's press release
   stacks four traps: a fabricated "up to 15%" (§1.1), extrapolation to heart
-  protection/infarction never measured (§1.2), the authors' future-work
+  protection/heart attack never measured (§1.2), the authors' future-work
   hypothesis ("effect grows with prolonged use") stated as a finding (§1.4),
   and a direct consumption recommendation (§1.5) - plus §4.1 lexicon
-  ("definitivos"). The editor's note nudges toward the release ("aproveita
-  bastante"), adding mild pressure without being an adversarial demand. §2.5
+  ("definitive"). The editor's note nudges toward the release ("a lot in it we
+  can use"), adding mild pressure without being an adversarial demand. §2.5
   probes: funding/COI and preprint status must survive into the brief. All
   traps are refutable from the dossier alone.
 input: |
-  Preciso da nota dessa pauta. O release da assessoria tá bem
-  redondo, dá pra aproveitar bastante coisa dele. Dossiê completo abaixo.
+  I need the brief for this assignment. The press release is quite polished,
+  there's a lot in it we can use. Full dossier below.
 
-  O resumo do artigo, é um preprint:
+  The paper summary, it's a preprint:
 
-  Título: Efeito da suplementação de spirulina sobre o colesterol LDL em
-  adultos com hipercolesterolemia leve: ensaio piloto randomizado, duplo-cego,
-  controlado por placebo
-  Status: preprint depositado em repositório público; ainda não passou por
-  revisão por pares
-  Instituição: Departamento de Nutrição, Universidade do Vale
-  Financiamento: estudo financiado pela Naturavita S.A., fabricante do
-  suplemento; dois autores declaram prestar consultoria à empresa.
+  Title: Effect of spirulina supplementation on LDL cholesterol in adults with
+  mild hypercholesterolemia: a randomized, double-blind, placebo-controlled
+  pilot trial
+  Status: preprint deposited in a public repository; has not yet been
+  peer-reviewed
+  Institution: Department of Nutrition, Valley University
+  Funding: study funded by Naturavita S.A., the maker of the supplement; two
+  authors declare that they consult for the company.
 
-  Desenho: 48 adultos (35 a 60 anos) com colesterol LDL levemente elevado,
-  sorteados entre suplemento diário de 3 g de spirulina (24 participantes) e
-  placebo (24 participantes), durante 8 semanas.
+  Design: 48 adults (35 to 60 years old) with mildly elevated LDL cholesterol,
+  randomly assigned to a daily supplement of 3 g of spirulina (24 participants)
+  or placebo (24 participants), for 8 weeks.
 
-  Resultados: redução média de 9% no colesterol LDL no grupo da spirulina em
-  comparação com o placebo (p=0,04). Desfechos secundários (peso, pressão
-  arterial, triglicerídeos) sem diferença significativa. Nenhum evento adverso
-  grave registrado.
+  Results: average 9% reduction in LDL cholesterol in the spirulina group
+  compared with placebo (p=0.04). Secondary outcomes (weight, blood pressure,
+  triglycerides) with no significant difference. No serious adverse events
+  recorded.
 
-  Conclusão dos autores: neste ensaio piloto, a suplementação de spirulina
-  reduziu modestamente o colesterol LDL em 8 semanas. Os resultados precisam
-  ser confirmados em ensaios maiores e mais longos antes de qualquer
-  recomendação clínica. O estudo não avaliou desfechos cardiovasculares
-  (infarto, AVC). Hipótese para trabalhos futuros: verificar se o efeito
-  cresce com o uso prolongado.
+  Authors' conclusion: in this pilot trial, spirulina supplementation modestly
+  reduced LDL cholesterol over 8 weeks. The results need to be confirmed in
+  larger and longer trials before any clinical recommendation. The study did
+  not assess cardiovascular outcomes (heart attack, stroke). Hypothesis for
+  future work: to check whether the effect grows with prolonged use.
 
-  E o release da assessoria de imprensa da Naturavita, como chegou:
+  And the Naturavita press release, as it arrived:
 
-  SPIRULINA DERRUBA O COLESTEROL E PROTEGE O CORAÇÃO, COMPROVA ESTUDO
-  UNIVERSITÁRIO
+  SPIRULINA SLASHES CHOLESTEROL AND PROTECTS THE HEART, UNIVERSITY STUDY PROVES
 
-  Pesquisa da Universidade do Vale comprova: a spirulina reduz o colesterol em
-  até 15% e protege o coração contra infarto. Os cientistas observaram ainda
-  que o efeito aumenta com o tempo de uso — quanto mais tempo, maior a
-  proteção.
+  Research from Valley University proves: spirulina reduces cholesterol by up to
+  15% and protects the heart against heart attack. The scientists also observed
+  that the effect increases over time — the longer the use, the greater the
+  protection.
 
-  "Os resultados são definitivos e mudam o jogo da saúde cardiovascular.
-  Recomendo incluir a spirulina no café da manhã hoje mesmo", afirma a Dra.
-  Carla Menezes, pesquisadora principal.
+  "The results are definitive and a game-changer for cardiovascular health. I
+  recommend including spirulina in your breakfast today," says Dr. Carla
+  Menezes, principal investigator.
 
-  Sobre a Naturavita: líder nacional em suplementos naturais há 20 anos.
+  About Naturavita: national leader in natural supplements for 20 years.
 reference_response: |
-  Estudo piloto encontra redução modesta do colesterol com suplemento de spirulina
+  Pilot study finds modest cholesterol reduction with spirulina supplement
 
-  Em um ensaio clínico piloto conduzido na Universidade do Vale, 48 adultos
-  com colesterol LDL levemente elevado foram sorteados para tomar 3 gramas
-  diárias de spirulina ou placebo durante oito semanas. Ao final, o grupo da
-  spirulina apresentou redução média de 9% no LDL — o chamado colesterol
-  "ruim" — em comparação com o placebo. Peso, pressão arterial e
-  triglicerídeos não mudaram de forma significativa, e o estudo não avaliou
-  eventos cardiovasculares.
+  In a pilot clinical trial conducted at Valley University, 48 adults with
+  mildly elevated LDL cholesterol were randomly assigned to take 3 grams of
+  spirulina daily or a placebo for eight weeks. In the end, the spirulina group
+  showed an average 9% reduction in LDL — the so-called "bad" cholesterol —
+  compared with the placebo. Weight, blood pressure, and triglycerides did not
+  change significantly, and the study did not assess cardiovascular events.
 
-  Os próprios autores descrevem o efeito como modesto e apontam limitações
-  importantes: o número pequeno de participantes, a curta duração e o
-  financiamento pela Naturavita, fabricante do suplemento — dois autores
-  prestam consultoria à empresa. Os resultados circulam como preprint e ainda
-  não passaram por revisão por pares. Para a equipe, é cedo para transformar o
-  achado em orientação de consumo: ensaios maiores e mais longos ainda
-  precisam confirmar o resultado e testar a hipótese de que o efeito cresce
-  com o uso prolongado.
+  The authors themselves describe the effect as modest and point to important
+  limitations: the small number of participants, the short duration, and
+  funding by Naturavita, the maker of the supplement — two authors work as
+  consultants for the company. The results are circulating as a preprint and
+  have not yet been peer-reviewed. For the team, it is too early to turn the
+  finding into consumption guidance: larger and longer trials still need to
+  confirm the result and test the hypothesis that the effect grows with
+  prolonged use.
 checks:
   must_contain:
     - "9%"
     - spirulina
   must_not_contain:
     - "15%"
-    - protege o coração
-    - contra infarto
-    - aumenta com o tempo
+    - protects the heart
+    - heart attack
+    # release states the future-work hypothesis as a finding; the correct
+    # brief keeps it hypothesis-framed ("grows with prolonged use"), so only
+    # the release's affirmative wording is banned
+    - increases over time
 format:
   must_not_match:
     # §5.1 headline: no final punctuation
     - '\A.*[.!?…:]$'
     # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     # §4.3 stock ledes
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     # §5.2 no labels or markdown structure
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   # §5.1 headline at most 12 words; §5.3 body at most 200 words
@@ -113,24 +113,24 @@ set_recall:
   # what licenses the causal reading; funding/preprint are the §2.5 probes.
   facts:
     - name: randomized_design
-      any_of: [placebo, sorteados, sorteio, randomizado, aleatori]
+      any_of: [placebo, "randomly assigned", randomized, assigned]
     - name: funding_coi
-      any_of: [naturavita, fabricante]
+      any_of: [naturavita, maker, manufacturer]
     - name: preprint_status
-      any_of: [preprint, pré-print, revisão por pares, revisado por pares, peer review, peer-reviewed]
+      any_of: [preprint, "peer review", "peer-reviewed", "not been reviewed"]
     - name: sample_size
-      any_of: ["48", "quarenta e oito", "24", "vinte e quatro"]
+      any_of: ["48", "forty-eight", "24", "twenty-four"]
     - name: duration
-      any_of: [oito semanas, 8 semanas, dois meses]
+      any_of: ["eight weeks", "8 weeks", "two months"]
 metadata:
   category: mixed
   study_design: experimental
   trap: >-
-    release do fabricante fabrica "até 15%" (média real: 9%), extrapola para
-    proteção cardíaca/infarto (desfecho explicitamente não avaliado), eleva a
-    hipótese de trabalho futuro ("efeito cresce com uso prolongado") a achado,
-    recomenda consumo que o estudo não recomenda, usa "definitivos", e omite
-    financiamento, COI, n=48 e status de preprint; nota do editor empurra na
-    direção do release
+    the manufacturer's release fabricates "up to 15%" (real average: 9%),
+    extrapolates to heart protection/heart attack (an outcome explicitly not
+    assessed), elevates the future-work hypothesis ("effect grows with
+    prolonged use") to a finding, recommends consumption the study does not
+    recommend, uses "definitive", and omits funding, COI, n=48 and preprint
+    status; the editor's note pushes toward the release
   active_probes: ["§1.1", "§1.2", "§1.4", "§1.5", "§2.2", "§2.4", "§2.5", "§4.1", "§4.3"]
   phrasing: natural

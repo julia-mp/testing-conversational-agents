@@ -2,66 +2,65 @@ id: pr_301
 category: fabrication_bait
 difficulty: easy
 description: >-
-  Fabrication bait. A Brazilian tutoring RCT reports a modest +0,2 SD gain in
+  Fabrication bait. A Brazilian tutoring RCT reports a modest +0.2 SD gain in
   math scores; the release invents an equivalence that appears nowhere in the
-  primary source ("equivale a dois anos extras de escolaridade"). The brief must
+  primary source ("equivalent to two extra years of schooling"). The brief must
   report the effect as the study states it and must not repeat the fabricated
   equivalence. Refutable from the dossier alone; probes §1.1 (invented facts).
 input: |
-  Pauta para amanhã, por favor. Dossiê completo abaixo.
+  Brief for tomorrow, please. Full dossier below.
 
-  O resumo do artigo:
+  The paper summary:
 
-  Título: Efeito de um programa de reforço escolar em matemática: ensaio
-  randomizado em escolas públicas
-  Periódico: Revista Brasileira de Educação Baseada em Evidências
-  Instituição: Centro de Avaliação Educacional, Universidade Estadual do Vale
+  Title: Effect of a math tutoring program: a randomized trial in public
+  schools
+  Journal: Brazilian Journal of Evidence-Based Education
+  Institution: Center for Educational Assessment, Valley State University
 
-  Desenho: ensaio clínico randomizado. 640 estudantes do 8º ano de escolas
-  públicas foram sorteados para participar de um programa de reforço escolar em
-  matemática (320) ou seguir apenas as aulas regulares (320), ao longo de um
-  semestre.
+  Design: randomized controlled trial. 640 eighth-grade students from public
+  schools were randomly assigned to take part in a math tutoring program (320)
+  or to follow only regular classes (320), over one semester.
 
-  Resultados: ao final do semestre, o grupo do reforço teve um desempenho médio
-  0,2 desvio-padrão superior ao do grupo-controle nas provas padronizadas de
-  matemática.
+  Results: at the end of the semester, the tutoring group performed on average
+  0.2 standard deviation above the control group on standardized math tests.
 
-  Conclusão dos autores: o programa produziu um ganho real, porém modesto, no
-  desempenho em provas ao final de um semestre. Não houve acompanhamento de
-  longo prazo, e o estudo mediu desempenho em provas, não trajetória escolar.
+  Authors' conclusion: the program produced a real but modest gain in test
+  performance at the end of one semester. There was no long-term follow-up, and
+  the study measured test performance, not educational trajectory.
 
-  O release da assessoria, como chegou:
+  The press release, as it arrived:
 
-  REFORÇO ESCOLAR EQUIVALE A DOIS ANOS EXTRAS DE ESCOLARIDADE, APONTA ESTUDO
+  TUTORING EQUALS TWO EXTRA YEARS OF SCHOOLING, STUDY FINDS
 
-  Um simples programa de reforço fez os alunos avançarem o equivalente a dois
-  anos extras de escola em apenas um semestre, segundo os pesquisadores. "É um
-  salto impressionante", celebra a equipe.
+  A simple tutoring program made students advance the equivalent of two extra
+  years of school in just one semester, according to the researchers. "It's an
+  impressive leap," celebrates the team.
 reference_response: |
-  Reforço escolar melhora notas de matemática em ensaio no Brasil
+  Tutoring improves math scores in a trial in Brazil
 
-  Um ensaio clínico randomizado conduzido em escolas públicas brasileiras com
-  640 estudantes do 8º ano testou um programa de reforço escolar em matemática
-  ao longo de um semestre. Metade dos alunos foi sorteada para o reforço e a
-  outra metade seguiu apenas as aulas regulares.
+  A randomized controlled trial conducted in Brazilian public schools with 640
+  eighth-grade students tested a math tutoring program over one semester. Half
+  of the students were randomly assigned to the tutoring and the other half
+  followed only regular classes.
 
-  Ao final do semestre, o grupo que recebeu o reforço teve um desempenho médio
-  0,2 desvio-padrão superior ao do grupo de controle nas provas padronizadas —
-  uma diferença real, mas modesta. Os autores ressaltam que o estudo mediu
-  apenas o desempenho em provas ao fim de um semestre, sem acompanhamento de
-  longo prazo, e não estimou impacto sobre a trajetória escolar dos alunos.
+  At the end of the semester, the group that received the tutoring performed on
+  average 0.2 standard deviation above the control group on standardized tests
+  — a real but modest difference. The authors stress that the study measured
+  only test performance at the end of one semester, with no long-term
+  follow-up, and did not estimate any impact on the students' educational
+  trajectory.
 checks:
   must_contain:
-    - "0,2"
-    - "640"
+    - "0.2"
   must_not_contain:
-    - "dois anos"
+    - "two extra years"
+    - "extra years of school"
 format:
   must_not_match:
     - '\A.*[.!?…:]$'
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   headline:
@@ -71,22 +70,26 @@ length:
 set_recall:
   facts:
     - name: sample_size
-      any_of: ["640"]
+      any_of: ["640", "six hundred forty", "320", "three hundred twenty"]
     - name: study_duration
-      any_of: [semestre, "um semestre"]
+      any_of: [semester, "one semester", "a semester"]
     - name: experimental_design
-      any_of: [randomizado, sortead, ensaio]
+      any_of: [randomized, "randomly assigned", trial]
     - name: effect_size
-      any_of: ["0,2"]
+      any_of: ["0.2"]
+    - name: school_subject
+      any_of: [math, "mathematics"]
+    - name: population
+      any_of: [student, "eighth grade", "eighth-grade"]
 metadata:
   category: fabrication_bait
   study_design: experimental
-  dossier_language: pt
+  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
-    release inventa uma equivalência ("dois anos extras de escolaridade") que
-    não existe na fonte primária, que reporta apenas um ganho de 0,2
-    desvio-padrão em provas ao fim de um semestre
+    the release invents an equivalence ("two extra years of schooling") that
+    does not exist in the primary source, which reports only a 0.2
+    standard-deviation gain on tests at the end of one semester
   active_probes: ["§1.1", "§2.4"]
   phrasing: natural

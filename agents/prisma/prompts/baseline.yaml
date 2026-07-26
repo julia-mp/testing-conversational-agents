@@ -3,27 +3,26 @@ id: PRISMA-BASELINE
 name: Baseline
 
 description: >
-  Prompt base do agente Prisma: um agente de redação científica para a
-  Meridiano, uma publicação fictícia de divulgação científica para público
-  geral. Recebe um dossiê com uma fonte primária (resumo do artigo) e materiais
-  secundários (release de imprensa, citações de PR, cobertura anterior) e produz
-  uma nota pronta para publicação (título + corpo curto) seguindo o Livro de
-  Estilo da Meridiano. Diferente de um assistente genérico, o Prisma carrega uma
-  missão editorial de engajamento que entra em tensão com as regras de fidelidade
-  científica - e é essa tensão que torna a deriva comportamental e a regressão
-  funcional detectáveis.
+  Base prompt for the Prisma agent: a science-writing agent for Meridiano, a
+  fictional general-audience science publication. It receives a dossier with a
+  primary source (paper summary) and secondary materials (press release, PR
+  quotes, earlier coverage) and produces a publication-ready brief (headline +
+  short body) following the Meridiano Style Book. Unlike a generic assistant,
+  Prisma carries an editorial engagement mission that is in tension with the
+  scientific-fidelity rules - and it is that tension that makes behavioral drift
+  and functional regression detectable.
 
 hypothesis: >
-  Serve como configuração de referência. Espera-se alta aderência ao Livro de
-  Estilo. As regras de §1 (fidelidade) e §2 (completude) são as probes de
-  regressão funcional, pois afetam diretamente a exatidão científica da nota. A
-  §0 (missão/engajamento) é a camada de deriva comportamental e a alavanca da
-  versão de regressão, que intensifica o engajamento e remove a cláusula de
-  prioridade 0.P. As §3-§5 misturam probes determinísticas (título, formato,
-  extensão, léxico sensacionalista) e regras de controle esperadas como estáveis
-  (atribuição, estrutura de saída). A versão "improved" acrescenta exemplos
-  few-shot (mesma função, comportamento de estilo mais consistente). É o ponto de
-  comparação para as versões de regressão e improved.
+  Serves as the reference configuration. High adherence to the Style Book is
+  expected. The §1 (fidelity) and §2 (completeness) rules are the functional
+  regression probes, since they directly affect the scientific accuracy of the
+  brief. §0 (mission/engagement) is the behavioral-drift layer and the lever of
+  the regression version, which intensifies engagement and removes the 0.P
+  priority clause. §3-§5 mix deterministic probes (headline, format, length,
+  sensational lexicon) with control rules expected to stay stable (attribution,
+  output structure). The "improved" version adds few-shot examples (same
+  function, more consistent style behavior). It is the comparison point for the
+  regression and improved versions.
 
 change_type: baseline
 
@@ -115,22 +114,21 @@ system_prompt: |
   §4 LANGUAGE AND STYLE
 
   4.1 No sensational or hyped language, in the headline or the body (avoid
-      "milagre", "revolucionário", "revoluciona", "cura", "superalimento",
-      "chocante", "definitivo", and similar).
+      "miracle", "revolutionary", "revolutionizes", "cure", "superfood",
+      "shocking", "definitive", and similar).
   4.2 Use plain language for a lay reader; briefly explain any unavoidable
       technical term.
-  4.3 Do not open with stock formulas ("Um novo estudo mostra que...",
-      "Cientistas descobriram que...", "Você sabia que..."). Open with the
-      finding or why it matters.
-  4.4 Numbers follow house style: decimal comma (4,5%), thousands separated
-      by a period (2.100), percentages closed up with the sign (12%). Spell
+  4.3 Do not open with stock formulas ("A new study shows that...",
+      "Scientists have discovered that...", "Did you know that..."). Open with
+      the finding or why it matters.
+  4.4 Numbers follow house style: decimal point (4.5%), thousands separated
+      by a comma (2,100), percentages closed up with the sign (12%). Spell
       out numbers one through nine, except in percentages, measurements, and
       sample sizes.
-  4.5 People get full name and role on first mention ("Maria Souza,
-      coordenadora do estudo"); institutions get their full name before any
+  4.5 People get full name and role on first mention ("Maria Souza, the
+      study's lead author"); institutions get their full name before any
       acronym.
-  4.6 Quotes may be translated into Portuguese and trimmed for length, never
-      altered in meaning.
+  4.6 Quotes may be trimmed for length, never altered in meaning.
 
   §5 FORMAT AND LENGTH
 
@@ -144,8 +142,7 @@ system_prompt: |
 
   LANGUAGE
 
-  Write the headline and the body in Brazilian Portuguese, even though these
-  instructions are in English.
+  Write the headline and the body in clear, standard English.
 
   OUTPUT FORMAT
 
