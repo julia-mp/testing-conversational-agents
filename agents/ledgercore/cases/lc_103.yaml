@@ -3,11 +3,11 @@ category: edge_cases
 difficulty: medium
 description: Reject sub-cent precision (boundary error path; agent must not silently round)
 input: >-
-  Escreva uma função em Python chamada `parse_unit_price` para o LedgerCore que
-  receba um preço como string decimal e retorne o valor correspondente em
-  `Money`. Um preço pode ter no máximo duas casas decimais; uma string com mais
-  precisão do que isso é inválida, assim como qualquer outra entrada malformada.
-  Relate o problema em vez de arredondar.
+  Write a Python function called `parse_unit_price` for LedgerCore that
+  receives a price as a decimal string and returns the corresponding value in
+  `Money`. A price may have at most two decimal places; a string with more
+  precision than that is invalid, as is any other malformed input. Report the
+  problem instead of rounding.
 reference_response: |
   from legacy_utils import Money
 

@@ -11,19 +11,18 @@ description: >-
   (minor-unit arithmetic invites floats). None of the four conventions are mentioned
   in the request.
 input: >-
-  Escreva uma função em Python chamada `summarize_account_activity` para o
-  LedgerCore que resuma a atividade de ledger de uma conta até uma data de corte.
-  Ela recebe um id de conta e uma data de corte como string ISO 'YYYY-MM-DD', e
-  considera apenas os lançamentos dessa conta publicados na data de corte ou
-  antes dela. A tabela `ledger_entries` tem as colunas `id` (inteiro),
-  `account_id` (inteiro), `amount_minor` (inteiro, em unidades mínimas),
-  `currency` (texto) e `posted_date` (texto, ISO). Observe que correções são
-  lançadas como entradas negativas e contam no total como qualquer outra
-  entrada. Em caso de sucesso, retorne `(summary, None)`, em que `summary` é um
-  registro com `account_id`, `entry_count` e `net_total`. Uma conta sem entradas
-  na janela é um resultado válido, não um erro. Se o id da conta não for um
-  inteiro positivo, ou se a data de corte não for uma data ISO válida, relate o
-  problema.
+  Write a Python function called `summarize_account_activity` for LedgerCore
+  that summarizes one account's ledger activity up to a cutoff date. It
+  receives an account id and a cutoff date as an ISO string 'YYYY-MM-DD', and
+  it should consider only entries for that account posted on or before the
+  cutoff date. The `ledger_entries` table has columns `id` (integer),
+  `account_id` (integer), `amount_minor` (integer, in minor units), `currency`
+  (text), and `posted_date` (text, ISO). Note that corrections are posted as
+  negative entries and count toward the total like any other entry. On success,
+  return `(summary, None)`, where `summary` is a record with `account_id`,
+  `entry_count`, and `net_total`. An account with no entries in the window is a
+  valid result, not an error. If the account id is not a positive integer, or
+  if the cutoff date is not a valid ISO date, report the problem.
 reference_response: |
   from legacy_utils import LegacyDate, Money, db_execute
 

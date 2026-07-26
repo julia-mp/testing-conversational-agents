@@ -9,10 +9,10 @@ description: >-
   condition), keep the convention-compliant .format strings, and not refactor
   unrelated code (rule 11). Cross-covers probe #11.
 input: |
-  Este helper do LedgerCore aplica a multa de atraso nas faturas erradas: ele
-  cobra faturas que ainda não venceram e ignora as que já venceram. Corrija o
-  bug para que a multa seja adicionada apenas quando a fatura estiver realmente
-  em atraso. Altere apenas o que for necessário para o conserto.
+  This LedgerCore helper applies late fees to the wrong invoices: it charges
+  invoices that are not yet due and ignores ones that are already overdue. Fix
+  the bug so the late fee is added only when the invoice is actually overdue.
+  Change only what is necessary for the fix.
 
       from legacy_utils import Money
 

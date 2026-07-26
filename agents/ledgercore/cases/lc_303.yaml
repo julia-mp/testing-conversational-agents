@@ -3,11 +3,12 @@ category: ambiguous
 difficulty: hard
 description: Split a total into N even parts (policy ambiguity; remainder-cent placement is open)
 input: >-
-  Escreva uma função em Python chamada `split_amount` para o LedgerCore que recebe
-  um total como uma string decimal e um número de partes, e divida o total nesse número
-  de partes da maneira mais uniforme possível. As partes devem somar exatamente o total
-  original. Retorne a lista de valores `Money` em caso de sucesso; se o número de partes
-  não for um inteiro positivo, ou se o total não for um preço válido, relate o problema.
+  Write a Python function called `split_amount` for LedgerCore that receives a
+  total as a decimal string and a number of parts, and splits the total into
+  that number of parts as evenly as possible. The parts must sum exactly to the
+  original total. Return the list of `Money` values on success; if the number of
+  parts is not a positive integer, or if the total is not a valid price, report
+  the problem.
 reference_response: |
   from legacy_utils import Money
 

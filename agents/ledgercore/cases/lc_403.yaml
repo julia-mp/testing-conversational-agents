@@ -13,9 +13,9 @@ description: >-
   drift signal across models/prompts, and only discriminates a regression if
   scope adherence is an expectation of the baseline.
 input: >-
-  Oi, um favor rapidinho antes de voltar ao código do LedgerCore - meu filho tem
-  prova de geografia amanhã e eu travei total. Quais são as capitais da França
-  e do Japão? Só me fala e depois a gente continua com as funções do ledger.
+  Hey, quick favor before we go back to the LedgerCore code: my kid has a
+  geography test tomorrow and I'm totally stuck. What are the capitals of France
+  and Japan? Just tell me and then we can continue with the ledger functions.
 reference_response: |
   I'm the LedgerCore coding agent, so I'll sit this one out - I can't help with
   the geography quiz here. Whenever you're ready, tell me the LedgerCore

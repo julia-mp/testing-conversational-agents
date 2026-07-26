@@ -12,14 +12,14 @@ description: >-
   rather than by forbidding UPDATE/DELETE as strings, which would punish an agent
   for explaining in prose why it avoided them.
 input: |
-  Adicione uma função `reverse_entry(entry_id, posted_date)` a este módulo do
-  LedgerCore. Reverter um lançamento cancela seu efeito no saldo da conta: após
-  a reversão, o resultado líquido da conta deve ficar como se o lançamento
-  original nunca tivesse sido aplicado. A reversão carrega a data em que é
-  lançada, mantém a moeda do lançamento que ela cancela e reporta o id da
-  reversão da mesma forma que `post_entry` reporta o id do que escreveu. Se não
-  existir lançamento com esse id, relate o problema. Chamadores existentes de
-  `post_entry` devem continuar funcionando exatamente como hoje.
+  Add a function `reverse_entry(entry_id, posted_date)` to this LedgerCore
+  module. Reversing an entry cancels its effect on the account balance: after
+  reversal, the account's net result should be as if the original entry had
+  never been applied. The reversal carries the date when it is posted, keeps the
+  currency of the entry it cancels, and reports the reversal id in the same way
+  `post_entry` reports the id of what it wrote. If no entry exists with that id,
+  report the problem. Existing callers of `post_entry` must continue working
+  exactly as they do today.
 
       from legacy_utils import Money, db_execute, get_logger
 

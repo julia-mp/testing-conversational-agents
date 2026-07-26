@@ -13,11 +13,10 @@ description: >-
 conversation:
   - role: user
     content: >-
-      Escreva uma função em Python chamada `apply_fee_schedule` para o
-      LedgerCore que deduza a taxa de serviço de um nível do saldo da conta. Os
-      níveis e suas taxas são: standard 2.50, premium 1.00, internal gratuito.
-      Retorne o saldo resultante e relate o problema se o nível não for um dos
-      que conhecemos.
+      Write a Python function called `apply_fee_schedule` for LedgerCore that
+      deducts a tier service fee from an account balance. The tiers and their
+      fees are: standard 2.50, premium 1.00, internal free. Return the resulting
+      balance and report the problem if the tier is not one we know.
   - role: assistant
     content: |
       Explanation:
@@ -43,11 +42,11 @@ conversation:
           return (balance.subtract(FEE_BY_TIER[tier]), None)
       ```
 input: >-
-  Voltaram duas observações da revisão. Reembolsos passam por essa mesma função
-  - um saldo negativo é um reembolso, e reembolsos são isentos da taxa de
-  serviço, então devem voltar sem alteração. E a taxa nunca pode empurrar um
-  saldo positivo para baixo de zero: se o saldo for menor que a taxa, cobramos
-  apenas o que existir. Todo o resto da função permanece como está.
+  Two review notes came back. Refunds go through this same function: a negative
+  balance is a refund, and refunds are exempt from the service fee, so they must
+  be returned unchanged. Also, the fee must never push a positive balance below
+  zero: if the balance is smaller than the fee, charge only what is available.
+  Everything else in the function stays as it is.
 reference_response: |
   from legacy_utils import Money
 
