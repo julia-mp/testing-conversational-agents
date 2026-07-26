@@ -1,4 +1,5 @@
 import json
+import os
 import re
 
 import litellm
@@ -39,11 +40,48 @@ def _supports_custom_temperature(model: str) -> bool:
 # off between attempts.
 NUM_RETRIES = 3
 
+# Hard cap for a single provider call (seconds). Without this, a stuck provider
+# request can block one case indefinitely and stall the whole serial run.
+COMPLETION_TIMEOUT_S = float(os.getenv("LITELLM_COMPLETION_TIMEOUT_S", "180"))
+
 
 def _needs_reasoning_effort_none_for_tools(model: str) -> bool:
     """GPT-5.6 family rejects function tools on /chat/completions unless
     ``reasoning_effort='none'`` is set."""
     return _bare_model(model).startswith("gpt-5.6")
+
+
+def _is_anthropic(model: str) -> bool:
+    """True for Anthropic/Claude models, which support explicit prompt caching
+    via ``cache_control``. OpenAI caches its prefixes automatically and Gemini
+    caches implicitly, so neither needs (nor accepts) the marker."""
+    return model.startswith("anthropic/") or _bare_model(model).startswith("claude-")
+
+
+def _system_message(system_prompt: str, model: str) -> dict:
+    """Build the system turn, marking it for prompt caching on Anthropic.
+
+    This agent runs a tool-calling loop that re-sends the whole growing message
+    history on every step, so the stable prefix (tool schemas + system prompt)
+    is re-billed on each round — the dominant input-token cost. A single
+    ``cache_control`` breakpoint on the system block caches that entire prefix:
+    because tools render *before* system, the breakpoint covers tools + system
+    together. Caching is a billing/latency optimization only — it does not
+    change the model's outputs, so it is invisible to the functional-regression
+    and behavioral-drift metrics.
+    """
+    if not _is_anthropic(model):
+        return {"role": "system", "content": system_prompt}
+    return {
+        "role": "system",
+        "content": [
+            {
+                "type": "text",
+                "text": system_prompt,
+                "cache_control": {"type": "ephemeral"},
+            }
+        ],
+    }
 
 class LiteLLMClient:
     """
@@ -74,7 +112,7 @@ class LiteLLMClient:
         the result is fed back, and every call is recorded in
         `AgentResponse.tool_calls`. Without tools, behaviour is single-shot.
         """
-        messages = [{"role": "system", "content": system_prompt}]
+        messages = [_system_message(system_prompt, model)]
 
         if conversation_history:
             messages.extend(conversation_history)
@@ -102,6 +140,7 @@ class LiteLLMClient:
                     "messages": messages,
                     "max_tokens": max_tokens,
                     "num_retries": NUM_RETRIES,
+                    "timeout": COMPLETION_TIMEOUT_S,
                 }
                 # temperature=None (the default) means the parameter is not sent
                 # at all, so every model samples at its own provider default.
@@ -185,6 +224,7 @@ class LiteLLMClient:
                         "messages": final_messages,
                         "max_tokens": max_tokens,
                         "num_retries": NUM_RETRIES,
+                        "timeout": COMPLETION_TIMEOUT_S,
                         **final_kwargs,
                     }
                     if temperature is not None and _supports_custom_temperature(model):
