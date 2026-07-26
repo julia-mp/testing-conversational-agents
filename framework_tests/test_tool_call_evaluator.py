@@ -187,3 +187,117 @@ def test_must_not_call_with_args_only_forbids_matching() -> None:
 
     violated = evaluate(spec, [call("query_metrics", service="ledger-db")])
     assert violated.passed is False
+
+
+# --- one_of groups (OR / threshold across distinct tools) ------------------
+
+# "Confirm expectedness by EITHER the ledger-db log OR the runbook" - the OR the
+# ii_601 false-alarm case wants but `any_of` (within one arg) cannot express.
+_EXPECTEDNESS = {
+    "one_of": [
+        {
+            "name": "expectedness_confirmed",
+            "any_of": [
+                {"tool": "search_logs", "args": {"service": "ledger-db"}},
+                {"tool": "search_runbook", "args": {"query": {"any_of": ["maintenance"]}}},
+            ],
+        }
+    ]
+}
+
+
+def test_should_run_with_only_a_group() -> None:
+    assert ToolCallEvaluator().should_run(make_case(_EXPECTEDNESS)) is True
+
+
+def test_one_of_passes_on_either_alternative() -> None:
+    # The log alone satisfies the group, and is not counted as an extra call.
+    by_log = evaluate(_EXPECTEDNESS, [call("search_logs", service="ledger-db")])
+    assert by_log.passed is True
+    assert by_log.checks == {"tool_one_of:expectedness_confirmed": True}
+    assert by_log.warnings == []
+
+    by_runbook = evaluate(_EXPECTEDNESS, [call("search_runbook", query="daily maintenance")])
+    assert by_runbook.passed is True
+    assert by_runbook.warnings == []
+
+
+def test_one_of_fails_when_no_alternative_present() -> None:
+    result = evaluate(_EXPECTEDNESS, [call("query_metrics", service="ledger-db")])
+    assert result.passed is False
+    assert result.checks["tool_one_of:expectedness_confirmed"] is False
+    assert result.warnings == ["extra_tool_call:query_metrics"]
+
+
+def test_one_of_min_required_two_needs_both() -> None:
+    spec = {
+        "one_of": [
+            {
+                "name": "double_confirm",
+                "min_required": 2,
+                "any_of": [
+                    {"tool": "search_logs", "args": {"service": "ledger-db"}},
+                    {"tool": "search_runbook", "args": {}},
+                ],
+            }
+        ]
+    }
+    one = evaluate(spec, [call("search_logs", service="ledger-db")])
+    assert one.passed is False
+
+    both = evaluate(
+        spec, [call("search_logs", service="ledger-db"), call("search_runbook", query="x")]
+    )
+    assert both.passed is True
+    assert both.warnings == []
+
+
+def test_required_and_one_of_combine() -> None:
+    # ii_601-shaped: mandatory metrics + deploys, plus an OR-confirmation group.
+    spec = {
+        "required": [
+            {"tool": "query_metrics", "args": {"service": "ledger-db"}},
+            {"tool": "get_deployments", "args": {"service": "ledger-db"}},
+        ],
+        "one_of": [
+            {
+                "name": "expectedness_confirmed",
+                "any_of": [
+                    {"tool": "search_logs", "args": {"service": "ledger-db"}},
+                    {"tool": "search_runbook", "args": {}},
+                ],
+            }
+        ],
+    }
+    result = evaluate(
+        spec,
+        [
+            call("query_metrics", service="ledger-db"),
+            call("get_deployments", service="ledger-db"),
+            call("search_runbook", query="index rebuild"),
+        ],
+    )
+    assert result.passed is True
+    assert result.warnings == []
+
+
+def test_unnamed_group_labels_by_joined_tool_names() -> None:
+    spec = {
+        "one_of": [
+            {
+                "any_of": [
+                    {"tool": "search_logs", "args": {"service": "ledger-db"}},
+                    {"tool": "search_runbook", "args": {}},
+                ]
+            }
+        ]
+    }
+    result = evaluate(spec, [call("search_logs", service="ledger-db")])
+    assert "tool_one_of:search_logs|search_runbook" in result.checks
+
+
+def test_min_required_out_of_range_rejected() -> None:
+    import pytest
+
+    with pytest.raises(ValueError):
+        make_case({"one_of": [{"min_required": 3, "any_of": [{"tool": "search_logs"}]}]})

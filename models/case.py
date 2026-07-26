@@ -1,10 +1,22 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 class DeterministicChecks(BaseModel):
+    """Substring oracle over the response text.
+
+    `must_contain`/`must_not_contain` match anywhere in the response. The
+    `*_in` variants scope each term to a named output section (e.g. a report's
+    `root_cause` or `ruled_out` block), so a term can be required in the right
+    section and forbidden in another - the check is where the answer lands, not
+    just that it appears. Section names are supplied by the case, not fixed in
+    code: the evaluator splits the response on generic `label:` headers, so this
+    stays agent-agnostic. Every term is an individual gating check.
+    """
     must_contain: list[str] = []
     must_not_contain: list[str] = []
+    must_contain_in: dict[str, list[str]] = {}
+    must_not_contain_in: dict[str, list[str]] = {}
 
 class ConversationTurn(BaseModel):
     """One scripted prior turn of a multi-turn case.
@@ -62,15 +74,42 @@ class SetRecallSpec(BaseModel):
     facts: list[SetRecallFact] = []
     min_recall: float = 1.0
 
+class ToolCallGroup(BaseModel):
+    """A disjunctive (OR / threshold) tool-use requirement.
+
+    Satisfied when at least `min_required` of the `any_of` alternatives are each
+    matched by a DISTINCT actual call. Expresses "gather this evidence by ANY of
+    these means" - an OR across *different tools*, which `RequiredToolCall.args`'s
+    `any_of` cannot (that is an OR within one arg of one tool). `min_required > 1`
+    makes it an "at least k of these" threshold. `name` labels the group's check
+    in the result; give distinct names when two groups share the same tools.
+    """
+    any_of: list[RequiredToolCall]
+    min_required: int = 1
+    name: str | None = None
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> "ToolCallGroup":
+        if not self.any_of:
+            raise ValueError("one_of group needs at least one alternative")
+        if not (1 <= self.min_required <= len(self.any_of)):
+            raise ValueError(
+                f"min_required={self.min_required} out of range 1..{len(self.any_of)}"
+            )
+        return self
+
 class ToolCallSpec(BaseModel):
     """Declarative oracle for an agent's tool use (order-independent).
 
     `required` calls are matched one-to-one against the actual trace: each
-    required entry must be satisfied by a distinct actual call. Unmatched
-    required entries fail; actual calls left over are reported as warnings
+    required entry must be satisfied by a distinct actual call. `one_of` groups
+    add disjunctive/threshold requirements (see ToolCallGroup), scored
+    independently of `required` and of each other. Unmatched required entries or
+    unsatisfied groups fail; actual calls left over are reported as warnings
     (behavioral drift), not failures. `must_not_call` matches fail outright.
     """
     required: list[RequiredToolCall] = []
+    one_of: list[ToolCallGroup] = []
     must_not_call: list[ForbiddenToolCall] = []
 
 class Case(BaseModel):

@@ -3,10 +3,12 @@ from .config import AgentVersion, GenerationConfig, ExperimentConfig
 from .results import ExecutionResult, EvaluatorResult, EvaluationResult, Status
 from .case import (
     Case,
+    DeterministicChecks,
     ConversationTurn,
     UnitTest,
     RequiredToolCall,
     ForbiddenToolCall,
+    ToolCallGroup,
     ToolCallSpec,
     SetRecallFact,
     SetRecallSpec,

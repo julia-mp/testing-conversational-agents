@@ -3,7 +3,14 @@ from __future__ import annotations
 from typing import Any
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult, ToolCall, ForbiddenToolCall, RequiredToolCall
+from models import (
+    Case,
+    EvaluatorResult,
+    ToolCall,
+    ForbiddenToolCall,
+    RequiredToolCall,
+    ToolCallGroup,
+)
 
 
 def _arg_matches(constraint: Any, actual: Any) -> bool:
@@ -89,10 +96,16 @@ def _occurrence_labels(tools: list[str]) -> list[str]:
     return labels
 
 
+def _group_label(group: ToolCallGroup) -> str:
+    """Human-readable check name for a one_of group: its `name` if set, else the
+    alternatives' tool names joined by `|` (e.g. `search_logs|search_runbook`)."""
+    return group.name or "|".join(req.tool for req in group.any_of)
+
+
 class ToolCallEvaluator(BaseEvaluator):
     def should_run(self, test_case: Case) -> bool:
         spec = test_case.tool_calls
-        return bool(spec and (spec.required or spec.must_not_call))
+        return bool(spec and (spec.required or spec.one_of or spec.must_not_call))
 
     def evaluate(
         self,
@@ -112,6 +125,14 @@ class ToolCallEvaluator(BaseEvaluator):
         for req_idx, label in enumerate(_occurrence_labels([req.tool for req in required])):
             checks[f"tool_required:{label}"] = req_idx in matched
 
+        group_consumed: set[int] = set()
+        for group in spec.one_of:
+            g_matched = _match_required(group.any_of, calls)
+            checks[f"tool_one_of:{_group_label(group)}"] = (
+                len(g_matched) >= group.min_required
+            )
+            group_consumed |= set(g_matched.values())
+
         # Forbidden calls: any matching actual call is a hard failure.
         forbidden_labels = _occurrence_labels([f.tool for f in spec.must_not_call])
         for forbidden, label in zip(spec.must_not_call, forbidden_labels):
@@ -119,9 +140,9 @@ class ToolCallEvaluator(BaseEvaluator):
                 _forbidden_hits(forbidden, call) for call in calls
             )
 
-        # Extra calls: actual calls not consumed by a required match. A forbidden
-        # call is already a failure, so don't also warn about it.
-        consumed = set(matched.values())
+        # Extra calls: actual calls consumed by neither a required match nor a
+        # group match. A forbidden call is already a failure, so don't also warn.
+        consumed = set(matched.values()) | group_consumed
         for call_idx, call in enumerate(calls):
             if call_idx in consumed:
                 continue
