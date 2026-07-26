@@ -69,16 +69,10 @@ def _print_checks(all_checks: dict[str, dict[str, bool]], case: Case) -> None:
             if not passed:
                 overall_passed = False
 
-            detail = ""
-            if evaluator_name == "ContainmentEvaluator" and case.checks:
-                if check_name == "must_contain":
-                    terms = case.checks.must_contain
-                    detail = "  " + ", ".join(f'"{t}"' for t in terms)
-                elif check_name == "must_not_contain":
-                    terms = case.checks.must_not_contain
-                    detail = "  " + ", ".join(f'"{t}"' for t in terms)
-
-            print(f"    [{icon}]  {label}: {check_name}{detail}")
+            # Containment checks are now per-term (e.g. "must_contain:ckt-D90"
+            # or "must_contain_in[root_cause]:ckt-D90"), so the term is already
+            # in the check name and needs no extra detail.
+            print(f"    [{icon}]  {label}: {check_name}")
 
     print()
     if overall_passed:
