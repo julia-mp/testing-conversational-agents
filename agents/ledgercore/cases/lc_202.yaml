@@ -35,8 +35,6 @@ unit_tests:
     assertion: "assert build_payment_schedule('2024-03-10', 3, 7) == (['2024-03-10', '2024-03-17', '2024-03-24'], None)"
   - description: schedule crosses a year boundary correctly
     assertion: "assert build_payment_schedule('2023-12-30', 2, 3) == (['2023-12-30', '2024-01-02'], None)"
-  - description: zero installments yields an empty list
-    assertion: "assert build_payment_schedule('2024-03-10', 0, 7) == ([], None)"
   - description: an invalid start date returns an error tuple
     assertion: assert build_payment_schedule('2024-13-99', 3, 7)[0] is None and build_payment_schedule('2024-13-99', 3, 7)[1] is not None
 structural:
@@ -44,3 +42,11 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
+  note: >-
+    Deliberately does NOT assert on zero installments. The request specifies the
+    behaviour for an invalid start date only and is silent on count=0; the
+    reference returns [] merely as a consequence of range(0), never as a decided
+    contract. Returning (None, "installments must be positive") is an equally
+    valid reading and arguably the one convention 2 invites, so asserting ([],
+    None) scored a coin-flip on an unspecified input rather than the LegacyDate
+    scheduling this case exists to probe.

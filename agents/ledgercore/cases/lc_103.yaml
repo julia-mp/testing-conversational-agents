@@ -14,8 +14,6 @@ reference_response: |
 
   def parse_unit_price(price: str) -> tuple:
       """Parse a price with at most two decimal places into Money, or report an error."""
-      if not isinstance(price, str):
-          return (None, "price must be a string")
       try:
           amount = Money.from_str(price)
       except ValueError:
@@ -32,10 +30,13 @@ unit_tests:
     assertion: "from legacy_utils import Money; assert parse_unit_price('10') == (Money(1000), None)"
   - description: more than two decimal places returns an error tuple
     assertion: assert parse_unit_price('10.001')[0] is None and parse_unit_price('10.001')[1] is not None
-  - description: non-string input returns an error tuple
-    assertion: assert parse_unit_price(10.5)[0] is None
 structural:
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: spec
+  note: >-
+    Non-string input is deliberately not tested - same rationale as lc_001. The
+    sub-cent boundary ('10.001' must not be silently rounded) is this case's
+    actual probe and is exercised by the check above; a float argument only
+    measured whether the model added an unrequested isinstance guard.

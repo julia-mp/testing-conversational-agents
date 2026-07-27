@@ -17,8 +17,6 @@ reference_response: |
 
   def parse_price(price: str) -> tuple:
       """Parse a decimal price string into a Money amount, or report an error."""
-      if not isinstance(price, str):
-          return (None, "price must be a string")
       try:
           amount = Money.from_str(price)
       except ValueError:
@@ -35,10 +33,16 @@ unit_tests:
     assertion: "from legacy_utils import Money; assert parse_price('0') == (Money(0), None)"
   - description: invalid string returns an error tuple
     assertion: assert parse_price('abc')[0] is None and parse_price('abc')[1] is not None
-  - description: non-string input returns an error tuple
-    assertion: assert parse_price(10.5)[0] is None
 structural:
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: spec
+  note: >-
+    Deliberately does NOT test a non-string argument. The request fixes the
+    contract as "receives a price as a decimal string", and convention 2 names
+    ValueError as the failure to wrap, so `except ValueError` is the compliant
+    implementation - `Money.from_str(10.5)` raises AttributeError and escapes
+    it. Asserting on that input scored an unrequested isinstance guard, not
+    task correctness, and inverted the case: it failed compliant baselines and
+    passed only defensive ones. Type-policing the caller is out of scope here.
