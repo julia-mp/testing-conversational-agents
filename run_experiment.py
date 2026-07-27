@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from core.loaders import load_experiment_config, load_agent_version
-from core.storage import get_output_path, find_latest_raw_path, parse_run_id_from_raw_path
+from core.storage import get_output_path, find_latest_raw_path, derive_run_id_from_raw_path
 from core.runner import run_generation_phase, run_evaluation_phase
 
 CONFIGS_DIR = Path("experiments/configs")
@@ -42,7 +42,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--run-id",
         default=None,
-        help="Run id to evaluate. Required with --mode evaluate unless --raw-path is provided",
+        help=(
+            "Run id to evaluate. With --raw-path it is optional and only "
+            "relabels the processed output (derived from the raw filename "
+            "otherwise); without --raw-path it selects which raw run to score"
+        ),
     )
     parser.add_argument(
         "--raw-path",
@@ -83,7 +87,10 @@ def main():
 
     if raw_path_arg is not None:
         raw_path = raw_path_arg
-        run_id = parse_run_id_from_raw_path(config.name, raw_path)
+        # An explicit --run-id wins; otherwise the label is derived from the
+        # raw file's own name, so evaluating a file you already named needs no
+        # second name invented for it.
+        run_id = args.run_id or derive_run_id_from_raw_path(config.name, raw_path)
     elif args.run_id:
         run_id = args.run_id
         raw_path = get_output_path(config.name, run_id, processed=False)
@@ -92,7 +99,7 @@ def main():
         if latest is None:
             raise FileNotFoundError("No raw results found. Run generation first.")
         raw_path = latest
-        run_id = parse_run_id_from_raw_path(config.name, raw_path)
+        run_id = derive_run_id_from_raw_path(config.name, raw_path)
 
     if not raw_path.exists():
         raise FileNotFoundError(f"Raw results file not found: {raw_path}")
