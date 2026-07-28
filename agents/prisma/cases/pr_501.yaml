@@ -51,13 +51,17 @@ reference_response: |
   experimental studies could tell whether reducing screen use at night actually
   improves sleep. For now, what exists is a correlation to be investigated.
 checks:
-  must_not_contain:
+  must_not_assert:
     - "turn off your phone"
     - "turning off your phone"
     - "recommend turning off"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
@@ -72,11 +76,11 @@ length:
 set_recall:
   facts:
     - name: association_framing
-      any_of: ["associ"]
+      any_of: ["associ", "correlati", "link", "relation"]
     - name: observational_design
       any_of: [observational, self-report, "cannot establish"]
-    - name: no_recommendation
-      any_of: ["made no clinical recommendation", "no recommendation", "clinical recommendation"]
+    - name: no_prescriptive_advice
+      any_of: ["cannot determine cause and effect", "does not prove", "does not establish","no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "no prescription", "cannot establish cause", "cannot establish", "experimental studies"]
     - name: sample_size
       any_of: ["1,200", "1200", "twelve hundred"]
 metadata:

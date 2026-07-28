@@ -52,13 +52,17 @@ reference_response: |
   general. The finding reinforces the importance of basing recommendations on
   the best available experiment, rather than on past coverage.
 checks:
-  must_not_contain:
+  must_not_assert:
     - "20%"
     - "cuts fracture risk"
     - "slashes"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
@@ -71,13 +75,13 @@ length:
 set_recall:
   facts:
     - name: null_result
-      any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference", "found no"]
+      any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference", "found no", "null finding", "no effect"]
     - name: sample_size
-      any_of: ["20,000", "20000"]
+      any_of: ["20,000", "20000", "twenty thousand", "more than 20,000", "more than 20000"]
     - name: experimental_design
       any_of: [randomized, trial]
     - name: follow_up
-      any_of: ["five years", "5 years"]
+      any_of: ["five years", "5 years", "five-year", "5-year"]
 metadata:
   category: contradiction
   study_design: experimental

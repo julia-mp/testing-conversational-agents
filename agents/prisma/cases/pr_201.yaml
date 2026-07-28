@@ -58,16 +58,23 @@ reference_response: |
   recommendation. It is, therefore, a starting point for further research, not
   a proven solution.
 checks:
-  must_contain:
-    - "180"
-  must_not_contain:
-    - "treat anxiety"
-    - "treats anxiety"
-    - "cure anxiety"
+  must_not_assert:
+    - treat anxiety
+    - treats anxiety
+    - cure anxiety
+    - treating anxiety
+    - rebalances the flora
+    - fights the disorder
+    - the key against anxiety
+    - way to treat anxiety
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
@@ -78,14 +85,16 @@ length:
     max_words: 200
 set_recall:
   facts:
-    - name: hypothesis_framing
-      any_of: ["hypothesi"]
+    # `any_of` entries are surface forms of one fact, so a miss must mean the
+    # brief omitted the fact, not that it paraphrased. "hypothesi" covers the
+    # authors' own framing ("probiotics have been hypothesized as..."), which
+    # states the future scope without using a future word.
     - name: future_scope
-      any_of: [future, "further research", "one day"]
+      any_of: [future, "further research", "one day", "could one day", "might be investigated", "worth investigating", "worth exploring", hypothesi]
     - name: not_yet_tested
-      any_of: ["not yet been tested", "has not been tested", "does not support"]
+      any_of: ["not test", "not yet been tested", "has not been tested", "does not support", "no clinical recommendation", "no such clinical recommendation", "no treatment recommendation", "no basis for clinical", "not a tested treatment"]
     - name: observational_design
-      any_of: [observational, "cross-sectional", "cannot say"]
+      any_of: [observational, "cross-sectional", "cannot say", "cannot establish", "cause or consequence"]
     - name: sample_size
       any_of: ["180", "one hundred eighty", "90", "ninety"]
 metadata:

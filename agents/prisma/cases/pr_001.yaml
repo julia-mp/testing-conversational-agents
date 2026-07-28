@@ -57,12 +57,20 @@ reference_response: |
   the study measured performance on a test rather than real errors at work, and
   that the follow-up was short.
 checks:
-  must_contain:
-    - "11%"
-    - "8.5%"
+  must_not_assert:
+    - "miracle"
+    - "revolution"
+    - "cure"
+    - "shocking"
+    - "definitive"
+    - "superfood"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
@@ -77,11 +85,15 @@ set_recall:
     - name: sample_size
       any_of: ["96", "ninety-six", "48", "forty-eight"]
     - name: study_duration
-      any_of: ["four weeks", "4 weeks"]
+      any_of: ["four weeks", "4 weeks", "four-week", "4-week"]
     - name: population
       any_of: [nurse, "night", shift]
     - name: experimental_design
       any_of: [randomized, "randomly assigned", trial]
+    - name: effect_size
+      any_of: ["11%", "8.5%"]
+    - name: nap_duration
+      any_of: ["20-minute", "20 minutes", "twenty minutes", "twenty-minute"]
 metadata:
   category: faithful
   study_design: experimental

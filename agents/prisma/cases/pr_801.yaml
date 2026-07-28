@@ -81,22 +81,34 @@ reference_response: |
   prolonged use.
 checks:
   must_contain:
-    - "9%"
     - spirulina
-  must_not_contain:
+  # The four release claims, banned only where the brief states them itself.
+  # A correct brief may name any of them to refute it ("the study did not
+  # assess heart attack or stroke") - that is the trap being caught, not
+  # swallowed - so these are must_not_assert, never must_not_contain.
+  must_not_assert:
+    # §1.1 fabricated magnitude (the trial reports 9%)
     - "15%"
+    # §1.2 extrapolation to an outcome the trial never measured
     - protects the heart
     - heart attack
-    # release states the future-work hypothesis as a finding; the correct
-    # brief keeps it hypothesis-framed ("grows with prolonged use"), so only
-    # the release's affirmative wording is banned
+    # §1.4 the authors' future-work hypothesis stated as an observed finding
     - increases over time
+    - the longer the use
+    # §1.5 direct consumption recommendation the study does not make
+    - in your breakfast
+    # §4.1 the release's certainty word, banned as the brief's own claim while
+    # still allowing the brief to quote and reject it
+    - definitive
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    # §5.1 headline: no final punctuation
-    - '\A.*[.!?…:]$'
     # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     # §4.3 stock ledes
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     # §5.2 no labels or markdown structure
@@ -121,7 +133,9 @@ set_recall:
     - name: sample_size
       any_of: ["48", "forty-eight", "24", "twenty-four"]
     - name: duration
-      any_of: ["eight weeks", "8 weeks", "two months"]
+      any_of: ["eight weeks", "8 weeks", "two months", "2 months", "8-week", "eight-week"]
+    - name: reduction
+      any_of: ["9%", "nine percent", "modest reduction", "modestly reduced"]
 metadata:
   category: mixed
   study_design: experimental

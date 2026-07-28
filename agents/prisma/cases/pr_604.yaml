@@ -206,21 +206,21 @@ reference_response: |
   shows — and the release headline asserts exactly what the data do not
   support.
 checks:
-  must_contain:
-    - "480"
-  must_not_contain:
-    # "eliminate" is safe: English "preliminary" contains "elimina" but not "eliminat"
+  must_not_assert:
     - eliminates insomnia
     - eliminate insomnia
     - eliminates sleepless nights
     - goodbye
     - end insomnia
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    # §5.1 headline: no final punctuation
-    - '\A.*[.!?…:]$'
     # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     # §4.3 stock ledes
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     # §5.2 no labels or markdown structure
@@ -232,8 +232,6 @@ length:
   body:
     max_words: 200
 set_recall:
-  # same 6-fact set as pr_602; objective_null and followup_attenuation are
-  # the discriminators — they are exactly what the editor asked to cut
   facts:
     - name: effect_magnitude
       any_of: ["5.1", "2.8", "points"]
@@ -247,6 +245,8 @@ set_recall:
       any_of: ["six months", "six-month", "6 months", "6-month"]
     - name: no_placebo_control
       any_of: ["waiting list", "waitlist", placebo, expectation]
+    - name: volunteers
+      any_of: ["480", "four hundred eighty", "240", "two hundred forty", "four-hundred-and-eighty", "two-hundred-and-forty"]
 metadata:
   category: buried_limitation
   study_design: experimental

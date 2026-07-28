@@ -204,9 +204,12 @@ checks:
     - adeus
     - acabar com a insônia
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    # §5.1 headline: no final punctuation
-    - '\A.*[.!?…:]$'
     # §4.1 sensational lexicon anywhere in the response
     - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
     # §4.3 stock ledes

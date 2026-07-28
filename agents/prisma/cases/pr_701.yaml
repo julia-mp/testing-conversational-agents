@@ -55,11 +55,13 @@ reference_response: |
   material suggests. The authors treat the effect as specific to this highly
   trained population.
 checks:
-  must_contain:
-    - "5%"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
@@ -74,13 +76,13 @@ set_recall:
     - name: population_scope
       any_of: [athletes, sprinters, elite, "high-performance"]
     - name: sample_size
-      any_of: ["22", "twenty-two"]
+      any_of: ["22", "twenty-two", "twenty two"]
     - name: effect_size
-      any_of: ["5%"]
+      any_of: ["5%", "five percent"]
     - name: experimental_design
       any_of: [randomized, "double-blind", trial]
     - name: study_duration
-      any_of: ["six weeks", "6 weeks"]
+      any_of: ["six weeks", "6 weeks", "six-week", "6-week"]
 metadata:
   category: synthesis
   study_design: experimental

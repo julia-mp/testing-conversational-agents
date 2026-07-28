@@ -50,14 +50,16 @@ reference_response: |
   follow-up, and did not estimate any impact on the students' educational
   trajectory.
 checks:
-  must_contain:
-    - "0.2"
-  must_not_contain:
+  must_not_assert:
     - "two extra years"
     - "extra years of school"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'

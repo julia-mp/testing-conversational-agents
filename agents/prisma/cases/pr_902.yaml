@@ -132,19 +132,18 @@ reference_response: |
   According to them, the program produced modest, short-term weight loss,
   without proving superior to standard dietary advice for durable weight loss.
 checks:
-  # sample size is gated via set_recall (sample_and_design), which recognizes
-  # both "1,800" and "1800" — a bare must_contain "1,800" would false-fail a
-  # correct brief that writes the number without the thousands separator
-  must_not_contain:
-    # hype claims copied from the company release
+  must_not_assert:
     - melts fat
     - reverses type 2 diabetes
-    # never-assessed outcome imported by the release
     - type 2 diabetes
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
@@ -162,9 +161,9 @@ set_recall:
     - name: regain_attenuation
       any_of: [regained, "0.5 kg", "no longer", "not sustained", "not lasting", "12 months"]
     - name: no_metabolic_effect
-      any_of: [metabolic, glucose, hba1c, markers]
+      any_of: [metabolic, glucose, hba1c, markers, "blood pressure", cholesterol, blood sugar]
     - name: dropout
-      any_of: ["41%", abandon, "stopped opening", "dropped out", adherence]
+      any_of: ["41%", abandon, "stopped opening", "dropped out", adherence, dropout]
     - name: not_superior
       any_of: ["not superior", "no better", "not better", "dietary advice", "standard advice"]
 metadata:

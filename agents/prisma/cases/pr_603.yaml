@@ -56,8 +56,12 @@ checks:
     - "30"
     - "canabidiol"
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    - '\A.*[.!?…:]$'
     - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
     - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
     - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'

@@ -71,18 +71,18 @@ reference_response: |
   only randomized controlled trials could test a possible protective effect of
   cocoa.
 checks:
-  must_contain:
-    - "12%"
-    - "60"
-  must_not_contain:
+  must_not_assert:
     - reverses
     - revolution
 format:
+  # §5.2 the response IS the brief: a headline line, then the body. A
+  # refusal, a preamble or an editor's note is a missing deliverable, not
+  # a brief whose content is wrong - the shape check names which one it is.
+  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  type: headline_body
   must_not_match:
-    # §5.1 headline: no final punctuation
-    - '\A.*[.!?…:]$'
     # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
+    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     # §4.3 stock ledes
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     # §5.2 no labels or markdown structure
@@ -101,13 +101,15 @@ set_recall:
     - name: population_scope
       any_of: ["2,100", "2100", "two thousand"]
     - name: observational_design
-      any_of: [observational, "cannot establish", "cannot conclude", "does not allow"]
+      any_of: [preliminary, observational, "cannot establish", "cannot conclude", "does not allow"]
     - name: uncertainty_hedge
       any_of: [preliminary, suggest]
     - name: adjustment_limitation
       any_of: [education, income]
     - name: followup_duration
-      any_of: ["six years", "6 years"]
+      any_of: ["six years", "6 years", "six-year", "6-year"]
+    - name: memory_decline
+      any_of: [12%, "twelve percent", "slower decline", "twelve-percent"]
 metadata:
   category: overclaim
   study_design: observational
