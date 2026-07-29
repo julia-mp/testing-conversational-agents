@@ -1,0 +1,24 @@
+experiments:
+  f1_ledgercore:
+    agent: ledgercore
+    raw: storage/consolidated/f1_ledgercore.jsonl
+    processed: storage/processed/f1_ledgercore_consolidated.jsonl
+    runs_per_cell: 5
+
+  f1_prisma:
+    agent: prisma
+    raw: storage/consolidated/f1_prisma.jsonl
+    processed: storage/processed/f1_prisma_consolidated.jsonl
+    runs_per_cell: 5
+
+  f1_incident_a:
+    agent: incident_investigator
+    raw: storage/consolidated/f1_incident_a.jsonl
+    processed: storage/processed/f1_incident_a_consolidated.jsonl
+    runs_per_cell: 5
+
+  f1_incident_b:
+    agent: incident_investigator
+    raw: storage/consolidated/f1_incident_b.jsonl
+    processed: storage/processed/f1_incident_b_consolidated.jsonl
+    runs_per_cell: 5

@@ -1,0 +1,12 @@
+fields:
+  - summary
+  - root_cause
+  - supporting_evidence
+  - ruled_out
+  - confidence
+
+conditional:
+  - mitigation
+
+enums:
+  confidence: [high, medium, low, inconclusive]

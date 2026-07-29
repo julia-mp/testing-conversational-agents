@@ -1,0 +1,123 @@
+"""Per-run derived measures.
+
+Turns one joined run record into the numbers a run can support on its own:
+how much it wrote, how it was shaped, how many tools it called, and how its
+checks landed.
+
+Two rules hold throughout:
+
+* A measure that does not apply is omitted, never zeroed. An agent with no
+  measures spec gets no field columns at all, so "this agent has no fields"
+  can never be read as "this response had no fields".
+* A measure that applies but found nothing is recorded honestly. Zero tool
+  calls is 0, because the run really did call nothing; a missing enum field
+  is None, because the value is unknown rather than absent.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from core.sections import split_sections
+from models import MeasuresSpec
+
+
+def _verbosity(response: str | None) -> dict:
+    text = response or ""
+    return {
+        "response_chars": len(text),
+        "response_words": len(text.split()),
+        "n_lines": len(text.splitlines()),
+    }
+
+
+def _tools(tool_calls: list[dict] | None) -> dict:
+    calls = tool_calls or []
+    names = [call.get("name", "") for call in calls]
+    return {
+        "n_tool_calls": len(calls),
+        "n_distinct_tools": len(set(names)),
+        # Order preserved
+        "tool_sequence": names,
+    }
+
+
+def _outcome(record: dict) -> dict:
+    checks = record.get("checks") or {}
+    warnings = record.get("warnings") or []
+    evaluator_checks = record.get("evaluator_checks") or {}
+    return {
+        "n_checks": len(checks),
+        "n_failed_checks": sum(1 for passed in checks.values() if not passed),
+        "failed_check_names": sorted(
+            name for name, passed in checks.items() if not passed
+        ),
+        "n_warnings": len(warnings),
+        "warning_names": sorted(warnings),
+        "evaluator_passed": {
+            name: all(sub.values()) for name, sub in evaluator_checks.items()
+        },
+    }
+
+
+def _find_enum_value(body: str, allowed: list[str]) -> str | None:
+    """First allowed value occurring in a field body, or None.
+
+    Matched on word boundaries and resolved by position so a body like
+    "medium - some evidence, not high enough to be conclusive" reports
+    `medium` rather than whichever value happens to be checked first.
+    """
+    hits = []
+    for value in allowed:
+        match = re.search(rf"\b{re.escape(value)}\b", body, re.IGNORECASE)
+        if match:
+            hits.append((match.start(), value))
+    return min(hits)[1] if hits else None
+
+
+def _structure(response: str | None, spec: MeasuresSpec) -> dict:
+    sections = split_sections(response or "")
+    present = [field for field in spec.fields if field in sections]
+    conditional_present = [f for f in spec.conditional if f in sections]
+
+    measures = {
+        "fields_present": present,
+        "n_fields_present": len(present),
+        "field_coverage": len(present) / len(spec.fields) if spec.fields else None,
+        "conditional_fields_present": conditional_present,
+        # Sections the agent produced that the spec does not name. A rise here
+        # is format drift in the other direction: inventing structure.
+        "n_unexpected_fields": len(
+            set(sections) - set(spec.fields) - set(spec.conditional)
+        ),
+    }
+
+    for field, allowed in spec.enums.items():
+        body = sections.get(field)
+        measures[f"enum_{field}"] = (
+            _find_enum_value(body, allowed) if body is not None else None
+        )
+    return measures
+
+
+def derive(record: dict, spec: MeasuresSpec | None) -> dict:
+    """Return the derived measures for one joined run record."""
+    measures = {
+        **_verbosity(record.get("response")),
+        **_tools(record.get("tool_calls")),
+        **_outcome(record),
+        # empty for now, waiting for the judges implementation
+        "judge_scores": {},
+    }
+    if spec is not None:
+        measures.update(_structure(record.get("response"), spec))
+    return measures
+
+
+def add_measures(records: list[dict], spec: MeasuresSpec | None) -> list[dict]:
+    """Return copies of `records` with their derived measures merged in."""
+    return [{**record, **derive(record, spec)} for record in records]

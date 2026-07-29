@@ -7,7 +7,7 @@ The goal is to investigate whether automated tests can detect:
 1. Functional regressions
 2. Behavioral drift
 
-when an agent's model, prompt, or generation configuration changes.
+when an agent's model or prompt changes.
 
 The central idea is to adapt software regression testing concepts to LLM-based agents, where outputs are non-deterministic and traditional exact-match testing is insufficient.
 
@@ -28,10 +28,21 @@ Independent Variables:
 
 Only one variable is changed at a time.
 
+Generation configuration is NOT an independent variable. Temperature is never
+set: the parameter is omitted from every request, so each model samples at its
+own provider default. Several current models (Opus 4.7+, Sonnet 5+, GPT-5.5+,
+o-series) removed the sampling parameters outright and 400 on any value, so a
+temperature could only ever be applied to a subset of the model grid — setting
+it on some configurations and not others would make sampling covary with model
+family and confound the model comparison. Do not propose temperature sweeps or
+per-version sampling settings.
+
 Controlled Variables:
 - Test cases
 - Available tools
 - Execution conditions
+- Generation configuration (temperature omitted; max_tokens held constant
+  across all versions of a given agent)
 
 Dependent Variables:
 - Functional regression metrics

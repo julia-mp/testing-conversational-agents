@@ -88,13 +88,97 @@ def _print_stats_section(title: str, store: dict, sort_key=None) -> None:
         )
 
 
+def _format_pass_at_k(stats: dict, k: int) -> str:
+    """Render one pass@k value, flagging cells that could not support it.
+
+    pass@k is NaN when no cell has k runs, and averaged over a partial set of
+    cells when only some do. Both cases are integrity signals (a cell loses runs
+    when generations error out), so neither is printed as a bare percentage.
+    """
+    value = stats[f"pass_at_{k}"]
+    text = "n/a" if value != value else f"{value * 100:.1f}%"
+    supported = stats.get("pass_at_k_cells", {}).get(k)
+    total = stats.get("cells")
+    if supported is not None and total and supported < total:
+        text += f"  [{supported}/{total} cells; rest have n<{k}]"
+    return text
+
+
 def _print_pass_at_k(title: str, store: dict) -> None:
     print(f"\n{title}")
     print("-" * 60)
     for k in K_VALUES:
         print(f"\n  Pass@{k}")
         for group, stats in sorted(store.items()):
-            print(f"  {group:<28}{stats[f'pass_at_{k}'] * 100:.1f}%")
+            print(f"  {group:<28}{_format_pass_at_k(stats, k)}")
+
+
+def _common_prefix(names: list[str]) -> str:
+    """Longest shared `word_` prefix, so version labels can be shortened to the
+    part that actually varies without truncating anything meaningful."""
+    if len(names) < 2:
+        return ""
+    first, last = min(names), max(names)
+    cut = 0
+    for i, char in enumerate(first[: len(last)]):
+        if char != last[i]:
+            break
+        if char == "_":
+            cut = i + 1
+    return first[:cut]
+
+
+def _matrix_cell(counts: dict | None) -> str:
+    """One cell: passed/total, with `+N` marking how many of those passes
+    carried a drift warning. A cell with no runs reads as `-` rather than 0/0,
+    which would look like a failure."""
+    if not counts or not counts["total"]:
+        return "-"
+    text = f"{counts['passed']}/{counts['total']}"
+    if counts["warned"]:
+        text += f"+{counts['warned']}"
+    return text
+
+
+def print_case_version_matrix(matrix: dict, max_width: int = 100) -> None:
+    """Render the (version x case) grid, wrapping columns into chunks that fit
+    the terminal so a wide suite stays readable instead of line-wrapping into
+    noise."""
+    if not matrix:
+        return
+    versions = sorted(matrix)
+    cases = sorted({case_id for row in matrix.values() for case_id in row})
+    if not cases:
+        return
+
+    prefix = _common_prefix(versions)
+    labels = {v: (v[len(prefix):] or v) for v in versions}
+    label_width = max(len(text) for text in labels.values()) + 2
+
+    cell_width = max(
+        max(len(case_id) for case_id in cases),
+        max(
+            (len(_matrix_cell(matrix[v].get(c))) for v in versions for c in cases),
+            default=3,
+        ),
+    ) + 2
+    per_chunk = max(1, (max_width - label_width) // cell_width)
+
+    print("\nBY VERSION x CASE")
+    print("-" * 60)
+    print("  cell = passed/runs, +N = N of those passed with warnings (drift)")
+    if prefix:
+        print(f"  version prefix '{prefix}' omitted")
+
+    for start in range(0, len(cases), per_chunk):
+        chunk = cases[start:start + per_chunk]
+        print()
+        print(" " * label_width + "".join(f"{c:<{cell_width}}" for c in chunk))
+        for version in versions:
+            cells = "".join(
+                f"{_matrix_cell(matrix[version].get(c)):<{cell_width}}" for c in chunk
+            )
+            print(f"{labels[version]:<{label_width}}{cells}")
 
 
 def print_summary(summary: dict) -> None:
@@ -115,7 +199,7 @@ def print_summary(summary: dict) -> None:
     print("\nPASS@K")
     print("-" * 60)
     for k in K_VALUES:
-        print(f"Pass@{k:<2} {overall[f'pass_at_{k}'] * 100:.1f}%")
+        print(f"Pass@{k:<2} {_format_pass_at_k(overall, k)}")
 
     _print_stats_section("BY EVALUATOR", summary["by_evaluator"])
     _print_stats_section("BY VERSION", summary["by_version"])
@@ -132,3 +216,5 @@ def print_summary(summary: dict) -> None:
         summary["by_case"],
         sort_key=lambda item: item[1]["approval_rate"],
     )
+
+    print_case_version_matrix(summary.get("by_case_version", {}))

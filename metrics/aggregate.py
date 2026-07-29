@@ -1,0 +1,367 @@
+"""Cell- and config-level aggregation.
+
+Two levels above the per-run table:
+
+* cell = (version, case_id), the repeated-run unit. Everything that is only
+  definable across repetitions lives here: variance, agreement, stability.
+* config = version, the thing under test.
+
+NaN means "not measurable here" and is never averaged into anything: a cell
+with fewer runs than k contributes no pass@k, a cell that called no tools
+contributes no trace stability. Any mean that dropped values reports how many
+it kept.
+"""
+
+import statistics
+import sys
+from collections import Counter, defaultdict
+from math import isnan, nan
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from metrics.functional_metrics import (
+    K_VALUES,
+    _pass_at_k_estimate,
+    calculate_approval_rate,
+    calculate_pass_at_k,
+    calculate_warn_rate,
+    pass_at_k_support,
+)
+from models import MeasuresSpec
+
+# Identity and bookkeeping columns that are not measures.
+_NOT_A_MEASURE = {"run_number"}
+
+# Sentinel for "this evaluator did not emit this check on this run".
+_ABSENT = object()
+
+
+def _nanmean(values) -> float:
+    kept = [v for v in values if v is not None and not (isinstance(v, float) and isnan(v))]
+    return sum(kept) / len(kept) if kept else nan
+
+
+def _sd(values: list[float]) -> float:
+    """Sample standard deviation; undefined for a single observation."""
+    return statistics.stdev(values) if len(values) > 1 else nan
+
+
+def _numeric_keys(runs: list[dict]) -> list[str]:
+    """Measure keys that are numeric in every run of the cell.
+
+    Discovered rather than listed so a new measure is aggregated automatically.
+    Booleans are excluded: `passed` is an outcome, already carried by pass_rate.
+    """
+    if not runs:
+        return []
+    candidates = set(runs[0])
+    for run in runs[1:]:
+        candidates &= set(run)
+    return sorted(
+        key
+        for key in candidates - _NOT_A_MEASURE
+        if all(
+            isinstance(run[key], (int, float)) and not isinstance(run[key], bool)
+            for run in runs
+        )
+    )
+
+
+# cross-run stability
+
+
+def check_agreement(runs: list[dict]) -> float:
+    """How consistently the cell's checks land the same way across runs.
+
+    Each check is scored three-valued (True / False / absent) and gets the
+    frequency of its modal value; the result is the mean over checks. 1.0 means
+    every run produced identical check outcomes.
+    """
+    names = sorted({name for run in runs for name in (run.get("checks") or {})})
+    if not names or not runs:
+        return nan
+    agreements = []
+    for name in names:
+        values = [(run.get("checks") or {}).get(name, _ABSENT) for run in runs]
+        agreements.append(max(Counter(values).values()) / len(runs))
+    return _nanmean(agreements)
+
+
+def field_presence_agreement(runs: list[dict], spec: MeasuresSpec) -> float:
+    """How consistently the same fields appear across the cell's runs.
+
+    Per field, `2*max(p, 1-p) - 1` where p is the fraction of runs containing
+    it: 1.0 when every run agrees, 0.0 when the runs split evenly. Normalised so
+    0 (and not 0.5) is maximal instability, which keeps it comparable with the
+    other stability measures.
+    """
+    fields = list(spec.fields) + list(spec.conditional)
+    if not fields or not runs:
+        return nan
+    scores = []
+    for field in fields:
+        present = sum(
+            1 for run in runs
+            if field in (run.get("fields_present") or [])
+            or field in (run.get("conditional_fields_present") or [])
+        )
+        p = present / len(runs)
+        scores.append(2 * max(p, 1 - p) - 1)
+    return _nanmean(scores)
+
+
+def _multiset_jaccard(a: list[str], b: list[str]) -> float:
+    """Order-blind trace similarity that respects call counts.
+
+    Counts matter: three `search_logs` calls versus one is drift even though
+    the tool set is identical.
+    """
+    ca, cb = Counter(a), Counter(b)
+    if not ca and not cb:
+        return 1.0
+    intersection = sum((ca & cb).values())
+    union = sum((ca | cb).values())
+    return intersection / union
+
+
+def _normalized_lcs(a: list[str], b: list[str]) -> float:
+    """Order-aware trace similarity: 2*|LCS| / (|a| + |b|)."""
+    if not a and not b:
+        return 1.0
+    if not a or not b:
+        return 0.0
+    previous = [0] * (len(b) + 1)
+    for x in a:
+        current = [0]
+        for j, y in enumerate(b):
+            current.append(
+                previous[j] + 1 if x == y else max(current[j], previous[j + 1])
+            )
+        previous = current
+    return 2 * previous[-1] / (len(a) + len(b))
+
+
+def _pairwise_trace_stability(runs: list[dict], similarity) -> float:
+    """Mean similarity over all run pairs, or NaN if there is nothing to compare."""
+    sequences = [run.get("tool_sequence") or [] for run in runs]
+    if len(sequences) < 2 or not any(sequences):
+        # No tool use at all is not perfect stability - it is no measurement.
+        return nan
+    scores = [
+        similarity(sequences[i], sequences[j])
+        for i in range(len(sequences))
+        for j in range(i + 1, len(sequences))
+    ]
+    return _nanmean(scores)
+
+
+# cell level (a cell is a version x case id)
+
+
+def _outcome_consistency(runs: list[dict]) -> str:
+    passed = [bool(run["passed"]) for run in runs]
+    if all(passed):
+        return "all_pass"
+    if not any(passed):
+        return "all_fail"
+    return "mixed"
+
+
+def cell_metrics(runs: list[dict], spec: MeasuresSpec | None) -> dict:
+    """Aggregate one (version, case_id) cell."""
+    first = runs[0]
+    n = len(runs)
+    c = sum(1 for run in runs if run["passed"])
+
+    metrics = {
+        "version": first["version"],
+        "case_id": first["case_id"],
+        "model": first["model"],
+        "prompt": first["prompt"],
+        "category": first.get("category"),
+        "difficulty": first.get("difficulty"),
+        "n": n,
+        "c": c,
+        "pass_rate": c / n,
+        "warn_rate": calculate_warn_rate(runs),
+        "outcome_consistency": _outcome_consistency(runs),
+        "check_agreement": check_agreement(runs),
+        "tool_trace_stability_jaccard": _pairwise_trace_stability(runs, _multiset_jaccard),
+        "tool_trace_stability_lcs": _pairwise_trace_stability(runs, _normalized_lcs),
+    }
+
+    for k in K_VALUES:
+        metrics[f"pass_at_{k}"] = _pass_at_k_estimate(n, c, k)
+
+    for key in _numeric_keys(runs):
+        values = [run[key] for run in runs]
+        mean = _nanmean(values)
+        sd = _sd(values)
+        metrics[f"{key}_mean"] = mean
+        metrics[f"{key}_sd"] = sd
+        metrics[f"{key}_cv"] = sd / mean if mean else nan
+        metrics[f"{key}_min"] = min(values)
+        metrics[f"{key}_max"] = max(values)
+
+    if spec is not None:
+        metrics["field_presence_agreement"] = field_presence_agreement(runs, spec)
+        for field in spec.enums:
+            values = [run.get(f"enum_{field}") for run in runs]
+            counts = Counter(v for v in values if v is not None)
+            metrics[f"enum_{field}_mode"] = counts.most_common(1)[0][0] if counts else None
+            metrics[f"enum_{field}_distinct"] = len(counts)
+
+    return metrics
+
+
+def cell_table(records: list[dict], spec: MeasuresSpec | None) -> list[dict]:
+    grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for record in records:
+        grouped[(record["version"], record["case_id"])].append(record)
+    return [
+        cell_metrics(runs, spec)
+        for _, runs in sorted(grouped.items())
+    ]
+
+
+# config level
+
+
+def _inventory(records: list[dict], list_key: str) -> dict:
+    """Frequency of each name in a list-valued run field.
+
+    Reports occurrences and the number of distinct cells affected: one case
+    failing the same check five times and five cases failing it once are very
+    different findings, and the raw count cannot tell them apart.
+    """
+    occurrences: Counter = Counter()
+    cells_affected: dict[str, set] = defaultdict(set)
+    for record in records:
+        for name in record.get(list_key) or []:
+            occurrences[name] += 1
+            cells_affected[name].add((record["version"], record["case_id"]))
+    return {
+        name: {"count": count, "cells": len(cells_affected[name])}
+        for name, count in occurrences.most_common()
+    }
+
+
+def config_metrics(
+    records: list[dict],
+    cells: list[dict],
+    spec: MeasuresSpec | None,
+) -> dict:
+    """Aggregate one version across all its cells."""
+    first = records[0]
+    metrics = {
+        "version": first["version"],
+        "model": first["model"],
+        "prompt": first["prompt"],
+        "n_runs": len(records),
+        "n_cells": len(cells),
+        "approval_rate": calculate_approval_rate(records),
+        "warn_rate": calculate_warn_rate(records),
+    }
+
+    for k in K_VALUES:
+        supported, total = pass_at_k_support(records, k)
+        metrics[f"pass_at_{k}"] = calculate_pass_at_k(records, k)
+        metrics[f"pass_at_{k}_cells"] = supported
+        if supported != total:
+            metrics[f"pass_at_{k}_unsupported_cells"] = total - supported
+
+    # Flakiness: how much of the pass@5 ceiling is unreachable in one attempt.
+    metrics["flakiness_gap"] = metrics[f"pass_at_{K_VALUES[-1]}"] - metrics["pass_at_1"]
+
+    consistency = Counter(cell["outcome_consistency"] for cell in cells)
+    for label in ("all_pass", "all_fail", "mixed"):
+        metrics[f"cells_{label}"] = consistency.get(label, 0)
+
+    # Stability measures average over cells, skipping cells where they are
+    # undefined; report the surviving denominator alongside.
+    for key in ("check_agreement", "tool_trace_stability_jaccard",
+                "tool_trace_stability_lcs", "field_presence_agreement"):
+        values = [cell[key] for cell in cells if key in cell]
+        measured = [v for v in values if not (isinstance(v, float) and isnan(v))]
+        if not values:
+            continue
+        metrics[key] = _nanmean(values)
+        metrics[f"{key}_cells"] = len(measured)
+
+    # Within-cell sd is run-to-run noise for a fixed task; between-cell sd is
+    # how much the cases differ. Collapsing them into one number would hide
+    # which of the two a configuration is actually varying in.
+    for key in _numeric_keys(records):
+        metrics[f"{key}_mean"] = _nanmean([record[key] for record in records])
+        metrics[f"{key}_within_cell_sd"] = _nanmean(
+            [cell[f"{key}_sd"] for cell in cells if f"{key}_sd" in cell]
+        )
+        cell_means = [cell[f"{key}_mean"] for cell in cells if f"{key}_mean" in cell]
+        metrics[f"{key}_between_cell_sd"] = _sd(cell_means)
+
+    return metrics
+
+
+def config_table(
+    records: list[dict],
+    cells: list[dict],
+    spec: MeasuresSpec | None,
+) -> list[dict]:
+    by_version: dict[str, list[dict]] = defaultdict(list)
+    for record in records:
+        by_version[record["version"]].append(record)
+    cells_by_version: dict[str, list[dict]] = defaultdict(list)
+    for cell in cells:
+        cells_by_version[cell["version"]].append(cell)
+    return [
+        config_metrics(rows, cells_by_version[version], spec)
+        for version, rows in sorted(by_version.items())
+    ]
+
+
+# nested breakdown
+
+
+def _rate_by(records: list[dict], key: str) -> dict:
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for record in records:
+        value = record.get(key)
+        if value is not None:
+            grouped[value].append(record)
+    return {
+        value: {
+            "n_runs": len(rows),
+            "approval_rate": calculate_approval_rate(rows),
+            "warn_rate": calculate_warn_rate(rows),
+        }
+        for value, rows in sorted(grouped.items())
+    }
+
+
+def summary(records: list[dict], cells: list[dict], spec: MeasuresSpec | None) -> dict:
+    by_version: dict[str, list[dict]] = defaultdict(list)
+    for record in records:
+        by_version[record["version"]].append(record)
+
+    out = {}
+    for version, rows in sorted(by_version.items()):
+        entry = {
+            "failed_checks": _inventory(rows, "failed_check_names"),
+            "warnings": _inventory(rows, "warning_names"),
+            "by_category": _rate_by(rows, "category"),
+            "by_difficulty": _rate_by(rows, "difficulty"),
+        }
+        if spec is not None:
+            entry["enum_distributions"] = {
+                field: dict(
+                    Counter(
+                        row.get(f"enum_{field}") or "(missing)" for row in rows
+                    ).most_common()
+                )
+                for field in spec.enums
+            }
+        out[version] = entry
+    return out

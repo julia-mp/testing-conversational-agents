@@ -1,5 +1,6 @@
 from .agent_response import AgentResponse, ToolCall
 from .config import AgentVersion, GenerationConfig, ExperimentConfig
+from .measures import MeasuresSpec
 from .results import ExecutionResult, EvaluatorResult, EvaluationResult, Status
 from .case import (
     Case,
