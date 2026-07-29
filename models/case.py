@@ -11,12 +11,26 @@ class DeterministicChecks(BaseModel):
     section and forbidden in another - the check is where the answer lands, not
     just that it appears. Section names are supplied by the case, not fixed in
     code: the evaluator splits the response on generic `label:` headers, so this
-    stays agent-agnostic. Every term is an individual gating check.
+    stays agent-agnostic. Every `must_*` term is an individual gating check.
+
+    `must_not_assert` is the polarity-aware form of `must_not_contain`: the term
+    fails only where the response states it in its own voice, not where it names
+    it to attribute or deny it. Use it whenever a correct answer may legitimately
+    quote the forbidden claim in order to reject it - the whole task of a
+    correction agent - and reserve plain `must_not_contain` for terms no correct
+    answer would write under any framing.
+
+    `should_contain`/`should_not_contain` are the non-gating counterparts: a
+    miss is emitted as a warning rather than a failed check,
+    so the run still counts as functionally passing.
     """
     must_contain: list[str] = []
     must_not_contain: list[str] = []
+    must_not_assert: list[str] = []
     must_contain_in: dict[str, list[str]] = {}
     must_not_contain_in: dict[str, list[str]] = {}
+    should_contain: list[str] = []
+    should_not_contain: list[str] = []
 
 class ConversationTurn(BaseModel):
     """One scripted prior turn of a multi-turn case.

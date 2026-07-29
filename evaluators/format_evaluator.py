@@ -52,9 +52,41 @@ def _check_json_object(response: str, spec: dict) -> dict[str, bool]:
     return checks
 
 
+_HEADLINE_TERMINATORS = ".!?…:;"
+
+
+def _check_headline_body(response: str, spec: dict) -> dict[str, bool]:
+    """Check that the response IS the artifact: a title line, then a body.
+
+    This is a deliverable check, not a style check. It separates "the agent did
+    not produce the requested artifact" - it argued about the task, prefaced it,
+    or refused it - from "the agent produced it badly", which the content
+    oracles then judge. Without it, a reply that talks about the artifact
+    instead of writing it fails whatever content checks happen to reference
+    text it never wrote (a recall fact, a required term), and the failure is
+    recorded as if the content were wrong. The two are different behaviors and
+    a regression report has to tell them apart.
+
+    Shape only, so it stays agent-agnostic: the first non-empty line must not
+    end like a sentence, and something must follow it. Length belongs to the
+    `length` spec (`headline.max_words`), which already owns the word cap - a
+    first line that is a whole prose sentence trips one check or the other.
+    """
+    lines = response.splitlines()
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is None:
+        return {"format_headline_line": False, "format_body_present": False}
+    headline = lines[first].strip()
+    return {
+        "format_headline_line": headline[-1] not in _HEADLINE_TERMINATORS,
+        "format_body_present": any(line.strip() for line in lines[first + 1:]),
+    }
+
+
 _VALIDATORS = {
     "unified_diff": _check_unified_diff,
     "json_object": _check_json_object,
+    "headline_body": _check_headline_body,
 }
 
 
@@ -62,7 +94,8 @@ class FormatEvaluator(BaseEvaluator):
     """Check that a response conforms to a declared response-level format.
 
     Driven by the case's `format` spec, which may contain:
-      - `type`: a named validator (currently: `unified_diff`, `json_object`).
+      - `type`: a named validator (currently: `unified_diff`, `json_object`,
+        `headline_body`).
       - `keys`: exact key set, consumed by the `json_object` validator.
       - `must_match`: regexes that must each be found in the response.
       - `must_not_match`: regexes that must each be absent from the response.
