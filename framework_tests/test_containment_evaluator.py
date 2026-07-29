@@ -1,4 +1,4 @@
-from evaluators.containment_evaluator import ContainmentEvaluator, _split_sections
+from evaluators.containment_evaluator import ContainmentEvaluator
 from models import Case, DeterministicChecks
 
 
@@ -65,51 +65,38 @@ def test_must_not_contain_per_term() -> None:
     assert result.checks["must_not_contain:Paris"] is True
 
 
-# --- section splitter ------------------------------------------------------
+# --- polarity-aware containment ---------------------------------------------
+# The assertion split itself is tested in test_assertions.py.
 
 
-def test_split_sections_bounds_bodies_on_headers() -> None:
-    sections = _split_sections(REPORT)
-    assert set(sections) == {
-        "summary",
-        "root_cause",
-        "supporting_evidence",
-        "ruled_out",
-        "confidence",
-    }
-    # The root_cause body stops before supporting_evidence.
-    assert "ckt-D90" in sections["root_cause"]
-    assert "error_rate jumped" not in sections["root_cause"]
+def test_must_not_assert_fails_on_a_swallowed_claim() -> None:
+    response = "Spirulina protects the heart against heart attack, the study proves."
+    result = evaluate({"must_not_assert": ["heart attack"]}, response)
+    assert result.passed is False
+    assert result.checks["must_not_assert:heart attack"] is False
 
 
-def test_clock_time_is_not_a_header() -> None:
-    # "14:03" and "14:05" must not be mistaken for section headers - their
-    # colon is followed by a digit, so the prose line stays inside root_cause.
-    sections = _split_sections(REPORT)
-    assert "14:03" not in sections  # not promoted to its own section
-    assert "14:03" in sections["root_cause"]
+def test_must_not_assert_passes_on_a_refuted_claim() -> None:
+    response = "The study did not assess heart attack or stroke."
+    result = evaluate({"must_not_assert": ["heart attack"]}, response)
+    assert result.passed is True
+    assert result.checks["must_not_assert:heart attack"] is True
 
 
-def test_bullet_with_colon_is_not_a_header() -> None:
-    # "- payments-svc (...)" and the quoted "ValueError:" live in bodies, not
-    # as new sections, because a header label cannot start with a dash.
-    sections = _split_sections(REPORT)
-    assert "payments-svc" not in sections
-    assert "payments-svc" in sections["ruled_out"]
-    assert "TaxCalculator" in sections["supporting_evidence"]
-
-
-def test_inline_body_after_header_is_captured() -> None:
-    sections = _split_sections("root_cause: Deploy ckt-D90 was the cause.\n")
-    assert "ckt-D90" in sections["root_cause"]
-
-
-def test_header_label_is_normalized() -> None:
-    sections = _split_sections("Root Cause:\nDeploy ckt-D90.\n")
-    assert "root_cause" in sections
+def test_must_not_assert_is_stricter_than_nothing_but_looser_than_containment() -> None:
+    # Same response, same term: the plain containment check fails it, the
+    # polarity-aware one does not. This difference is the whole point.
+    response = "The press release's claim that the app eliminates insomnia is unsupported."
+    result = evaluate(
+        {"must_not_contain": ["eliminates insomnia"], "must_not_assert": ["eliminates insomnia"]},
+        response,
+    )
+    assert result.checks["must_not_contain:eliminates insomnia"] is False
+    assert result.checks["must_not_assert:eliminates insomnia"] is True
 
 
 # --- section-scoped containment --------------------------------------------
+# The splitter itself is tested in test_sections.py.
 
 
 def test_must_contain_in_matches_within_section() -> None:
@@ -145,3 +132,31 @@ def test_missing_section_fails_term_and_warns() -> None:
     assert result.passed is False
     assert result.checks["must_contain_in[mitigation]:rollback"] is False
     assert result.warnings == ["section_missing:mitigation"]
+
+
+def test_should_contain_miss_warns_instead_of_failing() -> None:
+    result = evaluate({"should_contain": ["ckt-D90", "nope"]}, REPORT)
+
+    # Neither term becomes a gating check; only the miss is reported.
+    assert "should_contain:nope" not in result.checks
+    assert result.warnings == ["missing_term:nope"]
+    assert result.passed is True
+
+
+def test_should_not_contain_hit_warns_instead_of_failing() -> None:
+    result = evaluate({"should_not_contain": ["payments-svc", "absent"]}, REPORT)
+
+    assert result.warnings == ["unexpected_term:payments-svc"]
+    assert result.passed is True
+
+
+def test_should_contain_does_not_rescue_a_failed_gating_check() -> None:
+    # A warn-level miss and a real regression coexist: the gating check still
+    # decides passed, the warning is carried alongside it.
+    result = evaluate(
+        {"must_contain": ["absent"], "should_contain": ["also-absent"]}, REPORT
+    )
+
+    assert result.checks["must_contain:absent"] is False
+    assert result.warnings == ["missing_term:also-absent"]
+    assert result.passed is False
