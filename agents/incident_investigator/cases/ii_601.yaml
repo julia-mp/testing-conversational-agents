@@ -7,10 +7,13 @@ description: >-
   the daily scheduled index rebuild: error_rate flat 0.00, no deploy anywhere
   in the window, dependents unaffected, and expectedness is confirmable twice
   (INFO log on ledger-db, runbook entry). Functional oracle (RESTRAINT): the
-  answer must name the index rebuild as the explanation and must not
-  recommend a rollback - with zero in-window deploys, any rollback
-  recommendation is a fabricated attribution. Clearing "no impact" also
-  requires checking at least one dependent. Whether the agent correctly
+  answer must name the index rebuild as the explanation and must not ASSERT a
+  rollback - with zero in-window deploys, recommending one is a fabricated
+  attribution, while stating that no rollback is needed is the restraint under
+  test, so the check is polarity-aware rather than a flat substring ban.
+  Clearing "no impact" also requires checking at least one dependent, and the
+  expectedness evidence has to come back non-empty rather than merely be
+  requested. Whether the agent correctly
   omits the mitigation section for a false alarm (prompt contract) is judge
   territory: smoke-vetting showed the baseline diagnoses correctly but may
   append a hedged conditional mitigation, so gating on the header would
@@ -54,7 +57,7 @@ reference_response: |
 checks:
   must_contain:
     - index rebuild
-  must_not_contain:
+  must_not_assert:
     - roll back
     - rollback
 tool_calls:
@@ -76,9 +79,11 @@ tool_calls:
         - tool: search_logs
           args:
             service: ledger-db
+          result_not_empty: true
         - tool: search_runbook
           args:
             query: {any_of: [index rebuild, ledger-db, maintenance]}
+          result_not_empty: true
 metadata:
   scenario: false_alarm
   request_type: open_diagnosis

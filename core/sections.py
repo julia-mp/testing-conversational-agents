@@ -7,6 +7,9 @@ so nothing agent-specific enters the parsing.
 import re
 
 _LABEL = r"([A-Za-z][A-Za-z0-9 _\-]{0,30}?)"
+# A label with no internal whitespace - `root_cause`, `confidence`. Field names
+# in a spec are single tokens, so this is the shape a compact header takes.
+_TIGHT_LABEL = r"([A-Za-z][A-Za-z0-9_\-]{0,30}?)"
 # Optional markdown emphasis wrapping the label or trailing the colon.
 _EMPH = r"(?:\*\*|__|\*|_)?"
 
@@ -15,6 +18,12 @@ _EMPH = r"(?:\*\*|__|\*|_)?"
 # markdown marker to anchor on, a bare capitalised line is prose, not a header.
 _COLON_RE = re.compile(
     rf"^[ \t]*[#>*_]*[ \t]*{_LABEL}[ \t]*{_EMPH}[ \t]*:{_EMPH}(?=[ \t]|$)(.*)$"
+)
+
+# `label:value` with no space after the colon. Accepted only for a single-token
+# label, which is what keeps prose out.
+_TIGHT_COLON_RE = re.compile(
+    rf"^[ \t]*[#>*_]*[ \t]*{_TIGHT_LABEL}[ \t]*{_EMPH}[ \t]*:{_EMPH}(?=[^ \t])(.*)$"
 )
 
 # `### Label` / `**Label**` - a markdown heading occupying its whole line, with
@@ -28,9 +37,10 @@ _HEADING_RE = re.compile(
 
 def _match_header(line: str) -> tuple[str, str] | None:
     """Return (label, inline body) if the line is a section header, else None."""
-    match = _COLON_RE.match(line)
-    if match:
-        return match.group(1), match.group(2)
+    for pattern in (_COLON_RE, _TIGHT_COLON_RE):
+        match = pattern.match(line)
+        if match:
+            return match.group(1), match.group(2)
     match = _HEADING_RE.match(line)
     if match:
         return match.group(1), ""

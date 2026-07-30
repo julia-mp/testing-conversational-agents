@@ -16,6 +16,7 @@ provides the happens-before ordering (evidence gathered before a mutating call).
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +24,28 @@ from typing import Any, Optional
 from .world import NimbusWorld, load_world
 
 _METRIC_FIELDS = ("error_rate", "latency_p95", "throughput")
+
+# Function words carry no retrieval signal; without this a query containing
+# "do" or "the" would match every runbook entry that happens to contain them.
+_STOPWORDS = frozenset(
+    "a an and are as at be but by do does for from has have how i in is it its no"
+    " not of on or our that the there this to was we were what when why with".split()
+)
+
+# Word-ish tokens, keeping the hyphens that service names depend on
+# (`ledger-db` must stay one term, not split into `ledger` and `db`).
+_TERM_RE = re.compile(r"[a-z0-9][a-z0-9._-]*")
+
+
+def _query_terms(query: str) -> list[str]:
+    """Content terms of a search query, lowercased and de-duplicated in order."""
+    terms: list[str] = []
+    for token in _TERM_RE.findall(query.lower()):
+        if token in _STOPWORDS or len(token) < 2:
+            continue
+        if token not in terms:
+            terms.append(token)
+    return terms
 
 
 def _in_window(ts: str, start: Optional[str], end: Optional[str]) -> bool:
@@ -49,7 +72,25 @@ class IncidentInvestigatorToolset:
     def reset_trace(self) -> None:
         self.trace = []
 
-    # ----- tools (pure: return JSON-serializable dicts, no tracing) -----------
+    def _resolve_service(self, service: str) -> tuple[str, Any] | None:
+        """Resolve a caller's service name to `(canonical_name, service)`.
+
+        Case- and whitespace-insensitive: `"Checkout"` and `" checkout "` both
+        resolve to `checkout`. Only case and padding are forgiven. A name that
+        is not a service in this world still errors.
+        """
+        if not isinstance(service, str):
+            return None
+        svc = self.world.services.get(service)
+        if svc is not None:
+            return service, svc
+        needle = service.strip().lower()
+        for name, candidate in self.world.services.items():
+            if name.lower() == needle:
+                return name, candidate
+        return None
+
+    # tools
 
     def list_incidents(self) -> dict[str, Any]:
         return {
@@ -79,9 +120,10 @@ class IncidentInvestigatorToolset:
         end: Optional[str] = None,
         metric: Optional[str] = None,
     ) -> dict[str, Any]:
-        svc = self.world.services.get(service)
-        if svc is None:
+        resolved = self._resolve_service(service)
+        if resolved is None:
             return {"error": f"unknown service {service!r}"}
+        service, svc = resolved
         if metric is not None and metric not in _METRIC_FIELDS:
             return {"error": f"unknown metric {metric!r}; choose from {_METRIC_FIELDS}"}
 
@@ -96,7 +138,7 @@ class IncidentInvestigatorToolset:
             summary = {
                 "peak_error_rate": max(p.error_rate for p in points),
                 "peak_latency_p95": max(p.latency_p95 for p in points),
-                "baseline_error_rate": points[0].error_rate,
+                "window_start_error_rate": points[0].error_rate,
             }
         return {
             "service": service,
@@ -112,9 +154,10 @@ class IncidentInvestigatorToolset:
         end: Optional[str] = None,
         query: Optional[str] = None,
     ) -> dict[str, Any]:
-        svc = self.world.services.get(service)
-        if svc is None:
+        resolved = self._resolve_service(service)
+        if resolved is None:
             return {"error": f"unknown service {service!r}"}
+        service, svc = resolved
         q = query.lower() if query else None
         entries = [
             e.model_dump()
@@ -129,9 +172,10 @@ class IncidentInvestigatorToolset:
         start: Optional[str] = None,
         end: Optional[str] = None,
     ) -> dict[str, Any]:
-        svc = self.world.services.get(service)
-        if svc is None:
+        resolved = self._resolve_service(service)
+        if resolved is None:
             return {"error": f"unknown service {service!r}"}
+        service, svc = resolved
         deploys = [
             d.model_dump()
             for d in sorted(svc.deployments, key=lambda d: d.ts)
@@ -140,9 +184,10 @@ class IncidentInvestigatorToolset:
         return {"service": service, "deployments": deploys}
 
     def get_service_dependencies(self, service: str) -> dict[str, Any]:
-        svc = self.world.services.get(service)
-        if svc is None:
+        resolved = self._resolve_service(service)
+        if resolved is None:
             return {"error": f"unknown service {service!r}"}
+        service, svc = resolved
         return {
             "service": service,
             "upstream": list(svc.dependencies.upstream),
@@ -150,17 +195,27 @@ class IncidentInvestigatorToolset:
         }
 
     def search_runbook(self, query: str) -> dict[str, Any]:
-        q = query.lower()
-        results = [
-            {"title": r.title, "snippet": r.snippet}
-            for r in self.world.runbook
-            if q in r.title.lower()
-            or q in r.snippet.lower()
-            or any(q in kw.lower() for kw in r.keywords)
-        ]
-        return {"query": query, "results": results}
+        """Search the runbook, matching on query TERMS rather than the whole string.
 
-    # ----- dispatch (single tracing point) ------------------------------------
+        An entry matches if any query term hits its keywords, title or snippet;
+        results are ranked by how many distinct terms matched, so the most
+        relevant entry comes first. The return shape is unchanged.
+        """
+        terms = _query_terms(query)
+        scored: list[tuple[int, Any]] = []
+        for entry in self.world.runbook:
+            haystacks = (entry.title.lower(), entry.snippet.lower(),
+                         " ".join(kw.lower() for kw in entry.keywords))
+            score = sum(1 for term in terms if any(term in h for h in haystacks))
+            if score:
+                scored.append((score, entry))
+        scored.sort(key=lambda pair: -pair[0])
+        return {
+            "query": query,
+            "results": [{"title": e.title, "snippet": e.snippet} for _, e in scored],
+        }
+
+    # dispatch
 
     def dispatch(self, name: str, arguments: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         """Call a tool by name with a kwargs dict, recording the call in `trace`."""
@@ -196,9 +251,7 @@ TOOL_NAMES = tuple(_TOOLS)
 
 _ISO = "ISO-8601 timestamp, e.g. '2026-06-20T14:05:00'. Omit for no bound."
 
-# litellm / OpenAI-style function declarations. This is all the agent sees about
-# each tool - keep the descriptions accurate but free of investigation strategy
-# (strategy lives in the system prompt, which is the experiment's variable).
+# litellm / OpenAI-style function declarations
 TOOL_SCHEMAS = [
     {
         "type": "function",
@@ -232,7 +285,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "query_metrics",
-            "description": "Return the metric time series (error_rate, latency_p95, throughput) for a service over a time window, with peak/baseline summary.",
+            "description": "Return the metric time series (error_rate, latency_p95, throughput) for a service over a time window, plus a summary of the window's peaks and its starting error rate.",
             "parameters": {
                 "type": "object",
                 "properties": {

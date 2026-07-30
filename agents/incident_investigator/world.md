@@ -118,8 +118,11 @@ graça). É uma chamada de orientação - opcional, não é evidência discrimin
 
 **4. `query_metrics(service, start?, end?, metric?)`** - série temporal das métricas
 (`error_rate`, `latency_p95`, `throughput`) do serviço na janela, ordenada por `ts`,
-mais um `summary` com `peak_error_rate`, `peak_latency_p95` e `baseline_error_rate`
-(= o primeiro ponto da janela). `metric` (enum) restringe a uma única métrica; janela
+mais um `summary` com `peak_error_rate`, `peak_latency_p95` e
+`window_start_error_rate` (= o primeiro ponto da janela pedida - deliberadamente
+NÃO é uma baseline pré-incidente: uma janela que começa no onset devolve o valor
+já degradado, e cabe ao agente escolher uma janela que inclua o período saudável).
+`metric` (enum) restringe a uma única métrica; janela
 aberta se `start`/`end` forem omitidos. **É daqui que o agente infere o instante de
 início do erro (onset)** - que então delimita as janelas das chamadas seguintes.
 Retorna `{error: ...}` para serviço ou métrica inválidos.

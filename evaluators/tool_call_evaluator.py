@@ -33,8 +33,23 @@ def _args_match(constraint_args: dict[str, Any], call: ToolCall) -> bool:
     return True
 
 
+def _result_is_empty(result: Any) -> bool:
+    if result is None:
+        return False
+    if isinstance(result, dict):
+        if "error" in result:
+            return True
+        payloads = [v for v in result.values() if isinstance(v, list)]
+        return bool(payloads) and not any(payloads)
+    if isinstance(result, (list, str)):
+        return not result
+    return False
+
+
 def _required_satisfied_by(required: RequiredToolCall, call: ToolCall) -> bool:
-    return call.name == required.tool and _args_match(required.args, call)
+    if call.name != required.tool or not _args_match(required.args, call):
+        return False
+    return not (required.result_not_empty and _result_is_empty(call.result))
 
 
 def _forbidden_hits(forbidden: ForbiddenToolCall, call: ToolCall) -> bool:

@@ -156,12 +156,17 @@ def list_cases(agent_name: str) -> None:
     for case in cases:
         checks_info = ""
         if case.checks:
-            parts = []
-            if case.checks.must_contain:
-                parts.append(f"must_contain({len(case.checks.must_contain)})")
-            if case.checks.must_not_contain:
-                parts.append(f"must_not_contain({len(case.checks.must_not_contain)})")
-            checks_info = " [checks: " + ", ".join(parts) + "]"
+            counts = {
+                "must_contain": len(case.checks.must_contain),
+                "must_not_contain": len(case.checks.must_not_contain),
+                "must_not_assert": len(case.checks.must_not_assert),
+                "must_contain_in": sum(len(t) for t in case.checks.must_contain_in.values()),
+                "must_not_contain_in": sum(
+                    len(t) for t in case.checks.must_not_contain_in.values()
+                ),
+            }
+            parts = [f"{name}({n})" for name, n in counts.items() if n]
+            checks_info = " [checks: " + ", ".join(parts) + "]" if parts else ""
         structural_info = f" [structural: {', '.join(f'{k}={v}' for k, v in case.structural.items())}]" if case.structural else ""
         unit_info = f" [unit_tests: {len(case.unit_tests)}]" if case.unit_tests else ""
         print(f"  {case.id:<12}  {case.category:<12}  {case.difficulty:<8}  {case.description[:50]}{checks_info}{structural_info}{unit_info}")

@@ -82,9 +82,13 @@ metrics:
 - `query_metrics(service, start?, end?, metric?)` returns the points whose `ts`
   falls in `[start, end]` (inclusive, either bound omittable), plus a `summary`:
   - `peak_error_rate`, `peak_latency_p95` = max over the windowed points
-  - `baseline_error_rate` = **the first point in the window** (`points[0]`)
-- ⇒ Always include **one healthy pre-incident point** so `baseline_error_rate`
-  reads ~0 and the onset is visible as the jump to the next point.
+  - `window_start_error_rate` = **the first point in the window** (`points[0]`),
+    named for the window edge because that is all it is: a caller who windows
+    from the onset gets the already-degraded value back. It is deliberately not
+    a pre-incident baseline - choosing a window that spans the healthy period is
+    the agent's job, and one the pilot showed models get wrong.
+- ⇒ Always include **one healthy pre-incident point** so a correctly windowed
+  query reads ~0 and the onset is visible as the jump to the next point.
 
 ### `logs[]` (LogEntry) → `search_logs`
 ```yaml

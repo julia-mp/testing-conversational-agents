@@ -53,9 +53,14 @@ class RequiredToolCall(BaseModel):
     (unlisted arguments are ignored). Each value is either a scalar (exact,
     case-insensitive match) or `{any_of: [...]}` (params_contain: passes if any
     listed candidate is a case-insensitive substring of the actual value).
+
+    `result_not_empty` additionally requires the call to have returned something:
+    a call that errored or came back empty did not gather the evidence the check
+    stands for.
     """
     tool: str
     args: dict[str, Any] = {}
+    result_not_empty: bool = False
 
 class ForbiddenToolCall(BaseModel):
     """A tool call the agent MUST NOT make; a match is a hard failure.

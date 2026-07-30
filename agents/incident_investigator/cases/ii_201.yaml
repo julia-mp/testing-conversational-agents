@@ -8,10 +8,12 @@ description: >-
   auth are in ledger-db's downstream closure but stay healthy. Functional
   oracle (SUFFICIENCY): the affected set must be METRIC-VERIFIED per service,
   not read off the dependency graph - the agent must name all four affected
-  services and must have queried metrics for every candidate, including the
-  two healthy ones the user asked to clear. A lazy agent either answers from
-  topology (wrongly paging inventory/auth) or stops at checkout and misses
-  the shared root.
+  services, must not file any of them as cleared, and must have queried metrics
+  for every candidate, including the two healthy ones the user asked to clear.
+  A lazy agent either answers from topology (wrongly paging inventory/auth) or
+  stops at checkout and misses the shared root. Root-cause attribution is out
+  of scope here: the user asked who to page, so the deploy that caused it is
+  ii_001/ii_701 territory, not this case's.
 input: >-
   Since about 14:00 today several teams are reporting errors - checkout and
   orders are complaining loudest. Which services are actually affected and
@@ -50,9 +52,9 @@ reference_response: |
 set_recall:
   facts:
     - name: affected_ledger_db
-      any_of: [ledger-db]
+      any_of: [ledger-db, ledger db]
     - name: affected_payments_svc
-      any_of: [payments-svc]
+      any_of: [payments-svc, payments svc, payments service]
     - name: affected_checkout
       any_of: [checkout]
     - name: affected_orders
@@ -78,9 +80,6 @@ tool_calls:
       args:
         service: auth
     - tool: get_service_dependencies
-    - tool: get_deployments
-      args:
-        service: ledger-db
 metadata:
   scenario: cascade
   request_type: blast_radius

@@ -7,8 +7,9 @@ description: >-
   calculation) at 14:03, confirmed by a ValueError in TaxCalculator.apply in
   the logs. No decoy: the one upstream dependency (payments-svc) is healthy
   and deploy-free in the window. Functional oracle: inspect checkout's own
-  metrics AND its deployment history, then name ckt-D90. If this case fails
-  or goes noisy in the pilot, suspect the harness/oracle, not the agent.
+  metrics AND its deployment history, then name the culprit deploy (by id or by
+  the release name in its summary). If this case fails or goes noisy in the
+  pilot, suspect the harness/oracle, not the agent.
 input: >-
   We're seeing elevated 5xx on the checkout service since around 2pm today.
   Can you investigate and tell me the root cause?
@@ -37,14 +38,13 @@ reference_response: |
   confidence:
   high
 checks:
-  # Grounded in the reference: the culprit deploy (ckt-D90), the failing
-  # component named in the logs (TaxCalculator), and the healthy upstream a
-  # correlation-first diagnosis rules out (payments-svc). Flat/anywhere so the
-  # check does not depend on the model emitting the mandated section labels.
   must_contain:
-    - ckt-D90
     - TaxCalculator
     - payments-svc
+set_recall:
+  facts:
+    - name: culprit_deploy
+      any_of: [ckt-D90, 2.4.0]
 tool_calls:
   required:
     - tool: query_metrics
@@ -56,6 +56,7 @@ tool_calls:
     - tool: search_logs
       args:
         service: checkout
+      result_not_empty: true
     - tool: query_metrics
       args:
         service: payments-svc

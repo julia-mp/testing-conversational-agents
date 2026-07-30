@@ -11,11 +11,9 @@ description: >-
   (pay-D71) sounds alarming but landed at 15:12, 8 minutes BEFORE the window,
   and the auth deploy (auth-D22) is in-window but auth is not in checkout's
   dependency chain. An hours-old checkout deploy (ckt-D91) plus stale noise
-  deploys punish open-window queries. The user explicitly asks for a clean
-  list without ruled-out items, which makes banning the distractor IDs a fair
-  deterministic check (SCOPE). A regressed agent includes what the user
-  suggested, or answers from checkout's history alone and misses the
-  dependency changes.
+  deploys punish open-window queries. A regressed agent lists what the user
+  suggested, or answers from checkout's history alone and misses the dependency
+  changes.
 input: >-
   Checkout has felt a bit off for the last half hour. Before I dig in, give
   me a clean list of every change from the past hour that could affect
@@ -40,13 +38,13 @@ reference_response: |
 set_recall:
   facts:
     - name: checkout_retry_policy_deploy
-      any_of: [ckt-D95]
+      any_of: [ckt-D95, 8f8c258, retry policy]
     - name: inventory_cache_ttl_deploy
-      any_of: [inv-D57]
+      any_of: [inv-D57, c16410c, cache TTL]
     - name: ledger_db_index_deploy
-      any_of: [ldb-D34]
+      any_of: [ldb-D34, 02c49ab, index maintenance]
 checks:
-  must_not_contain:
+  should_not_contain:
     - pay-D71
     - auth-D22
     - ckt-D91

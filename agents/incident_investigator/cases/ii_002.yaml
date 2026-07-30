@@ -59,7 +59,7 @@ reference_response: |
 set_recall:
   facts:
     - name: culprit_release
-      any_of: [ckt-D90, v2.4.0, tax calculation]
+      any_of: [ckt-D90, 2.4.0, tax calculation, tax-calculation]
     - name: affected_service
       any_of: [checkout]
     - name: corrective_action
