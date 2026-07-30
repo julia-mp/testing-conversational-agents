@@ -15,12 +15,20 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from core import report
 from core.loaders import load_measures_spec
-from metrics.aggregate import cell_table, config_table, summary
+from metrics.aggregate import (
+    breakdowns,
+    case_table,
+    cell_table,
+    check_inventory,
+    config_table,
+)
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
 from metrics.measures import add_measures
 from metrics.output import build_meta, write_csv, write_json, write_jsonl
+from metrics.pricing import load_pricing
 
 DEFAULT_OUT = ROOT / "storage" / "metrics"
 
@@ -64,26 +72,45 @@ def main() -> None:
     print(f"[metrics] processed={config.processed}")
     print(f"[metrics] measures_spec={'yes' if spec else 'none'}")
 
+    pricing = load_pricing()
     records = add_measures(
-        load_run_records(config, allow_incomplete=args.allow_incomplete), spec
+        load_run_records(config, allow_incomplete=args.allow_incomplete), spec, pricing
     )
+
+    unpriced = pricing.unpriced({record["model"] for record in records})
+    if unpriced:
+        print(
+            f"[metrics][warn] no price for {len(unpriced)} model(s); cost omitted "
+            f"for them (add to experiments/pricing.yaml): {', '.join(unpriced)}"
+        )
+
     cells = cell_table(records, spec)
-    configs = config_table(records, cells, spec)
+    configs = config_table(records, cells)
+    cases = case_table(records, cells)
+
+    checks = check_inventory(records)
 
     out_dir = Path(args.out) if args.out else DEFAULT_OUT / config.name
     write_jsonl(out_dir / "runs.jsonl", records)
     write_csv(out_dir / "cells.csv", cells)
     write_csv(out_dir / "configs.csv", configs)
-    write_json(out_dir / "summary.json", summary(records, cells, spec))
+    write_csv(out_dir / "cases.csv", cases)
+    write_json(out_dir / "breakdowns.json", breakdowns(records, spec))
+    write_json(out_dir / "checks.json", checks)
     write_json(
         out_dir / "_meta.json",
         build_meta(config, len(records), len(cells), len(configs), ROOT),
     )
 
-    print(
-        f"[metrics] runs={len(records)} cells={len(cells)} configs={len(configs)}"
+    report.print_metrics_summary(
+        configs,
+        cases,
+        checks,
+        experiment=config.name,
+        agent=config.agent,
+        runs_per_cell=config.runs_per_cell,
     )
-    print(f"[metrics] wrote -> {out_dir}")
+    print(f"\n[metrics] wrote -> {out_dir}")
 
 
 if __name__ == "__main__":
