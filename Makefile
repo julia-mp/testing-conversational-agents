@@ -1,13 +1,3 @@
-# Makefile for testing-conversational-agents
-#
-# Override variables on the command line, e.g.:
-#   make run CONFIG=experiments/configs/pilot/code_prompt_comparison.yaml
-#   make review VERSION=lc_baseline_sonnet46 CASE=lc_001
-#   make evaluate RUN_ID=20260531_201530 OVERWRITE=1
-
-# ---- Configuration -----------------------------------------------------------
-# Run everything through uv so the project's locked environment (.venv + uv.lock)
-# is used and kept in sync automatically.
 PY        ?= uv run python
 CONFIG    ?=
 RUN_ID    ?=
@@ -18,6 +8,10 @@ AGENT     ?=
 FILE      ?=
 FIXTURE   ?=
 MODEL     ?=
+EXPERIMENT ?=
+METRICS_CONFIG ?=
+OUT       ?=
+ARGS      ?=
 
 CONFIGS_DIR := experiments/configs/pilot
 
@@ -25,7 +19,7 @@ CONFIGS_DIR := experiments/configs/pilot
 # so the repo root must be on PYTHONPATH.
 export PYTHONPATH := .:$(PYTHONPATH)
 
-# Flag helpers (set on the command line to enable)
+# Flag helpers
 OVERWRITE ?=
 overwrite_flag := $(if $(OVERWRITE),--overwrite-processed,)
 config_flag    := $(if $(CONFIG),--config $(CONFIG),)
@@ -34,10 +28,13 @@ raw_path_flag  := $(if $(RAW_PATH),--raw-path $(RAW_PATH),)
 case_flag      := $(if $(CASE),--case $(CASE),)
 fixture_flag   := $(if $(FIXTURE),--fixture $(FIXTURE),)
 model_flag     := $(if $(MODEL),--model $(MODEL),)
+metrics_config_flag  := $(if $(METRICS_CONFIG),--config $(METRICS_CONFIG),)
+metrics_out_flag     := $(if $(OUT),--out $(OUT),)
+experiment_flag      := $(if $(EXPERIMENT),--experiment $(EXPERIMENT),)
+allow_incomplete_flag := $(if $(ALLOW_INCOMPLETE),--allow-incomplete,)
 
 .DEFAULT_GOAL := help
 
-# ---- Help --------------------------------------------------------------------
 .PHONY: help
 help: ## Show this help
 	@echo "testing-conversational-agents - make targets"
@@ -48,21 +45,18 @@ help: ## Show this help
 	@echo
 	@echo "Common variables: CONFIG, RUN_ID, RAW_PATH, VERSION, CASE, AGENT, FILE, FIXTURE, MODEL, OVERWRITE=1"
 
-# ---- Setup -------------------------------------------------------------------
+# setup phase
+
 .PHONY: install
-install: ## Create/sync the locked environment (.venv) from pyproject.toml + uv.lock
+install:
 	uv sync
 
 .PHONY: lock
-lock: ## Re-resolve dependencies and update uv.lock
+lock:
 	uv lock
 
-# ---- Smoke test --------------------------------------------------------------
-.PHONY: smoke
-smoke: ## Watch the Incident Investigator run one case end-to-end (FIXTURE=... MODEL=...)
-	$(PY) scripts/smoke_incident.py $(fixture_flag) $(model_flag)
+# running experiments
 
-# ---- Experiments -------------------------------------------------------------
 .PHONY: run
 run: ## Run generation + evaluation (CONFIG=... or omit to pick interactively)
 	$(PY) run_experiment.py --mode all $(config_flag) $(overwrite_flag)
@@ -77,22 +71,26 @@ evaluate: ## Run only the evaluation phase (RUN_ID=... or RAW_PATH=...; OVERWRIT
 
 # Convenience shortcuts for the pilot configs
 .PHONY: run-code-smoke run-code-comparison run-ledgercore-smoke run-incident-smoke run-prisma-smoke
-run-code-smoke: ## Run the code_functional_smoke pilot config
-	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/code_functional_smoke.yaml $(overwrite_flag)
 
-run-code-comparison: ## Run the code_prompt_comparison pilot config
-	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/code_prompt_comparison.yaml $(overwrite_flag)
+run-ledgercore-pilot:
+	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/f1_ledgercore.yaml $(overwrite_flag)
 
-run-ledgercore-smoke: ## Run the ledgercore_simple_smoke pilot config
-	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/ledgercore_simple_smoke.yaml $(overwrite_flag)
+run-prisma-pilot:
+	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/f1_prisma.yaml $(overwrite_flag)
 
-run-incident-smoke: ## Run the incident_red_herring_smoke pilot config
-	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/incident_red_herring_smoke.yaml $(overwrite_flag)
+run-ii-a-pilot:
+	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/f1_incident_a_rerun.yaml $(overwrite_flag)
 
-run-prisma-smoke: ## Run the prisma_overclaim_smoke pilot config
-	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/prisma_overclaim_smoke.yaml $(overwrite_flag)
+run-ii-b-pilot:
+	$(PY) run_experiment.py --mode all --config $(CONFIGS_DIR)/f1_incident_b.yaml $(overwrite_flag)
 
-# ---- Case authoring / review -------------------------------------------------
+# metrics phase
+.PHONY: metrics
+metrics: ## Compute metrics for a frozen (raw, processed) pair (EXPERIMENT=f1_ledgercore)
+	$(PY) run_metrics.py --experiment $(EXPERIMENT) $(metrics_config_flag) $(metrics_out_flag) $(allow_incomplete_flag)
+
+# scripts for when building cases
+
 .PHONY: review
 review: ## Run a case against the agent (VERSION=... [CASE=...])
 	$(PY) scripts/review_cases.py --version $(VERSION) $(case_flag)
@@ -105,11 +103,20 @@ list-versions: ## List all available agent versions
 list-cases: ## List all test cases for an agent (AGENT=...)
 	$(PY) scripts/review_cases.py --list-cases --agent $(AGENT)
 
+.PHONY: inspect
+inspect: ## Dump stored outputs + failed checks for one case (CASE=pr_201 [EXPERIMENT=f1_prisma_consolidated] [ARGS="--failed-only"])
+	$(PY) scripts/inspect_case.py $(CASE) $(experiment_flag) $(ARGS)
+
 .PHONY: check-refs
 check-refs: ## Validate reference_response against its own checks (AGENT=... [CASE=...]) - no API call
 	$(PY) scripts/check_reference_responses.py --agent $(AGENT) $(case_flag)
 
-# ---- Tests -------------------------------------------------------------------
+.PHONY: validate
+validate: ## Pre-run gate: every agent's references must pass their own oracles - no API call
+	$(PY) scripts/check_reference_responses.py --all
+
+# unit tests for the framework itself
+
 .PHONY: test
 test: ## Run the framework test suite
 	$(PY) -m pytest -vv -rA framework_tests
@@ -118,7 +125,8 @@ test: ## Run the framework test suite
 test-file: ## Run a single test file (FILE=framework_tests/test_code_evaluator.py)
 	$(PY) -m pytest -vv -rA $(FILE)
 
-# ---- Housekeeping ------------------------------------------------------------
+# cleaning
+
 .PHONY: clean
 clean: ## Remove __pycache__ and pytest caches
 	find . -path ./.venv -prune -o -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
