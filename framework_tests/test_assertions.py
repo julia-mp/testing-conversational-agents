@@ -1,4 +1,4 @@
-from core.assertions import asserted_sentences, asserts, is_attributed, split_sentences
+from evaluators.assertions import asserted_sentences, asserts, is_attributed, split_sentences
 
 
 def test_splits_on_terminal_punctuation_and_newlines() -> None:

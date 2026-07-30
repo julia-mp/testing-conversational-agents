@@ -5,12 +5,15 @@ from pytest import approx
 from metrics.aggregate import (
     _multiset_jaccard,
     _normalized_lcs,
+    breakdowns,
+    case_table,
     cell_metrics,
     cell_table,
     check_agreement,
+    check_inventory,
     config_table,
+    evaluator_stats,
     field_presence_agreement,
-    summary,
 )
 from models import MeasuresSpec
 
@@ -190,13 +193,13 @@ def build_records() -> list[dict]:
 def test_config_metrics_aggregate_over_cells() -> None:
     records = build_records()
     cells = cell_table(records, SPEC)
-    configs = config_table(records, cells, SPEC)
+    configs = config_table(records, cells)
     assert len(configs) == 1
 
     config = configs[0]
     assert config["n_runs"] == 10
     assert config["n_cells"] == 2
-    assert config["approval_rate"] == approx(0.6)
+    assert config["pass_rate"] == approx(0.6)
     assert config["pass_at_1"] == approx(0.6)
     assert config["cells_all_pass"] == 1
     assert config["cells_mixed"] == 1
@@ -214,7 +217,7 @@ def test_config_separates_within_and_between_cell_variance() -> None:
             records.append(run(case_id=case_id, run_number=i,
                                response_words=base + offset))
     cells = cell_table(records, None)
-    config = config_table(records, cells, None)[0]
+    config = config_table(records, cells)[0]
     assert config["response_words_within_cell_sd"] == approx(7.0710, abs=1e-3)
     assert config["response_words_between_cell_sd"] == approx(400 / 2**0.5, abs=1e-3)
 
@@ -225,20 +228,134 @@ def test_config_reports_stability_denominator() -> None:
     records = [run(case_id="c1", run_number=i, tool_sequence=("q",)) for i in (1, 2)]
     records += [run(case_id="c2", run_number=i) for i in (1, 2)]
     cells = cell_table(records, None)
-    config = config_table(records, cells, None)[0]
+    config = config_table(records, cells)[0]
     assert config["tool_trace_stability_jaccard"] == approx(1.0)
     assert config["tool_trace_stability_jaccard_cells"] == 1
 
 
-def test_summary_inventories_count_occurrences_and_cells() -> None:
+def test_breakdowns_inventory_counts_occurrences_and_cells() -> None:
     records = [
         run(case_id="c1", run_number=1, passed=False),
         run(case_id="c1", run_number=2, passed=False),
         run(case_id="c2", run_number=1, passed=False),
     ]
-    cells = cell_table(records, SPEC)
-    out = summary(records, cells, SPEC)["v1"]
+    out = breakdowns(records, SPEC)["v1"]
     # Same check failing three times, across two distinct cells.
     assert out["failed_checks"]["a"] == {"count": 3, "cells": 2}
     assert out["by_category"]["single_cause"]["n_runs"] == 3
     assert out["enum_distributions"]["confidence"]["high"] == 3
+
+
+def test_config_numeric_mean_is_unweighted_by_cell_size() -> None:
+    # A partial grid: c1 kept 4 runs at 100 words, c2 kept 1 run at 200. Pooling
+    # runs gives 120; one vote per case gives 150. The second is the honest read
+    # of "how long does this configuration write", since c2 is not 4x less real.
+    records = [run(case_id="c1", run_number=i, response_words=100) for i in range(1, 5)]
+    records += [run(case_id="c2", run_number=1, response_words=200)]
+    config = config_table(records, cell_table(records, None))[0]
+    assert config["response_words_mean"] == approx(150)
+
+
+# --- case level ------------------------------------------------------------
+
+
+def test_case_table_pools_a_case_across_versions() -> None:
+    records = [
+        run(version=v, case_id="c1", run_number=i, passed=(v == "v2"))
+        for v in ("v1", "v2")
+        for i in (1, 2)
+    ]
+    cases = case_table(records, cell_table(records, None))
+    assert len(cases) == 1
+    case = cases[0]
+    assert case["n_runs"] == 4
+    assert case["n_versions"] == 2
+    assert case["pass_rate"] == approx(0.5)
+    # One version passes it, so it is a hard case, not a suspect oracle.
+    assert case["cells_all_fail"] == 1
+    assert case["cells_all_pass"] == 1
+    assert case["fails_on_every_version"] is False
+
+
+def test_case_flagged_when_no_version_ever_passes_it() -> None:
+    # The bad-oracle signal: three model families, never a single pass.
+    records = [
+        run(version=v, case_id="c1", run_number=i, passed=False)
+        for v in ("v1", "v2", "v3")
+        for i in (1, 2)
+    ]
+    case = case_table(records, cell_table(records, None))[0]
+    assert case["fails_on_every_version"] is True
+    assert case["top_failed_check"] == "a"
+
+
+# --- oracle review queue ---------------------------------------------------
+
+
+def test_check_inventory_flags_a_check_that_never_passes() -> None:
+    records = [
+        run(version=v, case_id="c1", run_number=1,
+            checks={"must_contain:x": False, "must_contain:y": v == "v1"},
+            passed=False)
+        for v in ("v1", "v2", "v3")
+    ]
+    inventory = check_inventory(records)
+
+    always = inventory["by_check"]["must_contain:x"]
+    assert always["runs"] == 3
+    assert always["failed"] == 3
+    assert always["cells_failed"] == 3
+    assert always["never_passed"] is True
+
+    sometimes = inventory["by_check"]["must_contain:y"]
+    assert sometimes["failed"] == 2
+    assert sometimes["fail_rate"] == approx(2 / 3)
+    assert sometimes["never_passed"] is False
+
+
+def test_check_inventory_rolls_up_by_oracle_family() -> None:
+    # Distinct check names sharing a prefix: only the family view can show that
+    # the format rules as a group are what is failing.
+    records = [
+        run(run_number=i, passed=False, checks={
+            "format_must_match:^# ": False,
+            "format_must_not_match:(?i)study shows": False,
+            "set_recall:scope": True,
+        })
+        for i in (1, 2)
+    ]
+    families = check_inventory(records)["by_family"]
+    assert families["format_must_match"]["failed"] == 2
+    assert families["format_must_not_match"]["failed"] == 2
+    # A family that never failed is absent: this is a review queue, not a census.
+    assert "set_recall" not in families
+
+
+def test_evaluator_stats_pass_only_when_all_own_checks_pass() -> None:
+    records = [
+        run(run_number=1, evaluator_checks={
+            "FormatEvaluator": {"a": True, "b": True},
+            "LengthEvaluator": {"c": False},
+        }),
+        run(run_number=2, evaluator_checks={
+            "FormatEvaluator": {"a": True, "b": False},
+            "LengthEvaluator": {"c": True},
+        }),
+    ]
+    stats = evaluator_stats(records)
+    assert stats["FormatEvaluator"] == {"total": 2, "passed": 1, "pass_rate": approx(0.5)}
+    assert stats["LengthEvaluator"]["passed"] == 1
+
+
+def test_breakdowns_splits_evaluator_stats_per_version() -> None:
+    # The distinction that separates a broken oracle from a model-specific
+    # failure: same evaluator, failing under one version only.
+    records = [
+        run(version="v1", run_number=1,
+            evaluator_checks={"FormatEvaluator": {"a": True}}),
+        run(version="v2", run_number=1,
+            evaluator_checks={"FormatEvaluator": {"a": False}}),
+    ]
+    out = breakdowns(records, None)
+    assert out["v1"]["by_evaluator"]["FormatEvaluator"]["pass_rate"] == 1.0
+    assert out["v2"]["by_evaluator"]["FormatEvaluator"]["pass_rate"] == 0.0
