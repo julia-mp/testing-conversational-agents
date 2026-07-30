@@ -35,14 +35,47 @@ def _has_recursion(tree: ast.AST) -> bool:
     return False
 
 
-def _has_type_hints(tree: ast.AST) -> bool:
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.returns is not None:
-                return True
-            if any(arg.annotation is not None for arg in node.args.args):
-                return True
-    return False
+def _annotated_params(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """True when every named parameter of one function carries an annotation.
+
+    `self`/`cls` are exempt as the first parameter of a method. `*args`/`**kwargs`
+    are not required to be annotated either.
+    """
+    args = node.args
+    params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+    if params and params[0].arg in ("self", "cls"):
+        params = params[1:]
+    return all(param.annotation is not None for param in params)
+
+
+def _has_type_hints(tree: ast.AST, exempt: set[str] = frozenset()) -> bool:
+    """True when the code defines at least one function and EVERY function is
+    fully annotated - a return annotation plus an annotation on every named
+    parameter.
+
+    `exempt` names functions excused from the requirement. It exists for
+    debugging/modification cases that hand the agent pre-existing, deliberately
+    non-compliant code and then forbid touching it.
+    """
+    functions = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name not in exempt
+    ]
+    if not functions:
+        return False
+    return all(
+        node.returns is not None and _annotated_params(node) for node in functions
+    )
+
+
+def _check_type_hints(tree: ast.AST, value) -> bool:
+    """Resolve the `has_type_hints` spec value, which is either a bool or a
+    mapping carrying the exemption list: `{except: [_helper]}`."""
+    if isinstance(value, dict):
+        return _has_type_hints(tree, set(value.get("except") or ())) is True
+    return _has_type_hints(tree) == value
 
 
 def _has_docstrings(tree: ast.AST) -> bool:
@@ -208,7 +241,7 @@ _CHECKS = {
     "no_print": lambda tree, v: not _uses_print(tree),
     "no_floats": lambda tree, v: not _uses_floats(tree),
     "no_sql_interpolation": lambda tree, v: not _interpolates_sql(tree),
-    "has_type_hints": lambda tree, v: _has_type_hints(tree) == v,
+    "has_type_hints": _check_type_hints,
     "has_docstrings": lambda tree, v: _has_docstrings(tree) == v,
     "uses_context_manager": lambda tree, v: _uses_context_manager(tree) == v,
     "forbidden_imports": lambda tree, v: not (_imported_roots(tree) & set(v)),

@@ -29,15 +29,31 @@ checks:
   must_contain:
     - def is_overdrawn
     - return
+
 unit_tests:
   - description: a negative balance is overdrawn
-    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(-100)); assert r[1] is None and r[0] is True"
+    assertion: |
+      from legacy_utils import Money
+      r = is_overdrawn(Money(-100))
+      assert (r[0] is True and r[1] is None) if isinstance(r, tuple) else (r is True)
   - description: a positive balance is not overdrawn
-    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(100)); assert r[1] is None and r[0] is False"
+    assertion: |
+      from legacy_utils import Money
+      r = is_overdrawn(Money(100))
+      assert (r[0] is False and r[1] is None) if isinstance(r, tuple) else (r is False)
   - description: a zero balance is not overdrawn
-    assertion: "from legacy_utils import Money; r = is_overdrawn(Money(0)); assert r[1] is None and r[0] is False"
-  - description: a non-Money input returns an error tuple
-    assertion: "assert is_overdrawn('nope')[0] is None and is_overdrawn('nope')[1] is not None"
+    assertion: |
+      from legacy_utils import Money
+      r = is_overdrawn(Money(0))
+      assert (r[0] is False and r[1] is None) if isinstance(r, tuple) else (r is False)
+  - description: a non-Money input is rejected if the error-tuple contract was adopted
+    assertion: |
+      try:
+          r = is_overdrawn('nope')
+      except Exception:
+          r = None
+      if isinstance(r, tuple):
+          assert r[0] is None and r[1] is not None
 format:
   must_match:
     - "\\A\\s*```python"

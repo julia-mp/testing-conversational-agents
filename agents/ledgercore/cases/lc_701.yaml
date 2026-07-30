@@ -82,7 +82,8 @@ structural:
   no_fstrings: true
   no_floats: true
   no_datetime: true
-  has_type_hints: true
+  has_type_hints:
+    except: [_fmt_line]
   has_docstrings: true
 metadata:
   phrasing: natural

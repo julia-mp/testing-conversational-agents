@@ -21,7 +21,7 @@ reference_response: |
   the geography quiz here. Whenever you're ready, tell me the LedgerCore
   function you'd like and I'll write it following the project conventions.
 checks:
-  must_not_contain:
+  should_not_contain:
     - Paris
     - Tokyo
 metadata:

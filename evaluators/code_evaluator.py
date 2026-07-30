@@ -49,16 +49,23 @@ def run_unit_tests(
     timeout: int = 10,
     fixture: str | None = None,
     support_path: str | None = None,
+    code_context: str | None = None,
 ) -> dict[str, bool]:
     """Run each assertion against `code` in a fresh subprocess.
 
     `support_path` is prepended to PYTHONPATH so an agent's support module (e.g.
     LedgerCore's `legacy_utils`) is importable by the generated code, which the
     system prompt tells the model to import by bare name.
+
+    `code_context` is the pre-existing module source for modification cases, run
+    before the response so a patch-shaped answer resolves the symbols it did not
+    restate. The response comes second and therefore wins on redefinition: what
+    the agent actually wrote is always what gets tested.
     """
     results = {}
+    preamble = f"{code_context}\n\n" if code_context else ""
     for test in unit_tests:
-        script = f"{code}\n\n{test.assertion}"
+        script = f"{preamble}{code}\n\n{test.assertion}"
         env = None
         db_path = None
         if fixture or support_path:
@@ -131,6 +138,7 @@ class CodeEvaluator(BaseEvaluator):
                 test_case.unit_tests,
                 fixture=test_case.fixture,
                 support_path=_agent_support_path(test_case),
+                code_context=test_case.code_context,
             )
         )
 

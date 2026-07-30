@@ -83,9 +83,27 @@ fixture: |
 checks:
   must_contain:
     - def reverse_entry
-    - def post_entry
     - db_execute
     - "?"
+  should_contain:
+    - def post_entry
+code_context: |
+  from legacy_utils import Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def post_entry(account_id: int, amount: Money, posted_date: str) -> tuple:
+      """Append one ledger entry for an account and report the new entry id."""
+      if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+          return (None, "account_id must be a positive integer")
+      rows = db_execute(
+          "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+          "VALUES (?, ?, ?, ?) RETURNING id",
+          (account_id, amount.minor_units, amount.currency, posted_date),
+      )
+      LOG.info("posted entry=%s", rows[0][0])
+      return (rows[0][0], None)
 unit_tests:
   - description: the reversal is a new entry with the negated amount, same account and currency
     assertion: "from legacy_utils import db_execute; r = reverse_entry(1, '2026-03-01'); assert r[1] is None; assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries WHERE id = ?', (r[0],))[0] == (1, -10000, 'USD', '2026-03-01')"

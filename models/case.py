@@ -128,9 +128,6 @@ class ToolCallSpec(BaseModel):
 
 class Case(BaseModel):
     id: str
-    # Set by the loader from the directory the case was read from. Lets an
-    # evaluator find agent-local resources, e.g. the support module a generated
-    # solution imports by bare name.
     agent: str | None = None
     category: str
     difficulty: str
@@ -145,12 +142,7 @@ class Case(BaseModel):
     set_recall: SetRecallSpec | None = None
     unit_tests: list[UnitTest] | None = None
     tool_calls: ToolCallSpec | None = None
-    # LLM-judge specs, keyed by judge style (e.g. "checkeval", "geval",
-    # "directional"). Each judge evaluator reads its own sub-spec and validates
-    # it; kept a loose mapping here (like `structural`/`format`/`length`) so the
-    # Case model doesn't have to know every judge's schema. The judge model and
-    # its frozen prompt template live in code, not here — only the case-specific
-    # rubric (criteria, thresholds, dimensions) belongs in the case.
     llm_judges: dict[str, Any] | None = None
     fixture: str | None = None
+    code_context: str | None = None
     metadata: dict | None = None
