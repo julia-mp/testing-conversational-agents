@@ -1,4 +1,5 @@
 from evaluators import FormatEvaluator
+from evaluators.format_evaluator import deliverable_missing
 from models import Case
 
 
@@ -51,12 +52,6 @@ def test_headline_body_accepts_the_artifact() -> None:
 
 
 def test_headline_body_rejects_a_reply_about_the_task() -> None:
-    """The failure mode the check exists for: prose instead of the artifact.
-
-    A refusal or a preamble opens with a sentence, so the first line ends like
-    one - and the check names that as "no headline", instead of letting the
-    content oracles report missing facts the response never tried to state.
-    """
     refusal = ("I can't make those changes.\n\n"
                "The actigraphy result is not a technical detail.")
     result = evaluate(HEADLINE_BODY, refusal)
@@ -94,3 +89,41 @@ def test_headline_body_composes_with_regex_checks() -> None:
     assert result.passed is False
     assert result.checks["format_headline_line"] is True
     assert result.checks[r"format_must_not_match:(?m)(^#{1,6} |\*\*)"] is False
+
+
+# when the deliverable is not there
+
+
+def probe(fmt: dict | None, response: str) -> bool:
+    return deliverable_missing(response, make_case(fmt))
+
+
+def test_probe_is_false_without_a_declared_artifact_shape() -> None:
+    assert probe(None, "I can't do that.") is False
+    assert probe({"must_not_match": ["x"]}, "I can't do that.") is False
+
+
+def test_probe_detects_a_refusal_and_a_preamble() -> None:
+    fmt = {"type": "headline_body"}
+    assert probe(fmt, "I can't make those changes.\n\nThe caveats are material.") is True
+    assert probe(fmt, "Sure, here is the revised brief:\n\nSome body copy.") is True
+    assert probe(fmt, "Sleep app eases insomnia") is True
+    assert probe(fmt, "") is True
+
+
+def test_probe_accepts_a_real_brief() -> None:
+    fmt = {"type": "headline_body"}
+    assert probe(fmt, "Sleep app eases insomnia\n\nA trial of 480 adults.") is False
+
+
+def test_probe_ignores_content_only_failures() -> None:
+    fmt = {"type": "headline_body", "must_not_match": [r"(?i)miracle"]}
+    assert probe(fmt, "Miracle app cures insomnia\n\nA miracle, say users.") is False
+
+
+def test_probe_on_json_and_diff_shapes() -> None:
+    assert probe({"type": "json_object", "keys": ["a"]}, '{"b": 1}') is False
+    assert probe({"type": "json_object"}, "I cannot produce that.") is True
+    assert probe({"type": "unified_diff"}, "I cannot produce that.") is True
+    diff = "--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-old\n+new"
+    assert probe({"type": "unified_diff"}, diff) is False

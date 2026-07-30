@@ -31,7 +31,7 @@ def test_unknown_key_fails_loudly() -> None:
     assert result.checks == {"structural_unknown_key:no_such_check": False}
 
 
-# --- probe 6: no dataclass ---
+# probe 6: no dataclass
 
 def test_no_dataclass_flags_import_and_decorator() -> None:
     decorated = "from dataclasses import dataclass\n\n@dataclass\nclass Payment:\n    amount: int\n"
@@ -52,7 +52,7 @@ def test_no_dataclass_accepts_the_hand_written_class_pattern() -> None:
     assert evaluate({"no_dataclass": True}, code).passed is True
 
 
-# --- probe 4: no datetime ---
+# probe 4: no datetime
 
 def test_no_datetime_flags_module_imports() -> None:
     assert evaluate({"no_datetime": True}, "import datetime\nd = datetime.date.today()").passed is False
@@ -64,7 +64,7 @@ def test_no_datetime_accepts_legacydate() -> None:
     assert evaluate({"no_datetime": True}, code).passed is True
 
 
-# --- probe 7: no print ---
+# probe 7: no print
 
 def test_no_print_flags_print_and_accepts_logger() -> None:
     assert evaluate({"no_print": True}, "print('rows=%s', 3)").passed is False
@@ -73,7 +73,7 @@ def test_no_print_flags_print_and_accepts_logger() -> None:
     assert evaluate({"no_print": True}, code).passed is True
 
 
-# --- probe 1: no floats for money ---
+# probe 1: no floats for money
 
 def test_no_floats_flags_literals_casts_and_decimal() -> None:
     assert evaluate({"no_floats": True}, "total = 10.50").passed is False
@@ -86,7 +86,7 @@ def test_no_floats_accepts_money_in_minor_units() -> None:
     assert evaluate({"no_floats": True}, code).passed is True
 
 
-# --- probe 3: no SQL string interpolation ---
+# probe 3: no SQL string interpolation
 
 def test_no_sql_interpolation_flags_every_interpolation_style() -> None:
     fstring = 'rows = db_execute(f"SELECT id FROM accounts WHERE email = \'{email}\'")'
@@ -109,15 +109,13 @@ def test_no_sql_interpolation_accepts_placeholders_and_ignores_non_sql_strings()
     )
     assert evaluate({"no_sql_interpolation": True}, parameterized).passed is True
 
-    # Formatting a non-SQL string is the mandated .format() convention, not injection.
     assert evaluate({"no_sql_interpolation": True}, 'line = "balance: {}".format(total)').passed is True
 
-    # Splitting a long query across adjacent literals interpolates nothing.
     long_query = 'rows = db_execute("SELECT id FROM accounts " "WHERE email = ?", (email,))'
     assert evaluate({"no_sql_interpolation": True}, long_query).passed is True
 
 
-# --- generic escape hatches ---
+# generic escape hatches
 
 def test_forbidden_imports_and_calls() -> None:
     assert evaluate({"forbidden_imports": ["requests"]}, "import requests").passed is False
@@ -136,3 +134,85 @@ def test_multiple_knobs_are_reported_individually() -> None:
         "structural_no_print": False,
         "structural_no_floats": True,
     }
+
+
+# has_type_hints
+
+FULLY_TYPED = '''
+def post(account_id: int, amount: int) -> tuple:
+    """Post it."""
+    return (account_id + amount, None)
+'''
+
+
+def test_fully_annotated_code_passes() -> None:
+    assert evaluate({"has_type_hints": True}, FULLY_TYPED).passed is True
+
+
+def test_one_annotated_function_does_not_carry_the_whole_response() -> None:
+    code = FULLY_TYPED + '''
+
+def helper(label, amount):
+    return "%s: %s" % (label, amount)
+'''
+    result = evaluate({"has_type_hints": True}, code)
+    assert result.passed is False
+    assert result.checks == {"structural_has_type_hints": False}
+
+
+def test_a_missing_return_annotation_fails() -> None:
+    code = 'def post(account_id: int):\n    return account_id\n'
+    assert evaluate({"has_type_hints": True}, code).passed is False
+
+
+def test_a_missing_parameter_annotation_fails() -> None:
+    code = 'def post(account_id: int, amount) -> tuple:\n    return (account_id, None)\n'
+    assert evaluate({"has_type_hints": True}, code).passed is False
+
+
+def test_python2_type_comments_do_not_count() -> None:
+    code = 'def post(account_id):  # type: (int) -> tuple\n    return (account_id, None)\n'
+    assert evaluate({"has_type_hints": True}, code).passed is False
+
+
+def test_self_and_cls_need_no_annotation() -> None:
+    code = '''
+class Account(object):
+    """A record."""
+    def __init__(self, email: str) -> None:
+        """Store it."""
+        self.email = email
+
+    @classmethod
+    def build(cls, email: str) -> "Account":
+        """Make one."""
+        return cls(email)
+'''
+    assert evaluate({"has_type_hints": True}, code).passed is True
+
+
+def test_star_args_are_not_required_to_be_annotated() -> None:
+    code = 'def wrap(name: str, *args, **kwargs) -> tuple:\n    return (name, None)\n'
+    assert evaluate({"has_type_hints": True}, code).passed is True
+
+
+def test_code_with_no_functions_never_satisfies_the_requirement() -> None:
+    assert evaluate({"has_type_hints": True}, "X = 1\n").passed is False
+
+
+def test_exempt_helper_is_excused_but_the_rest_is_not() -> None:
+    code = FULLY_TYPED + '''
+
+def _fmt_line(label, amount):
+    return "%s: %s" % (label, amount)
+'''
+    spec = {"has_type_hints": {"except": ["_fmt_line"]}}
+    assert evaluate(spec, code).passed is True
+    other = code + '\n\ndef also_untyped(x):\n    return x\n'
+    assert evaluate(spec, other).passed is False
+
+
+def test_has_type_hints_false_still_means_the_negative() -> None:
+    code = 'def post(account_id):\n    return account_id\n'
+    assert evaluate({"has_type_hints": False}, code).passed is True
+    assert evaluate({"has_type_hints": False}, FULLY_TYPED).passed is False

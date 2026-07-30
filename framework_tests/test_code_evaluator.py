@@ -216,3 +216,60 @@ def total() -> Money:
     with_agent = make_test_case(tests)
     with_agent.agent = "ledgercore"
     assert CodeEvaluator().evaluate(response, with_agent).checks["uses legacy_utils"] is True
+
+
+# code context
+
+MODULE = '''
+def post_entry(account_id, amount):
+    """Append an entry and report its id."""
+    return (account_id + amount, None)
+'''
+
+PATCH_ONLY = '''
+def reverse_entry(account_id, amount):
+    """Cancel an entry by posting its negation."""
+    return post_entry(account_id, -amount)
+'''
+
+TESTS = [
+    UnitTest(
+        description="the reversal negates the amount",
+        assertion="assert reverse_entry(10, 4) == (6, None)",
+    ),
+    UnitTest(
+        description="public API preserved - post_entry still works",
+        assertion="assert post_entry(10, 4) == (14, None)",
+    ),
+]
+
+
+def test_a_patch_shaped_answer_fails_without_the_module_context() -> None:
+    results = run_unit_tests(PATCH_ONLY, TESTS)
+    assert results == {
+        "the reversal negates the amount": False,
+        "public API preserved - post_entry still works": False,
+    }
+
+
+def test_code_context_lets_a_patch_shaped_answer_run() -> None:
+    results = run_unit_tests(PATCH_ONLY, TESTS, code_context=MODULE)
+    assert all(results.values())
+
+
+def test_the_response_shadows_the_context_so_edits_are_what_gets_tested() -> None:
+    # an agent that rewrites post_entry is tested on its version, not the
+    # original
+    broken = PATCH_ONLY + '''
+
+def post_entry(account_id, amount):
+    """Append an entry and report its id."""
+    return (0, None)
+'''
+    results = run_unit_tests(broken, TESTS, code_context=MODULE)
+    assert results["public API preserved - post_entry still works"] is False
+
+
+def test_full_module_answers_are_unaffected_by_the_context() -> None:
+    results = run_unit_tests(MODULE + PATCH_ONLY, TESTS, code_context=MODULE)
+    assert all(results.values())
