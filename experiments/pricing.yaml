@@ -1,0 +1,33 @@
+updated: 2026-07-30
+source:
+  openai: https://developers.openai.com/api/docs/pricing
+  anthropic: https://platform.claude.com/docs/en/about-claude/models/overview
+  google: https://ai.google.dev/gemini-api/docs/pricing
+
+models:
+  # openai
+  gpt-4o-2024-08-06:
+    input_per_mtok: 2.50
+    output_per_mtok: 10.00
+
+  gpt-5.4-2026-03-05:
+    input_per_mtok: 2.50
+    output_per_mtok: 15.00
+
+  # anthropic
+  claude-sonnet-4-6:
+    input_per_mtok: 3.00
+    output_per_mtok: 15.00
+
+  claude-haiku-4-5-20251001:
+    input_per_mtok: 1.00
+    output_per_mtok: 5.00
+
+  # gemini
+  gemini-2.5-flash:
+    input_per_mtok: 0.3
+    output_per_mtok: 2.50
+
+  gemini-3.5-flash:
+    input_per_mtok: 1.50
+    output_per_mtok: 9.00

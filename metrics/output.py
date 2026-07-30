@@ -5,7 +5,7 @@ Three shapes, because the data has three shapes:
 * `runs.jsonl` - the per-run table, which has list- and dict-valued columns
   (tool_sequence, failed_check_names) that a CSV cannot hold.
 * `cells.csv` / `configs.csv` - flat and wide, for notebooks.
-* `summary.json` / `_meta.json` - nested structures and provenance.
+* `breakdowns.json` / `_meta.json` - nested structures and provenance.
 
 NaN is written as an empty field in CSV and as null in JSON. Both read back as
 missing rather than as a number.

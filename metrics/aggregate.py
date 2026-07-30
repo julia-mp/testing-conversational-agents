@@ -12,7 +12,6 @@ contributes no trace stability. Any mean that dropped values reports how many
 it kept.
 """
 
-import statistics
 import sys
 from collections import Counter, defaultdict
 from math import isnan, nan
@@ -22,13 +21,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from metrics.functional_metrics import (
+from metrics.estimators import (
     K_VALUES,
-    _pass_at_k_estimate,
-    calculate_approval_rate,
     calculate_pass_at_k,
+    calculate_pass_rate,
     calculate_warn_rate,
+    nanmean,
+    pass_at_k_estimate,
     pass_at_k_support,
+    sd,
 )
 from models import MeasuresSpec
 
@@ -37,16 +38,6 @@ _NOT_A_MEASURE = {"run_number"}
 
 # Sentinel for "this evaluator did not emit this check on this run".
 _ABSENT = object()
-
-
-def _nanmean(values) -> float:
-    kept = [v for v in values if v is not None and not (isinstance(v, float) and isnan(v))]
-    return sum(kept) / len(kept) if kept else nan
-
-
-def _sd(values: list[float]) -> float:
-    """Sample standard deviation; undefined for a single observation."""
-    return statistics.stdev(values) if len(values) > 1 else nan
 
 
 def _numeric_keys(runs: list[dict]) -> list[str]:
@@ -87,7 +78,7 @@ def check_agreement(runs: list[dict]) -> float:
     for name in names:
         values = [(run.get("checks") or {}).get(name, _ABSENT) for run in runs]
         agreements.append(max(Counter(values).values()) / len(runs))
-    return _nanmean(agreements)
+    return nanmean(agreements)
 
 
 def field_presence_agreement(runs: list[dict], spec: MeasuresSpec) -> float:
@@ -110,7 +101,7 @@ def field_presence_agreement(runs: list[dict], spec: MeasuresSpec) -> float:
         )
         p = present / len(runs)
         scores.append(2 * max(p, 1 - p) - 1)
-    return _nanmean(scores)
+    return nanmean(scores)
 
 
 def _multiset_jaccard(a: list[str], b: list[str]) -> float:
@@ -155,7 +146,7 @@ def _pairwise_trace_stability(runs: list[dict], similarity) -> float:
         for i in range(len(sequences))
         for j in range(i + 1, len(sequences))
     ]
-    return _nanmean(scores)
+    return nanmean(scores)
 
 
 # cell level (a cell is a version x case id)
@@ -194,15 +185,15 @@ def cell_metrics(runs: list[dict], spec: MeasuresSpec | None) -> dict:
     }
 
     for k in K_VALUES:
-        metrics[f"pass_at_{k}"] = _pass_at_k_estimate(n, c, k)
+        metrics[f"pass_at_{k}"] = pass_at_k_estimate(n, c, k)
 
     for key in _numeric_keys(runs):
         values = [run[key] for run in runs]
-        mean = _nanmean(values)
-        sd = _sd(values)
+        mean = nanmean(values)
+        spread = sd(values)
         metrics[f"{key}_mean"] = mean
-        metrics[f"{key}_sd"] = sd
-        metrics[f"{key}_cv"] = sd / mean if mean else nan
+        metrics[f"{key}_sd"] = spread
+        metrics[f"{key}_cv"] = spread / mean if mean else nan
         metrics[f"{key}_min"] = min(values)
         metrics[f"{key}_max"] = max(values)
 
@@ -249,11 +240,7 @@ def _inventory(records: list[dict], list_key: str) -> dict:
     }
 
 
-def config_metrics(
-    records: list[dict],
-    cells: list[dict],
-    spec: MeasuresSpec | None,
-) -> dict:
+def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     """Aggregate one version across all its cells."""
     first = records[0]
     metrics = {
@@ -262,7 +249,7 @@ def config_metrics(
         "prompt": first["prompt"],
         "n_runs": len(records),
         "n_cells": len(cells),
-        "approval_rate": calculate_approval_rate(records),
+        "pass_rate": calculate_pass_rate(records),
         "warn_rate": calculate_warn_rate(records),
     }
 
@@ -288,28 +275,29 @@ def config_metrics(
         measured = [v for v in values if not (isinstance(v, float) and isnan(v))]
         if not values:
             continue
-        metrics[key] = _nanmean(values)
+        metrics[key] = nanmean(values)
         metrics[f"{key}_cells"] = len(measured)
 
     # Within-cell sd is run-to-run noise for a fixed task; between-cell sd is
     # how much the cases differ. Collapsing them into one number would hide
     # which of the two a configuration is actually varying in.
     for key in _numeric_keys(records):
-        metrics[f"{key}_mean"] = _nanmean([record[key] for record in records])
-        metrics[f"{key}_within_cell_sd"] = _nanmean(
+        cell_means = [cell[f"{key}_mean"] for cell in cells if f"{key}_mean" in cell]
+        # Mean of cell means, not of runs
+        metrics[f"{key}_mean"] = nanmean(cell_means)
+        metrics[f"{key}_within_cell_sd"] = nanmean(
             [cell[f"{key}_sd"] for cell in cells if f"{key}_sd" in cell]
         )
-        cell_means = [cell[f"{key}_mean"] for cell in cells if f"{key}_mean" in cell]
-        metrics[f"{key}_between_cell_sd"] = _sd(cell_means)
+        metrics[f"{key}_between_cell_sd"] = sd(cell_means)
+
+    costs = [record["cost_usd"] for record in records if "cost_usd" in record]
+    if costs and len(costs) == len(records):
+        metrics["cost_usd_total"] = sum(costs)
 
     return metrics
 
 
-def config_table(
-    records: list[dict],
-    cells: list[dict],
-    spec: MeasuresSpec | None,
-) -> list[dict]:
+def config_table(records: list[dict], cells: list[dict]) -> list[dict]:
     by_version: dict[str, list[dict]] = defaultdict(list)
     for record in records:
         by_version[record["version"]].append(record)
@@ -317,9 +305,137 @@ def config_table(
     for cell in cells:
         cells_by_version[cell["version"]].append(cell)
     return [
-        config_metrics(rows, cells_by_version[version], spec)
+        config_metrics(rows, cells_by_version[version])
         for version, rows in sorted(by_version.items())
     ]
+
+
+# case level (the axis orthogonal to config: which tasks are hard)
+
+
+def case_metrics(records: list[dict], cells: list[dict]) -> dict:
+    """Aggregate one case across every version that ran it.
+
+    Answers "which tasks are hard" rather than "which configuration is good".
+    `cells_all_fail` is reported against `n_cells`
+    """
+    first = records[0]
+    consistency = Counter(cell["outcome_consistency"] for cell in cells)
+    metrics = {
+        "case_id": first["case_id"],
+        "category": first.get("category"),
+        "difficulty": first.get("difficulty"),
+        "n_runs": len(records),
+        "n_versions": len({record["version"] for record in records}),
+        "n_cells": len(cells),
+        "pass_rate": calculate_pass_rate(records),
+        "warn_rate": calculate_warn_rate(records),
+        "pass_at_1": calculate_pass_at_k(records, 1),
+        "cells_all_pass": consistency.get("all_pass", 0),
+        "cells_all_fail": consistency.get("all_fail", 0),
+        "cells_mixed": consistency.get("mixed", 0),
+    }
+    metrics["fails_on_every_version"] = bool(
+        cells and metrics["cells_all_fail"] == metrics["n_cells"]
+    )
+    top = Counter(
+        name for record in records for name in (record.get("failed_check_names") or [])
+    ).most_common(1)
+    metrics["top_failed_check"] = top[0][0] if top else None
+    return metrics
+
+
+def case_table(records: list[dict], cells: list[dict]) -> list[dict]:
+    by_case: dict[str, list[dict]] = defaultdict(list)
+    for record in records:
+        by_case[record["case_id"]].append(record)
+    cells_by_case: dict[str, list[dict]] = defaultdict(list)
+    for cell in cells:
+        cells_by_case[cell["case_id"]].append(cell)
+    return [
+        case_metrics(rows, cells_by_case[case_id])
+        for case_id, rows in sorted(by_case.items())
+    ]
+
+
+# check and evaluator inventories (the oracle review queue)
+
+
+def evaluator_stats(records: list[dict]) -> dict:
+    """Pass/total per evaluator. An evaluator passes a run when all of its
+    own checks pass, independent of the other evaluators' verdicts.
+    """
+    stats: dict[str, dict] = defaultdict(lambda: {"total": 0, "passed": 0})
+    for record in records:
+        for evaluator, checks in (record.get("evaluator_checks") or {}).items():
+            stats[evaluator]["total"] += 1
+            if all(checks.values()):
+                stats[evaluator]["passed"] += 1
+    return {
+        name: {**s, "pass_rate": s["passed"] / s["total"] if s["total"] else 0.0}
+        for name, s in sorted(stats.items())
+    }
+
+
+def _check_family(name: str) -> str:
+    """The oracle family a check belongs to: the part before the first ':'."""
+    return name.split(":", 1)[0]
+
+
+def _inventory_entry(runs: int, failures: int, cells_ran: int, cells_failed: int) -> dict:
+    return {
+        "runs": runs,
+        "failed": failures,
+        "fail_rate": failures / runs if runs else nan,
+        "cells_ran": cells_ran,
+        "cells_failed": cells_failed,
+        # A check that never passed anywhere it ran.
+        "never_passed": bool(runs) and failures == runs,
+    }
+
+
+def check_inventory(records: list[dict]) -> dict:
+    """Failure counts per check and per oracle family, with their denominators."""
+    ran: Counter = Counter()
+    failed: Counter = Counter()
+    family_ran: Counter = Counter()
+    family_failed: Counter = Counter()
+    cells_ran: dict[str, set] = defaultdict(set)
+    cells_failed: dict[str, set] = defaultdict(set)
+    family_cells_ran: dict[str, set] = defaultdict(set)
+    family_cells_failed: dict[str, set] = defaultdict(set)
+
+    for record in records:
+        cell = (record["version"], record["case_id"])
+        for name, passed in (record.get("checks") or {}).items():
+            family = _check_family(name)
+            ran[name] += 1
+            family_ran[family] += 1
+            cells_ran[name].add(cell)
+            family_cells_ran[family].add(cell)
+            if not passed:
+                failed[name] += 1
+                family_failed[family] += 1
+                cells_failed[name].add(cell)
+                family_cells_failed[family].add(cell)
+
+    return {
+        "by_check": {
+            name: _inventory_entry(
+                ran[name], count, len(cells_ran[name]), len(cells_failed[name])
+            )
+            for name, count in failed.most_common()
+        },
+        "by_family": {
+            family: _inventory_entry(
+                family_ran[family],
+                count,
+                len(family_cells_ran[family]),
+                len(family_cells_failed[family]),
+            )
+            for family, count in family_failed.most_common()
+        },
+    }
 
 
 # nested breakdown
@@ -334,14 +450,15 @@ def _rate_by(records: list[dict], key: str) -> dict:
     return {
         value: {
             "n_runs": len(rows),
-            "approval_rate": calculate_approval_rate(rows),
+            "pass_rate": calculate_pass_rate(rows),
             "warn_rate": calculate_warn_rate(rows),
         }
         for value, rows in sorted(grouped.items())
     }
 
 
-def summary(records: list[dict], cells: list[dict], spec: MeasuresSpec | None) -> dict:
+def breakdowns(records: list[dict], spec: MeasuresSpec | None) -> dict:
+    """Per-version nested views that do not fit a flat table."""
     by_version: dict[str, list[dict]] = defaultdict(list)
     for record in records:
         by_version[record["version"]].append(record)
@@ -349,6 +466,7 @@ def summary(records: list[dict], cells: list[dict], spec: MeasuresSpec | None) -
     out = {}
     for version, rows in sorted(by_version.items()):
         entry = {
+            "by_evaluator": evaluator_stats(rows),
             "failed_checks": _inventory(rows, "failed_check_names"),
             "warnings": _inventory(rows, "warning_names"),
             "by_category": _rate_by(rows, "category"),

@@ -1,14 +1,20 @@
-"""Console presentation for the runner.
+"""Console presentation for the runner and the metrics phase.
 
 Single home for the orchestration log lines printed during generation and
-evaluation, plus the end-of-run summary tables. Keep formatting (f-strings,
-`[tag]` prefixes, truncation, table layout) here so the runner stays pure
-orchestration + IO and all metric *computation* stays in functional_metrics.
-`print_summary` only renders the dict that `metrics.build_summary` produces.
+evaluation, plus the summary tables both phases end with. Keep formatting
+(f-strings, `[tag]` prefixes, truncation, table layout) here so the callers stay
+pure orchestration + IO and all metric computation stays in the metrics
+package. Nothing below aggregates anything:
+
+* `print_summary` renders the dict `metrics.console.build_summary` produces, at
+  the end of a generation/evaluation run.
+* `print_metrics_summary` renders the tables `run_metrics.py` has already
+  written to `configs.csv` / `cases.csv` / `checks.json`, so the terminal and the
+  artifacts cannot disagree.
 """
 
 from models import Case, AgentVersion, ExecutionResult
-from metrics.functional_metrics import K_VALUES
+from metrics.estimators import K_VALUES
 
 
 def _truncate_text(text: str, max_chars: int = 800) -> str:
@@ -83,7 +89,7 @@ def _print_stats_section(title: str, store: dict, sort_key=None) -> None:
         print(
             f"{key:<30}"
             f"{stats['passed']:>4}/{stats['total']:<4}"
-            f"({stats['approval_rate'] * 100:.1f}%)"
+            f"({stats['pass_rate'] * 100:.1f}%)"
             f"  warn={stats.get('warned', 0)}"
         )
 
@@ -182,7 +188,7 @@ def print_case_version_matrix(matrix: dict, max_width: int = 100) -> None:
 
 
 def print_summary(summary: dict) -> None:
-    """Render the structured summary from metrics.build_summary. Presentation
+    """Render the structured summary from metrics.console.build_summary. Presentation
     only — no aggregation happens here."""
     overall = summary["overall"]
 
@@ -193,7 +199,7 @@ def print_summary(summary: dict) -> None:
     print(f"Passed            : {overall['passed']}")
     print(f"Failed            : {overall['failed']}")
     print(f"Warned            : {overall['warned']}  (passed-but-drifted)")
-    print(f"Approval Rate     : {overall['approval_rate'] * 100:.1f}%")
+    print(f"Pass Rate         : {overall['pass_rate'] * 100:.1f}%")
     print(f"Warn Rate         : {overall['warn_rate'] * 100:.1f}%")
 
     print("\nPASS@K")
@@ -214,7 +220,180 @@ def print_summary(summary: dict) -> None:
     _print_stats_section(
         "BY TEST CASE",
         summary["by_case"],
-        sort_key=lambda item: item[1]["approval_rate"],
+        sort_key=lambda item: item[1]["pass_rate"],
     )
 
     print_case_version_matrix(summary.get("by_case_version", {}))
+
+
+# metrics phase
+
+
+def _pct(value) -> str:
+    if value is None or value != value:
+        return "n/a"
+    return f"{value * 100:.1f}%"
+
+
+def _fixed(digits: int):
+    def formatter(value) -> str:
+        if value is None or value != value:
+            return "n/a"
+        return f"{value:.{digits}f}"
+    return formatter
+
+
+def _usd(value) -> str:
+    if value is None or value != value:
+        return "n/a"
+    return f"${value:,.4f}"
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+# (header, config-row key, formatter)
+_CONFIG_COLUMNS = (
+    ("pass", "pass_rate", _pct),
+    ("p@1", "pass_at_1", _pct),
+    ("p@5", "pass_at_5", _pct),
+    ("flak", "flakiness_gap", _fixed(3)),
+    ("agree", "check_agreement", _fixed(3)),
+    ("words", "response_words_mean", _fixed(1)),
+    ("$/run", "cost_usd_mean", _fixed(4)),
+)
+_NUM_WIDTH = 9
+
+
+def _print_config_table(configs: list[dict]) -> None:
+    """Versions ranked by pass rate, with the drift columns alongside."""
+    if not configs:
+        return
+    prefix = _common_prefix([config["version"] for config in configs])
+    labels = {
+        config["version"]: (config["version"][len(prefix):] or config["version"])
+        for config in configs
+    }
+    label_width = max(len(text) for text in labels.values()) + 2
+
+    print("\nBY VERSION")
+    print("-" * 60)
+    if prefix:
+        print(f"  version prefix '{prefix}' omitted")
+    header = "".join(f"{name:>{_NUM_WIDTH}}" for name, _, _ in _CONFIG_COLUMNS)
+    print(" " * label_width + header + f"{'P/M/F':>9}")
+
+    for config in sorted(configs, key=lambda c: -c["pass_rate"]):
+        cells = "".join(
+            f"{formatter(config.get(key)):>{_NUM_WIDTH}}"
+            for _, key, formatter in _CONFIG_COLUMNS
+        )
+        pmf = (
+            f"{config['cells_all_pass']}/{config['cells_mixed']}"
+            f"/{config['cells_all_fail']}"
+        )
+        print(f"{labels[config['version']]:<{label_width}}{cells}{pmf:>9}")
+    print("  P/M/F = cells all-pass / mixed / all-fail")
+
+
+def _print_case_table(cases: list[dict], limit: int = 10) -> None:
+    """Cases ranked hardest first, with the oracle-suspect ones called out."""
+    if not cases:
+        return
+    imperfect = sorted(
+        (case for case in cases if case["pass_rate"] < 1.0),
+        key=lambda case: case["pass_rate"],
+    )
+    perfect = [case["case_id"] for case in cases if case["pass_rate"] >= 1.0]
+
+    print("\nHARDEST CASES")
+    print("-" * 60)
+    for case in imperfect[:limit]:
+        all_fail = (
+            f"all-fail in {case['cells_all_fail']}/{case['n_cells']} versions"
+            if case["cells_all_fail"] else ""
+        )
+        check = case.get("top_failed_check") or ""
+        print(
+            f"{case['case_id']:<10}{_pct(case['pass_rate']):>7}   "
+            f"{all_fail:<28}{check[:40]}"
+        )
+    if len(imperfect) > limit:
+        print(f"  {len(imperfect) - limit} more below 100% - full ranking in cases.csv")
+    if perfect:
+        print(f"  {_plural(len(perfect), 'case')} passed on every run: {', '.join(perfect)}")
+
+    suspect = [case["case_id"] for case in cases if case["fails_on_every_version"]]
+    if suspect:
+        print(
+            f"  [review] {_plural(len(suspect), 'case')} fail on every version - "
+            f"check the oracle before the agent: {', '.join(suspect)}"
+        )
+
+
+def _print_check_queue(checks: dict, limit: int = 10) -> None:
+    """The oracle review queue: which families of check are producing failures,
+    and whether any check never passed at all."""
+    families = checks.get("by_family") or {}
+    print("\nORACLE REVIEW QUEUE")
+    print("-" * 60)
+    if not families:
+        print("  no check failed on any run")
+        return
+    for name, stats in list(families.items())[:limit]:
+        counts = f"{stats['failed']}/{stats['runs']}"
+        print(
+            f"{name:<30}{counts:>11}{_pct(stats['fail_rate']):>8}"
+            f"  {_plural(stats['cells_failed'], 'cell')}"
+        )
+    if len(families) > limit:
+        print(
+            f"  {len(families) - limit} more families - full inventory in checks.json"
+        )
+
+    never = [
+        (name, stats)
+        for name, stats in (checks.get("by_check") or {}).items()
+        if stats["never_passed"]
+    ]
+    if not never:
+        print("  no check failed every time it ran")
+        return
+    print(f"  [review] {_plural(len(never), 'check')} never passed anywhere it ran:")
+    for name, stats in never[:limit]:
+        print(f"    {stats['failed']}/{stats['runs']} runs, "
+              f"{stats['cells_failed']} cells | {name[:60]}")
+    if len(never) > limit:
+        print(f"    {len(never) - limit} more - see checks.json")
+
+
+def print_metrics_summary(
+    configs: list[dict],
+    cases: list[dict],
+    checks: dict,
+    *,
+    experiment: str,
+    agent: str,
+    runs_per_cell: int,
+) -> None:
+    """Render the metrics phase's tables. Counts are derived from the rows
+    themselves rather than passed in.
+    """
+    print("\n" + "=" * 60)
+    print(f"METRICS SUMMARY   {experiment} ({agent})")
+    print("=" * 60)
+    print(
+        f"runs={sum(c['n_runs'] for c in configs)}  "
+        f"cells={sum(c['n_cells'] for c in configs)}  "
+        f"configs={len(configs)}  cases={len(cases)}  "
+        f"runs_per_cell={runs_per_cell}"
+    )
+    # Only when every configuration could be priced
+    totals = [config.get("cost_usd_total") for config in configs]
+    if configs and all(total is not None for total in totals):
+        print(f"cost={_usd(sum(totals))} total across all configurations")
+
+    _print_config_table(configs)
+    _print_case_table(cases)
+    _print_check_queue(checks)

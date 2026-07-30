@@ -144,26 +144,27 @@ def _check_case_coverage(records: list[dict], cases_by_id: dict) -> list[str]:
 def _check_rate_consistency(records: list[dict]) -> list[str]:
     """Backstop on the cell-completeness gate.
 
-    approval_rate pools runs; pass@1 averages per-cell rates. Equal run counts
+    The pooled pass rate weights every run equally; pass@1 averages per-cell
+    rates. Equal run counts
     make the two identical, so a divergence means a cell is short in a way the
     count-based gate somehow missed. One direction only: unequal cells can still
     agree by coincidence (an all-pass grid gives 1.0 either way), so this catches
     a missed short cell without ever proving there isn't one.
 
     Both sides must partition the runs the same way for the comparison to mean
-    anything. pass@1 cells come from `functional_metrics._cell_key`, which keys
+    anything. pass@1 cells come from `estimators._cell_key`, which keys
     on (case_id, version) - the same cell the completeness gates count.
     """
-    from metrics.functional_metrics import calculate_approval_rate, calculate_pass_at_k
+    from metrics.estimators import calculate_pass_at_k, calculate_pass_rate
 
     if not records:
         return []
-    pooled = calculate_approval_rate(records)
+    pooled = calculate_pass_rate(records)
     per_cell = calculate_pass_at_k(records, 1)
     if abs(pooled - per_cell) < 1e-9:
         return []
     return [
-        f"approval_rate ({pooled:.4f}) != pass@1 ({per_cell:.4f}); "
+        f"pooled pass_rate ({pooled:.4f}) != pass@1 ({per_cell:.4f}); "
         "cells have unequal run counts"
     ]
 

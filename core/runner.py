@@ -12,7 +12,7 @@ from models import Case, AgentVersion, ExperimentConfig, ExecutionResult, Evalua
 from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
 
-from metrics.functional_metrics import build_summary
+from metrics.console import build_summary
 from core.loaders import load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from core import report

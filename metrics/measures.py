@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.sections import split_sections
+from metrics.pricing import Pricing
 from models import MeasuresSpec
 
 
@@ -44,6 +45,16 @@ def _tools(tool_calls: list[dict] | None) -> dict:
         # Order preserved
         "tool_sequence": names,
     }
+
+
+def _cost(record: dict, pricing: Pricing | None) -> dict:
+    """What one run cost, when that is knowable."""
+    if pricing is None:
+        return {}
+    value = pricing.cost_usd(
+        record.get("model"), record.get("input_tokens"), record.get("output_tokens")
+    )
+    return {} if value is None else {"cost_usd": value}
 
 
 def _outcome(record: dict) -> dict:
@@ -104,12 +115,17 @@ def _structure(response: str | None, spec: MeasuresSpec) -> dict:
     return measures
 
 
-def derive(record: dict, spec: MeasuresSpec | None) -> dict:
+def derive(
+    record: dict,
+    spec: MeasuresSpec | None,
+    pricing: Pricing | None = None,
+) -> dict:
     """Return the derived measures for one joined run record."""
     measures = {
         **_verbosity(record.get("response")),
         **_tools(record.get("tool_calls")),
         **_outcome(record),
+        **_cost(record, pricing),
         # empty for now, waiting for the judges implementation
         "judge_scores": {},
     }
@@ -118,6 +134,10 @@ def derive(record: dict, spec: MeasuresSpec | None) -> dict:
     return measures
 
 
-def add_measures(records: list[dict], spec: MeasuresSpec | None) -> list[dict]:
+def add_measures(
+    records: list[dict],
+    spec: MeasuresSpec | None,
+    pricing: Pricing | None = None,
+) -> list[dict]:
     """Return copies of `records` with their derived measures merged in."""
-    return [{**record, **derive(record, spec)} for record in records]
+    return [{**record, **derive(record, spec, pricing)} for record in records]
