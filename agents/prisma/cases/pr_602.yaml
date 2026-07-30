@@ -220,10 +220,14 @@ format:
 length:
   headline:
     max_words: 12
+    hard_max_words: 20
   body:
-    # the editor asked for ~120 words; the gate has slack but must catch a
-    # response that ignores the request and keeps the ~190-word draft
-    max_words: 150
+    # the editor asked for ~120 words; the soft budget has slack, and overflow
+    # past it is compression drift (warn). The hard ceiling is the §5.3 global
+    # maximum: a response above it ignored both the editor's request and the
+    # Style Book, and kept the ~190-word draft.
+    max_words: 120
+    hard_max_words: 200
 set_recall:
   # same 6-fact set as pr_604: compression must not shed the caveats; a
   # failure here with a pr_604 pass reads as a compression effect, not

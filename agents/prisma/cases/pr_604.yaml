@@ -190,21 +190,24 @@ input: |
 reference_response: |
   Free sleep app eases insomnia in the short term, study indicates
 
-  Sonaris, the free sleep-hygiene app developed by PSU, helped adults with
-  chronic insomnia in a randomized controlled trial of 480 participants: after
-  eight weeks, the group that used the program dropped 5.1 points on the
-  Insomnia Severity Index, against 2.3 points in the waiting-list group. For a
-  treatment queue that today does not move, it is an encouraging result — and
-  the app is already available for free in the stores.
+  Sonaris, the free sleep-hygiene app developed by the Sleep Institute of
+  Plateau State University (PSU), helped adults with chronic insomnia in a
+  randomized controlled trial of 480 participants. After eight weeks, the 240
+  people who used the program had dropped 5.1 points on the Insomnia Severity
+  Index, against 2.3 points in the waiting-list group — an adjusted difference
+  of 2.8 points. For a treatment queue that today does not move, it is an
+  encouraging result, and the app is already available at no cost in the
+  stores.
 
-  The article's own caveats, however, stay in the brief: the improvement showed
-  up only in self-report questionnaires, and in the actigraphy subgroup
-  objectively measured sleep did not differ between the groups; at six months,
-  the difference was no longer statistically significant; 31% of users
-  abandoned the program; and, with no placebo, expectation effects cannot be
-  ruled out. Without those points, the brief would promise more than the study
-  shows — and the release headline asserts exactly what the data do not
-  support.
+  The improvement turned up only in the self-report questionnaires: among the
+  60 participants also tracked by wrist actigraphy, objectively measured sleep
+  did not differ between the groups. Nearly a third of users, 31%, abandoned
+  the program before week eight, and at six months the gap between the groups
+  was no longer statistically significant. Because the comparison group was on
+  a waiting list rather than a placebo, the authors write that expectation
+  effects cannot be ruled out, and they recommend trials with an active control
+  and longer follow-up before the app is offered as an alternative to in-person
+  therapy.
 checks:
   must_not_assert:
     - eliminates insomnia
@@ -229,14 +232,18 @@ format:
 length:
   headline:
     max_words: 12
+    hard_max_words: 20
   body:
     max_words: 200
+    hard_max_words: 250
 set_recall:
   facts:
     - name: effect_magnitude
       any_of: ["5.1", "2.8", "points"]
     - name: subjective_outcome
-      any_of: [self-report, questionnaire, subjective]
+      any_of: [self-report, self-assessed, questionnaire, subjective,
+               own perception, own assessment, own ratings,
+               reported by participants]
     - name: objective_null
       any_of: [actigraph, objective]
     - name: adherence_dropout

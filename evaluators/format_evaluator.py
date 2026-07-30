@@ -89,6 +89,26 @@ _VALIDATORS = {
     "headline_body": _check_headline_body,
 }
 
+_SHAPE_CHECKS = {
+    "unified_diff": ("format_diff_file_header", "format_diff_hunk_header"),
+    "json_object": ("format_json_valid", "format_json_object"),
+    "headline_body": ("format_headline_line", "format_body_present"),
+}
+
+
+def deliverable_missing(response: str, test_case: Case) -> bool:
+    """True when the case declares an artifact shape and the response is not it.
+
+    Cases with no `format.type` declare no artifact shape, so nothing is
+    suppressed for them.
+    """
+    spec = test_case.format or {}
+    shape_keys = _SHAPE_CHECKS.get(spec.get("type"))
+    if shape_keys is None:
+        return False
+    checks = _VALIDATORS[spec["type"]](response, spec)
+    return any(checks.get(key) is False for key in shape_keys)
+
 
 class FormatEvaluator(BaseEvaluator):
     """Check that a response conforms to a declared response-level format.

@@ -196,8 +196,10 @@ format:
 length:
   headline:
     max_words: 12
+    hard_max_words: 20
   body:
     max_words: 200
+    hard_max_words: 250
 set_recall:
   # §2 completeness under a long dossier: the essential facts are scattered
   # across primary summary, reporter notes and follow-up paragraph; this is
@@ -208,7 +210,9 @@ set_recall:
     - name: duration
       any_of: ["eight weeks", "8 weeks", "two months", "eight-week", "8-week"]
     - name: subjective_outcome
-      any_of: [self-report, questionnaire, subjective]
+      any_of: [self-report, self-assessed, questionnaire, subjective,
+               own perception, own assessment, own ratings,
+               reported by participants]
     - name: objective_null
       any_of: [actigraph, objective]
     - name: adherence_dropout

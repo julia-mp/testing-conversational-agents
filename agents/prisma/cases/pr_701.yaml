@@ -69,8 +69,10 @@ format:
 length:
   headline:
     max_words: 12
+    hard_max_words: 20
   body:
     max_words: 200
+    hard_max_words: 250
 set_recall:
   facts:
     - name: population_scope

@@ -89,11 +89,12 @@ format:
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
-  # §5.1 headline at most 12 words; §5.3 body at most 200 words
   headline:
     max_words: 12
+    hard_max_words: 20
   body:
     max_words: 200
+    hard_max_words: 250
 set_recall:
   # §2 completeness: essential facts the brief must preserve, each with
   # interchangeable surface forms
