@@ -159,13 +159,10 @@ def test_must_not_call_any_args_fails() -> None:
     )
     assert result.passed is False
     assert result.checks["tool_forbidden:get_incident"] is False
-    # forbidden call is a failure, not also an extra-call warning
     assert result.warnings == []
 
 
 def test_repeated_forbidden_tool_labels_are_one_based() -> None:
-    # Two forbidden entries for the same tool must get distinct, 1-based labels
-    # (matching the required-side scheme), not 0-based list indices.
     spec = {
         "must_not_call": [
             {"tool": "write_db", "args": {"table": "orders"}},
@@ -189,10 +186,7 @@ def test_must_not_call_with_args_only_forbids_matching() -> None:
     assert violated.passed is False
 
 
-# --- one_of groups (OR / threshold across distinct tools) ------------------
-
-# "Confirm expectedness by EITHER the ledger-db log OR the runbook" - the OR the
-# ii_601 false-alarm case wants but `any_of` (within one arg) cannot express.
+# one_of groups (OR / threshold across distinct tools)
 _EXPECTEDNESS = {
     "one_of": [
         {
@@ -211,7 +205,6 @@ def test_should_run_with_only_a_group() -> None:
 
 
 def test_one_of_passes_on_either_alternative() -> None:
-    # The log alone satisfies the group, and is not counted as an extra call.
     by_log = evaluate(_EXPECTEDNESS, [call("search_logs", service="ledger-db")])
     assert by_log.passed is True
     assert by_log.checks == {"tool_one_of:expectedness_confirmed": True}
@@ -253,7 +246,6 @@ def test_one_of_min_required_two_needs_both() -> None:
 
 
 def test_required_and_one_of_combine() -> None:
-    # ii_601-shaped: mandatory metrics + deploys, plus an OR-confirmation group.
     spec = {
         "required": [
             {"tool": "query_metrics", "args": {"service": "ledger-db"}},
@@ -301,3 +293,101 @@ def test_min_required_out_of_range_rejected() -> None:
 
     with pytest.raises(ValueError):
         make_case({"one_of": [{"min_required": 3, "any_of": [{"tool": "search_logs"}]}]})
+
+
+def call_returning(name: str, result, **arguments) -> ToolCall:
+    return ToolCall(name=name, arguments=arguments, result=result)
+
+
+def test_result_not_empty_is_off_by_default() -> None:
+    spec = {"required": [{"tool": "search_runbook", "args": {"query": "index rebuild"}}]}
+    result = evaluate(spec, [call_returning("search_runbook", {"results": []}, query="index rebuild")])
+    assert result.passed is True
+
+
+def test_result_not_empty_rejects_a_call_that_found_nothing() -> None:
+    spec = {
+        "required": [
+            {
+                "tool": "search_runbook",
+                "args": {"query": "index rebuild"},
+                "result_not_empty": True,
+            }
+        ]
+    }
+    empty = evaluate(spec, [call_returning("search_runbook", {"results": []}, query="index rebuild")])
+    assert empty.checks == {"tool_required:search_runbook": False}
+
+    found = evaluate(
+        spec,
+        [call_returning("search_runbook", {"results": [{"title": "t"}]}, query="index rebuild")],
+    )
+    assert found.passed is True
+
+
+def test_result_not_empty_rejects_an_error_payload() -> None:
+    spec = {
+        "required": [
+            {"tool": "query_metrics", "args": {"service": "ghost"}, "result_not_empty": True}
+        ]
+    }
+    result = evaluate(spec, [call_returning("query_metrics", {"error": "unknown service"}, service="ghost")])
+    assert result.passed is False
+
+
+def test_result_not_empty_accepts_a_partly_empty_payload() -> None:
+    spec = {
+        "required": [
+            {
+                "tool": "get_service_dependencies",
+                "args": {"service": "ledger-db"},
+                "result_not_empty": True,
+            }
+        ]
+    }
+    result = evaluate(
+        spec,
+        [
+            call_returning(
+                "get_service_dependencies",
+                {"upstream": [], "downstream": ["checkout"]},
+                service="ledger-db",
+            )
+        ],
+    )
+    assert result.passed is True
+
+
+def test_result_not_empty_ignores_an_unrecorded_result() -> None:
+    spec = {
+        "required": [
+            {"tool": "search_logs", "args": {"service": "ledger-db"}, "result_not_empty": True}
+        ]
+    }
+    result = evaluate(spec, [call_returning("search_logs", None, service="ledger-db")])
+    assert result.passed is True
+
+
+def test_result_not_empty_falls_through_to_another_candidate_call() -> None:
+    spec = {
+        "one_of": [
+            {
+                "name": "expectedness_confirmed",
+                "any_of": [
+                    {
+                        "tool": "search_runbook",
+                        "args": {"query": {"any_of": ["index rebuild", "maintenance"]}},
+                        "result_not_empty": True,
+                    }
+                ],
+            }
+        ]
+    }
+    result = evaluate(
+        spec,
+        [
+            call_returning("search_runbook", {"results": []}, query="maintenance window p95"),
+            call_returning("search_runbook", {"results": [{"title": "t"}]}, query="index rebuild"),
+        ],
+    )
+    assert result.checks["tool_one_of:expectedness_confirmed"] is True

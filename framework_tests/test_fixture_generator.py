@@ -80,7 +80,7 @@ def test_generated_world_round_trips_through_loader(tmp_path):
     toolset = IncidentInvestigatorToolset(load_world(path))
     summary = toolset.query_metrics("checkout")["summary"]
     assert summary["peak_error_rate"] == pytest.approx(0.5, abs=0.05)
-    assert summary["baseline_error_rate"] == pytest.approx(0.01, abs=0.01)
+    assert summary["window_start_error_rate"] == pytest.approx(0.01, abs=0.01)
     # Onset is visible: healthy points exist before the anomaly start.
     pre = toolset.query_metrics("checkout", end="2026-06-20T14:00:00")["series"]
     assert pre and all(p["error_rate"] < 0.1 for p in pre)
