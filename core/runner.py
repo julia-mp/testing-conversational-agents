@@ -17,24 +17,24 @@ from core.loaders import load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from core import report
 
-def select_cases(config: ExperimentConfig, agent_name: str) -> list[Case]:
-    """Load the agent's suite, narrowed to `config.cases` when that is set.
+def select_cases(agent_name: str, case_ids: list[str] | None = None) -> list[Case]:
+    """Load the agent's suite, narrowed to `case_ids` when that is set.
 
-    An empty `cases` runs the whole suite. Unknown ids are a hard error rather
-    than a silent no-op: a typo would otherwise shrink the run and skew every
-    metric computed from it.
+    Empty `case_ids` selects the whole suite. Unknown ids are a hard error
+    rather than a silent no-op: a typo would otherwise shrink the run and skew
+    every metric computed from it.
     """
     test_cases = load_test_cases(agent_name)
-    if not config.cases:
+    if not case_ids:
         return test_cases
 
     by_id = {case.id: case for case in test_cases}
-    unknown = [case_id for case_id in config.cases if case_id not in by_id]
+    unknown = [case_id for case_id in case_ids if case_id not in by_id]
     if unknown:
         raise ValueError(
             f"Unknown case ids for agent '{agent_name}': {', '.join(unknown)}"
         )
-    return [by_id[case_id] for case_id in config.cases]
+    return [by_id[case_id] for case_id in case_ids]
 
 def run_generation_phase(
     config: ExperimentConfig,
@@ -42,7 +42,7 @@ def run_generation_phase(
     run_id: str,
 ) -> Path:
     agent_name = versions[0].agent
-    test_cases = select_cases(config, agent_name)
+    test_cases = select_cases(agent_name, config.cases)
     agent = AGENTS[agent_name]
 
     for version in versions:
@@ -132,19 +132,19 @@ def evaluate_execution(
     )
 
 def run_evaluation_phase(
-    config: ExperimentConfig,
-    versions: list[AgentVersion],
+    experiment_name: str,
+    agent_name: str,
     raw_path: Path,
     run_id: str,
+    case_ids: list[str] | None = None,
     overwrite_processed: bool = False,
     evaluators: list[BaseEvaluator] = EVALUATORS,
 ) -> Path:
     evaluation_rows: list[dict] = []
-    agent_name = versions[0].agent
-    test_cases = select_cases(config, agent_name)
+    test_cases = select_cases(agent_name, case_ids)
     test_cases_by_id = {case.id: case for case in test_cases}
 
-    processed_path = get_output_path(config.name, run_id, processed=True)
+    processed_path = get_output_path(experiment_name, run_id, processed=True)
 
     if processed_path.exists() and overwrite_processed:
         processed_path.unlink()
@@ -196,7 +196,7 @@ def run_evaluation_phase(
             row["category"] = test_case.category
             row["difficulty"] = test_case.difficulty
             evaluation_rows.append(row)
-            save_results(config.name, evaluation_result, run_id, processed=True)
+            save_results(experiment_name, evaluation_result, run_id, processed=True)
             evaluated_count += 1
 
     report.print_evaluation_counts(

@@ -43,7 +43,7 @@ help: ## Show this help
 		| sort \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 	@echo
-	@echo "Common variables: CONFIG, RUN_ID, RAW_PATH, VERSION, CASE, AGENT, FILE, FIXTURE, MODEL, OVERWRITE=1"
+	@echo "Common variables: CONFIG, EXPERIMENT, RUN_ID, RAW_PATH, VERSION, CASE, AGENT, FILE, FIXTURE, MODEL, OVERWRITE=1"
 
 # setup phase
 
@@ -66,8 +66,8 @@ generate: ## Run only the generation phase (model calls)
 	$(PY) run_experiment.py --mode generate $(config_flag)
 
 .PHONY: evaluate
-evaluate: ## Run only the evaluation phase (RUN_ID=... or RAW_PATH=...; OVERWRITE=1 to redo)
-	$(PY) run_experiment.py --mode evaluate $(config_flag) $(run_id_flag) $(raw_path_flag) $(overwrite_flag)
+evaluate: ## Run only the evaluation phase (EXPERIMENT=f1_ledgercore, or CONFIG=... with RUN_ID/RAW_PATH; OVERWRITE=1 to redo)
+	$(PY) run_experiment.py --mode evaluate $(config_flag) $(experiment_flag) $(run_id_flag) $(raw_path_flag) $(overwrite_flag)
 
 # Convenience shortcuts for the pilot configs
 .PHONY: run-code-smoke run-code-comparison run-ledgercore-smoke run-incident-smoke run-prisma-smoke

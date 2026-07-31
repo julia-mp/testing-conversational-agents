@@ -52,9 +52,12 @@ make run-incident-smoke
 # only the generation phase (model calls)
 make generate CONFIG=...
 
-# only evaluation for a known run (RUN_ID or RAW_PATH); OVERWRITE=1 to redo
-make evaluate RUN_ID=20260531_201530
-make evaluate RAW_PATH=storage/raw/code_prompt_comparison_20260531_201530.jsonl OVERWRITE=1
+# only evaluation, from an experiments/metrics.yaml entry
+make evaluate EXPERIMENT=f1_ledgercore
+
+# only evaluation for a known run of a config (RUN_ID or RAW_PATH); OVERWRITE=1 to redo
+make evaluate CONFIG=... RUN_ID=20260531_201530
+make evaluate CONFIG=... RAW_PATH=storage/raw/code_prompt_comparison_20260531_201530.jsonl OVERWRITE=1
 ```
 
 Equivalent to calling `uv run python run_experiment.py --mode {all,generate,evaluate} ...` directly.

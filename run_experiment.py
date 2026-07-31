@@ -1,11 +1,11 @@
 import argparse
-import sys
 from datetime import datetime
 from pathlib import Path
 
 from core.loaders import load_experiment_config, load_agent_version
 from core.storage import get_output_path, find_latest_raw_path, derive_run_id_from_raw_path
 from core.runner import run_generation_phase, run_evaluation_phase
+from metrics.config import DEFAULT_CONFIG_PATH as METRICS_CONFIG_PATH, load_metrics_config
 
 CONFIGS_DIR = Path("experiments/configs")
 
@@ -34,6 +34,15 @@ def parse_args() -> argparse.Namespace:
         help="Path to experiment config yaml (omit to pick interactively)",
     )
     parser.add_argument(
+        "--experiment",
+        default=None,
+        help=(
+            f"Evaluation only: experiment name declared in {METRICS_CONFIG_PATH.name}, "
+            "used instead of --config. The entry supplies the agent and the raw "
+            "file, so a frozen run can be re-scored without its generation config"
+        ),
+    )
+    parser.add_argument(
         "--mode",
         choices=["all", "generate", "evaluate"],
         default="all",
@@ -60,33 +69,39 @@ def parse_args() -> argparse.Namespace:
     )
     return parser.parse_args()
 
-def main():
-    args = parse_args()
-    config_path = args.config if args.config else pick_config_interactively()
-    config = load_experiment_config(config_path)
-    versions = [load_agent_version(v) for v in config.versions]
+def resolve_from_metrics_entry(args) -> tuple[str, str, list[str], Path, str]:
+    """Resolve the evaluation target from an `experiments/metrics.yaml` entry.
 
-    if args.mode in {"all", "generate"}:
-        run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
-        print(f"run_id={run_id}")
-        raw_path = run_generation_phase(config, versions, run_id)
-        print(f"[generate] raw_output={raw_path}")
+    The entry already declares the (agent, raw, processed) triple the metrics
+    phase will read back, so scoring from it keeps both phases on one source of
+    truth. The whole suite is loaded rather than a case subset: the raw rows
+    decide what gets scored, so a case some generation config held back is
+    still scored if the file contains it.
+    """
+    entry = load_metrics_config(args.experiment)
+    raw_path = Path(args.raw_path) if args.raw_path else entry.raw
+    run_id = args.run_id or derive_run_id_from_raw_path(entry.name, raw_path)
 
-        if args.mode == "all":
-            processed_path = run_evaluation_phase(
-                config,
-                versions,
-                raw_path=raw_path,
-                run_id=run_id,
-                overwrite_processed=args.overwrite_processed,
+    # Scoring the declared pair must land on the declared processed path, or
+    # the metrics phase would read a different (stale or absent) file 
+    if not args.raw_path and not args.run_id:
+        processed_path = get_output_path(entry.name, run_id, processed=True)
+        if processed_path.resolve() != entry.processed.resolve():
+            raise ValueError(
+                f"Evaluating '{entry.name}' would write {processed_path}, but "
+                f"{METRICS_CONFIG_PATH.name} declares processed: {entry.processed}. "
+                "Fix the entry, or pass --run-id to name the output explicitly."
             )
-            print(f"[evaluate] processed_output={processed_path}")
-        return
 
-    raw_path_arg = Path(args.raw_path) if args.raw_path else None
+    return entry.name, entry.agent, [], raw_path, run_id
 
-    if raw_path_arg is not None:
-        raw_path = raw_path_arg
+def resolve_from_config(args) -> tuple[str, str, list[str], Path, str]:
+    """Resolve the evaluation target from an experiment config yaml."""
+    config = load_experiment_config(args.config or pick_config_interactively())
+    agent_name = load_agent_version(config.versions[0]).agent
+
+    if args.raw_path:
+        raw_path = Path(args.raw_path)
         # An explicit --run-id wins; otherwise the label is derived from the
         # raw file's own name, so evaluating a file you already named needs no
         # second name invented for it.
@@ -101,16 +116,59 @@ def main():
         raw_path = latest
         run_id = derive_run_id_from_raw_path(config.name, raw_path)
 
+    return config.name, agent_name, config.cases, raw_path, run_id
+
+def main():
+    args = parse_args()
+
+    if args.config and args.experiment:
+        raise ValueError(
+            "--config and --experiment both name the experiment to score; pass one."
+        )
+
+    if args.mode in {"all", "generate"}:
+        if args.experiment:
+            raise ValueError(
+                f"--experiment reads {METRICS_CONFIG_PATH.name}, which declares no "
+                "versions or prompts; generation needs --config."
+            )
+        config = load_experiment_config(args.config or pick_config_interactively())
+        versions = [load_agent_version(v) for v in config.versions]
+
+        run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
+        print(f"run_id={run_id}")
+        raw_path = run_generation_phase(config, versions, run_id)
+        print(f"[generate] raw_output={raw_path}")
+
+        if args.mode == "all":
+            processed_path = run_evaluation_phase(
+                config.name,
+                versions[0].agent,
+                raw_path=raw_path,
+                run_id=run_id,
+                case_ids=config.cases,
+                overwrite_processed=args.overwrite_processed,
+            )
+            print(f"[evaluate] processed_output={processed_path}")
+        return
+
+    experiment_name, agent_name, case_ids, raw_path, run_id = (
+        resolve_from_metrics_entry(args) if args.experiment
+        else resolve_from_config(args)
+    )
+
     if not raw_path.exists():
         raise FileNotFoundError(f"Raw results file not found: {raw_path}")
 
     print(f"run_id={run_id}")
+    print(f"[evaluate] experiment={experiment_name} agent={agent_name}")
     print(f"[evaluate] raw_input={raw_path}")
     processed_path = run_evaluation_phase(
-        config,
-        versions,
+        experiment_name,
+        agent_name,
         raw_path=raw_path,
         run_id=run_id,
+        case_ids=case_ids,
         overwrite_processed=args.overwrite_processed,
     )
     print(f"[evaluate] processed_output={processed_path}")
