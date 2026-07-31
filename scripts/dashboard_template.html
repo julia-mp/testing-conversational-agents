@@ -1,0 +1,1664 @@
+<meta charset="utf-8">
+<title>Regression &amp; drift dashboard</title>
+
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --plane: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --track: #eeeeea;
+  /* The tooltip floats over a card, so it cannot reuse the card's own surface -
+     they would be the same colour and only the hairline would separate them.
+     On light, a surface step is imperceptible (white over #fcfcfb is 1.03:1), so
+     the shadow carries the elevation instead. */
+  --overlay: #ffffff;
+  --overlay-border: rgba(11, 11, 11, 0.18);
+  --overlay-shadow: 0 6px 24px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.10);
+  --good: #0ca30c;
+  --warning: #fab219;
+  --critical: #d03b3b;
+  --delta-up: #006300;
+  --div-pos: #2a78d6;
+  --div-neg: #e34948;
+  --div-mid: #f0efec;
+
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #4a3aa7; --s8: #e34948;
+
+  --seq-0: #cde2fb; --seq-1: #b7d3f6; --seq-2: #9ec5f4; --seq-3: #86b6ef;
+  --seq-4: #6da7ec; --seq-5: #5598e7; --seq-6: #3987e5; --seq-7: #2a78d6;
+  --seq-8: #256abf; --seq-9: #1c5cab; --seq-10: #184f95; --seq-11: #104281;
+
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--plane);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+  padding: 0 0 64px;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --plane: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --track: #262624;
+    /* On dark, a surface step and the series keys pull against each other: the
+       lighter the panel, the better it separates from the card, but the worse
+       the mode-invariant green key reads on it. So the border carries the
+       elevation (compositing to #636363, 2.90:1 against the card) and the
+       surface stays dark enough that every key clears 3:1. */
+    --overlay: #272725;
+    --overlay-border: rgba(255, 255, 255, 0.32);
+    --overlay-shadow: 0 10px 32px rgba(0, 0, 0, 0.80);
+    --delta-up: #0ca30c;
+    --div-pos: #3987e5;
+    --div-neg: #e66767;
+    --div-mid: #383835;
+
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+
+    --seq-0: #0d366b; --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab;
+    --seq-4: #256abf; --seq-5: #2a78d6; --seq-6: #3987e5; --seq-7: #5598e7;
+    --seq-8: #6da7ec; --seq-9: #86b6ef; --seq-10: #9ec5f4; --seq-11: #b7d3f6;
+  }
+}
+
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --plane: #0d0d0d;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --track: #262624;
+  --overlay: #272725;
+  --overlay-border: rgba(255, 255, 255, 0.32);
+  --overlay-shadow: 0 10px 32px rgba(0, 0, 0, 0.80);
+  --delta-up: #0ca30c;
+  --div-pos: #3987e5;
+  --div-neg: #e66767;
+  --div-mid: #383835;
+
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+
+  --seq-0: #0d366b; --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab;
+  --seq-4: #256abf; --seq-5: #2a78d6; --seq-6: #3987e5; --seq-7: #5598e7;
+  --seq-8: #6da7ec; --seq-9: #86b6ef; --seq-10: #9ec5f4; --seq-11: #b7d3f6;
+}
+
+.viz-root * { box-sizing: border-box; }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- header ---- */
+.head { padding: 40px 0 20px; }
+.head h1 { margin: 0; font-size: 26px; font-weight: 620; letter-spacing: -0.01em; }
+.head p { margin: 6px 0 0; color: var(--text-secondary); font-size: 14px; max-width: 68ch; }
+.stamp { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+
+/* ---- filters: one row, above everything it scopes ---- */
+.filters {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end;
+  padding: 16px 20px; margin-bottom: 20px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+}
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > span { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--text-muted); }
+.field select {
+  font: inherit; font-size: 13px; padding: 7px 10px; max-width: 100%;
+  color: var(--text-primary); background: var(--plane);
+  border: 1px solid var(--axis); border-radius: 7px; cursor: pointer;
+}
+.field select:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px;
+  color: var(--text-secondary); cursor: pointer; padding-bottom: 7px; }
+.toggle input { width: 15px; height: 15px; accent-color: var(--s1); cursor: pointer; }
+
+/* ---- tabs ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 22px;
+  border-bottom: 1px solid var(--grid); }
+.tabs button {
+  font: inherit; font-size: 13.5px; font-weight: 520; padding: 9px 14px;
+  color: var(--text-secondary); background: none; border: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+}
+.tabs button:hover { color: var(--text-primary); }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--s1); }
+.tabs button:focus-visible { outline: 2px solid var(--s1); outline-offset: -2px; border-radius: 4px; }
+
+/* ---- cards ---- */
+.card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 20px 20px; margin-bottom: 18px;
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between;
+  gap: 16px; margin-bottom: 4px; }
+.card h2 { margin: 0; font-size: 15px; font-weight: 620; letter-spacing: -0.005em; }
+.card .help { margin: 0 0 16px; font-size: 12.5px; color: var(--text-secondary); max-width: 74ch; }
+.card .help:last-child { margin-bottom: 0; }
+.tbtn { font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+  text-transform: uppercase; color: var(--text-muted); background: none;
+  border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px;
+  cursor: pointer; white-space: nowrap; flex: none; }
+.tbtn:hover { color: var(--text-primary); border-color: var(--axis); }
+
+.section-title { margin: 30px 0 14px; font-size: 12px; font-weight: 640;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.section-title:first-child { margin-top: 0; }
+
+/* ---- stat tiles + hero ---- */
+.kpis { display: grid; gap: 14px; margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tile { background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; }
+.tile .lab { font-size: 12px; color: var(--text-secondary); }
+.tile .val { font-size: 24px; font-weight: 620; letter-spacing: -0.02em; margin-top: 2px; }
+.tile .sub { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+.hero { grid-column: span 2; }
+.hero .val { font-size: 48px; line-height: 1.05; margin-top: 4px; }
+@media (max-width: 560px) { .hero { grid-column: span 1; } .hero .val { font-size: 38px; } }
+
+/* ---- horizontal bars ---- */
+.bars { display: flex; flex-direction: column; gap: 2px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 190px) 1fr;
+  gap: 12px; align-items: center; padding: 3px 0; border-radius: 5px; }
+/* Wide labels: check and warning names are long and are the point of the row,
+   so give them room. The max is a percentage, not a fixed 390px - a fixed max
+   let the label column eat a narrow card whole and pushed the value label out
+   past the viewport. */
+.bars.wide .bar-row { grid-template-columns: minmax(180px, 42%) 1fr; }
+.bars.wide .bar-lab b { overflow-wrap: anywhere; }
+.bar-row:hover, .bar-row:focus-visible { background: var(--plane); outline: none; }
+/* Wrap rather than clip. These labels are check names - measured up to 364px
+   against a 190px column - and an ellipsis turns them into indistinguishable
+   prefixes. A taller row is cheaper than an unreadable one. */
+.bar-lab { font-size: 12.5px; color: var(--text-secondary); text-align: right;
+  min-width: 0; overflow-wrap: anywhere; }
+.bar-lab b { display: block; font-weight: 560; color: var(--text-primary); }
+.bar-lab i { font-style: normal; font-size: 11px; color: var(--text-muted); }
+.bar-plot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar-track { flex: 1; height: 18px; background: var(--track); border-radius: 0 3px 3px 0;
+  position: relative; min-width: 60px; }
+.bar-fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar-val { font-size: 12px; font-weight: 560; color: var(--text-primary);
+  font-variant-numeric: tabular-nums; white-space: nowrap; flex: none;
+  min-width: 52px; text-align: right; }
+.bar-na { color: var(--text-muted); font-weight: 400; }
+
+/* diverging: baseline down the middle */
+.bar-track.div { border-radius: 3px; background: none; }
+.bar-track.div::before { content: ""; position: absolute; left: 50%; top: -1px; bottom: -1px;
+  width: 1px; background: var(--axis); }
+.bar-track.div .half { position: absolute; top: 0; height: 100%; }
+.bar-track.div .pos { left: 50%; border-radius: 0 4px 4px 0; background: var(--div-pos); }
+.bar-track.div .neg { right: 50%; border-radius: 4px 0 0 4px; background: var(--div-neg); }
+
+/* stacked, 2px surface gaps */
+.bar-track.stacked { display: flex; gap: 2px; background: none; border-radius: 0; }
+.bar-track.stacked span { height: 100%; }
+.bar-track.stacked span:first-child { border-radius: 3px 0 0 3px; }
+.bar-track.stacked span:last-child { border-radius: 0 3px 3px 0; }
+
+.axis-note { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--grid);
+  font-size: 11.5px; color: var(--text-muted); }
+
+/* ---- small multiples ---- */
+/* 440 not 370: at 370 a 1280px viewport fitted three columns and squeezed every
+   bar track down to ~65px, which stops being a chart. Two wider columns read. */
+.grid2 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+@media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* Below this the label column and the plot cannot share a row without starving
+   one of them, so stack: label on its own line, bar full width beneath. */
+@media (max-width: 620px) {
+  .bar-row, .bars.wide .bar-row { grid-template-columns: 1fr; gap: 3px; padding: 5px 0; }
+  .bar-lab { text-align: left; }
+  .chips { padding-left: 0; }
+}
+
+/* ---- legend ---- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 20px;
+  margin-bottom: 18px; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 10px; }
+.legend .lg-lab { font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--text-muted); align-self: center; }
+.legend .item { display: flex; align-items: center; gap: 7px;
+  font-size: 12.5px; color: var(--text-secondary); }
+.swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+
+/* ---- heatmap ---- */
+.heat-scroll { overflow-x: auto; padding-bottom: 4px; }
+.heat { display: grid; gap: 2px; min-width: max-content; }
+.heat .hcell { min-width: 62px; min-height: 34px; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 560; font-variant-numeric: tabular-nums; cursor: default; }
+.heat .hcell.empty { background: var(--track); color: var(--text-muted); font-weight: 400; }
+/* "Ran, never triggered". Transparent rather than --plane: on dark the page
+   plane is darker than the card, so a zero cell read as a hole punched in the
+   grid. The ring keeps it legible as a cell. */
+.heat .hcell.zero { background: transparent; color: var(--text-muted); font-weight: 400;
+  box-shadow: inset 0 0 0 1px var(--grid); }
+.heat .rowlab { max-width: 360px; }
+.heat .rowlab .rl-name { display: block; overflow-wrap: anywhere; }
+/* Must come after the 360px cap above - same specificity, so source order is
+   what decides it. On a phone that cap left the sticky label column holding 91%
+   of the scroller with the first data cell off-screen; names wrap to more lines
+   here so the numbers stay visible. */
+@media (max-width: 620px) {
+  .heat .rowlab { max-width: 148px; }
+}
+
+/* A signal and the cases behind it, banded so the chips read as belonging to
+   the bar above them rather than floating between rows. */
+.signal { padding: 4px 0 7px; border-bottom: 1px solid var(--grid); }
+.signal:last-child { border-bottom: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 0 12px; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; align-items: baseline; gap: 5px; font-size: 11px;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--plane); font-variant-numeric: tabular-nums; cursor: default; }
+.chip:hover, .chip:focus-visible { border-color: var(--axis); outline: none; }
+.chip-id { color: var(--text-primary); }
+.chip-n { color: var(--text-muted); }
+
+.sub-head { font-size: 11px; font-weight: 640; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--text-muted);
+  margin: 4px 0 8px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.sub-head:first-child { padding-top: 0; border-top: none; }
+.heat .rowlab { display: flex; flex-direction: column; justify-content: center;
+  padding: 3px 12px 3px 0; font-size: 12.5px; color: var(--text-primary);
+  position: sticky; left: 0; background: var(--surface-1); z-index: 1; }
+.heat .rowlab i { font-style: normal; font-size: 10.5px; color: var(--text-muted); }
+.heat .collab { display: flex; align-items: flex-end; justify-content: center; gap: 5px;
+  padding-bottom: 8px; font-size: 11.5px; color: var(--text-secondary); text-align: center; }
+.heat .collab .swatch { width: 8px; height: 8px; margin-bottom: 4px; }
+.heat .corner { position: sticky; left: 0; background: var(--surface-1); z-index: 2; }
+.scale { display: flex; align-items: center; gap: 8px; margin-top: 14px;
+  font-size: 11.5px; color: var(--text-muted); }
+.scale .ramp { display: flex; gap: 2px; }
+.scale .ramp span { width: 20px; height: 9px; border-radius: 2px; }
+
+/* ---- tables ---- */
+.tbl-wrap { overflow-x: auto; margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--grid); }
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 12.5px; width: 100%; min-width: max-content; }
+th, td { text-align: right; padding: 6px 12px 6px 0; white-space: nowrap;
+  border-bottom: 1px solid var(--grid); }
+th { font-weight: 600; color: var(--text-muted); font-size: 11px;
+  letter-spacing: 0.03em; text-transform: uppercase; position: sticky; top: 0;
+  background: var(--surface-1); }
+th:first-child, td:first-child { text-align: left; }
+td { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+td:first-child { color: var(--text-primary); }
+td .swatch { display: inline-block; vertical-align: -1px; margin-right: 7px; }
+tbody tr:hover td { background: var(--plane); }
+.num-good { color: var(--delta-up); font-weight: 560; }
+.num-bad { color: var(--critical); font-weight: 560; }
+
+/* ---- flags ---- */
+.flag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border);
+  color: var(--text-secondary); background: var(--plane); }
+.flag.warn { border-color: var(--warning); }
+.flag.crit { border-color: var(--critical); }
+.flag .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.notes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.empty-note { font-size: 13px; color: var(--text-muted); padding: 8px 0; }
+
+/* ---- tooltip ---- */
+.tip { position: fixed; z-index: 50; pointer-events: none; opacity: 0;
+  transition: opacity 90ms ease; background: var(--overlay);
+  border: 1px solid var(--overlay-border); border-radius: 8px; padding: 9px 12px;
+  box-shadow: var(--overlay-shadow); max-width: 320px; }
+.tip .t-val { font-size: 15px; font-weight: 620; color: var(--text-primary);
+  letter-spacing: -0.01em; }
+.tip .t-lab { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+.tip .t-key { display: inline-block; width: 12px; height: 2px; border-radius: 1px;
+  vertical-align: 3px; margin-right: 6px; }
+</style>
+
+<div class="viz-root">
+  <div class="wrap">
+    <div class="head">
+      <h1>Regression &amp; drift dashboard</h1>
+      <p>Every experiment's metrics output in one place, split along the two
+        dimensions under test: <strong>functional regression</strong> (the agent stops
+        doing the task correctly) and <strong>behavioral drift</strong> (the task still
+        passes, but the agent behaves differently).</p>
+      <div class="stamp" id="stamp"></div>
+    </div>
+
+    <div class="filters">
+      <label class="field">
+        <span>Experiment</span>
+        <select id="f-exp"></select>
+      </label>
+      <label class="field">
+        <span>Reference config</span>
+        <select id="f-ref"></select>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="f-tables">
+        <span>Show all table views</span>
+      </label>
+    </div>
+
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="view"></div>
+  </div>
+
+  <!-- Must live inside .viz-root: every colour is a custom property scoped to
+       that element, so a sibling resolves them all to nothing - the tooltip
+       rendered with no background at all. position:fixed still anchors to the
+       viewport here, since .viz-root sets no transform or filter. -->
+  <div class="tip" id="tip" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const DATA = __DASHBOARD_DATA__;
+
+/* ------------------------------------------------------------------ utils */
+
+const $ = (id) => document.getElementById(id);
+
+const fmt = {
+  pct: (v) => (v * 100).toFixed(1) + "%",
+  num: (v) => (Math.abs(v) >= 1000 ? v.toLocaleString("en-US", {maximumFractionDigits: 0})
+                                   : v.toFixed(Math.abs(v) >= 10 ? 1 : 2)),
+  usd: (v) => (v >= 1 ? "$" + v.toFixed(2) : "$" + v.toFixed(4)),
+  int: (v) => v.toLocaleString("en-US"),
+};
+
+// Signed variant, for deltas against the reference config.
+function fmtDelta(value, kind) {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "\u00b1";
+  return sign + fmt[kind](Math.abs(value));
+}
+
+const has = (v) => v !== null && v !== undefined && !Number.isNaN(v);
+
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text; // labels are untrusted data
+  return node;
+}
+
+// Dark steps live in CSS custom properties, so read the resolved value rather
+// than branching on the theme in JS - the toggle then works with no rebind.
+function cssVar(name) {
+  return getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(name).trim();
+}
+
+function modelColor(model) {
+  const entry = DATA.models[model];
+  return entry ? cssVar("--s" + (entry.slot + 1)) : cssVar("--text-muted");
+}
+
+/* ---------------------------------------------------------------- tooltip */
+
+const tip = $("tip");
+
+function bindTip(node, render) {
+  const show = (event) => {
+    tip.replaceChildren(...render());
+    tip.style.opacity = "1";
+    move(event);
+  };
+  const move = (event) => {
+    const box = tip.getBoundingClientRect();
+    const x = (event.clientX ?? node.getBoundingClientRect().left) + 14;
+    const y = (event.clientY ?? node.getBoundingClientRect().top) - box.height - 10;
+    tip.style.left = Math.min(x, window.innerWidth - box.width - 8) + "px";
+    tip.style.top = Math.max(8, y) + "px";
+  };
+  const hide = () => { tip.style.opacity = "0"; };
+  node.addEventListener("pointerenter", show);
+  node.addEventListener("pointermove", move);
+  node.addEventListener("pointerleave", hide);
+  node.addEventListener("focus", show);
+  node.addEventListener("blur", hide);
+}
+
+function tipRows(value, label, color) {
+  const out = [];
+  const v = el("div", "t-val", value);
+  out.push(v);
+  const l = el("div", "t-lab");
+  if (color) {
+    const key = el("span", "t-key");
+    key.style.background = color;
+    l.appendChild(key);
+  }
+  l.appendChild(document.createTextNode(label));
+  out.push(l);
+  return out;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+let tablesOpen = false;
+
+function card(title, help, body, table) {
+  const node = el("div", "card");
+  const head = el("div", "card-head");
+  head.appendChild(el("h2", null, title));
+
+  let wrap = null;
+  if (table) {
+    const btn = el("button", "tbtn", "Table");
+    btn.setAttribute("aria-expanded", String(tablesOpen));
+    btn.addEventListener("click", () => {
+      const open = wrap.style.display === "none";
+      wrap.style.display = open ? "block" : "none";
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    head.appendChild(btn);
+  }
+  node.appendChild(head);
+  if (help) node.appendChild(el("p", "help", help));
+  if (body) node.appendChild(body);
+
+  if (table) {
+    wrap = el("div", "tbl-wrap");
+    wrap.style.display = tablesOpen ? "block" : "none";
+    wrap.appendChild(table);
+    node.appendChild(wrap);
+  }
+  return node;
+}
+
+function buildTable(columns, rows) {
+  const table = el("table");
+  const thead = el("thead");
+  const hrow = el("tr");
+  columns.forEach((c) => hrow.appendChild(el("th", null, c)));
+  thead.appendChild(hrow);
+  table.appendChild(thead);
+
+  const tbody = el("tbody");
+  rows.forEach((cells) => {
+    const tr = el("tr");
+    cells.forEach((cell) => {
+      const td = el("td");
+      if (cell && cell.swatch) {
+        const dot = el("span", "swatch");
+        dot.style.background = cell.swatch;
+        td.appendChild(dot);
+        td.appendChild(document.createTextNode(cell.text));
+      } else if (cell && cell.cls) {
+        td.className = cell.cls;
+        td.textContent = cell.text;
+      } else {
+        td.textContent = cell === null || cell === undefined ? "-" : String(cell);
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  return table;
+}
+
+/* ------------------------------------------------------------------- bars */
+
+/* rows: {label, sublabel, value, color, tipLabel} - value null renders "n/a",
+   which is the honest render for a measure a cell could not produce. */
+function barChart(rows, kind, opts) {
+  const options = opts || {};
+  const values = rows.map((r) => r.value).filter(has);
+  const max = options.max !== undefined ? options.max
+            : Math.max(0.0001, ...values.map(Math.abs));
+
+  const box = el("div", options.wide ? "bars wide" : "bars");
+  rows.forEach((row) => {
+    const line = el("div", "bar-row");
+    line.tabIndex = 0;
+
+    const lab = el("div", "bar-lab");
+    lab.appendChild(el("b", null, row.label));
+    if (row.sublabel) lab.appendChild(el("i", null, row.sublabel));
+    line.appendChild(lab);
+
+    const plot = el("div", "bar-plot");
+    const track = el("div", "bar-track");
+    if (has(row.value)) {
+      const fill = el("div", "bar-fill");
+      fill.style.width = Math.max(0.4, (Math.abs(row.value) / max) * 100) + "%";
+      fill.style.background = row.color || cssVar("--s1");
+      track.appendChild(fill);
+    }
+    plot.appendChild(track);
+
+    // Direct value labels are the relief the light-mode contrast WARN requires:
+    // no value is ever carried by hue alone.
+    const val = el("div", "bar-val");
+    if (has(row.value)) {
+      val.textContent = fmt[kind](row.value);
+    } else {
+      val.className = "bar-val bar-na";
+      val.textContent = "n/a";
+    }
+    plot.appendChild(val);
+    line.appendChild(plot);
+
+    bindTip(line, () => tipRows(
+      has(row.value) ? fmt[kind](row.value) : "not measurable",
+      row.tipLabel || row.label,
+      row.color
+    ));
+
+    // A row can carry a detail strip below it (the cases a signal came from).
+    // Wrapping only when one exists keeps the plain charts as flat as before.
+    if (row.detail) {
+      const group = el("div", "signal");
+      group.appendChild(line);
+      group.appendChild(row.detail);
+      box.appendChild(group);
+    } else {
+      box.appendChild(line);
+    }
+  });
+  return box;
+}
+
+/* The cases a check failed on / a warning fired on, named rather than counted.
+   Ranked by contribution, so the case driving a signal is the first chip. */
+function caseChips(detail, kind, caseRuns) {
+  const box = el("div", "chips");
+  if (!detail || !detail.length) return box;
+
+  detail.forEach((item) => {
+    const count = kind === "fail" ? item.failed : item.occurrences;
+    const chip = el("span", "chip");
+    chip.tabIndex = 0;
+    chip.appendChild(el("span", "chip-id", item.case));
+    chip.appendChild(el("span", "chip-n", "x" + count));
+
+    bindTip(chip, () => tipRows(
+      kind === "fail"
+        ? "failed " + item.failed + " of " + plural(item.runs, "run")
+        : plural(item.occurrences, "time"),
+      kind === "fail"
+        ? item.case
+        : item.case + " - on " + item.runs + " of "
+          + plural((caseRuns || {})[item.case] ?? item.runs, "run")
+    ));
+    box.appendChild(chip);
+  });
+  return box;
+}
+
+/* Signed deltas against a reference, centred on a shared baseline. */
+function divergingChart(rows, kind) {
+  const max = Math.max(0.0001, ...rows.map((r) => (has(r.value) ? Math.abs(r.value) : 0)));
+  const box = el("div", "bars");
+
+  rows.forEach((row) => {
+    const line = el("div", "bar-row");
+    line.tabIndex = 0;
+
+    const lab = el("div", "bar-lab");
+    lab.appendChild(el("b", null, row.label));
+    if (row.sublabel) lab.appendChild(el("i", null, row.sublabel));
+    line.appendChild(lab);
+
+    const plot = el("div", "bar-plot");
+    const track = el("div", "bar-track div");
+    if (has(row.value) && row.value !== 0) {
+      const half = el("span", "half " + (row.value > 0 ? "pos" : "neg"));
+      half.style.width = (Math.abs(row.value) / max) * 50 + "%";
+      track.appendChild(half);
+    }
+    plot.appendChild(track);
+
+    const val = el("div", "bar-val");
+    if (has(row.value)) {
+      val.textContent = row.isReference ? "reference" : fmtDelta(row.value, kind);
+      if (row.isReference) val.className = "bar-val bar-na";
+    } else {
+      val.className = "bar-val bar-na";
+      val.textContent = "n/a";
+    }
+    plot.appendChild(val);
+    line.appendChild(plot);
+
+    bindTip(line, () => tipRows(
+      row.isReference ? "reference" : has(row.value) ? fmtDelta(row.value, kind) : "not measurable",
+      row.tipLabel || row.label,
+      row.color
+    ));
+    box.appendChild(line);
+  });
+  return box;
+}
+
+/* Part-to-whole: how a config's cells split into all-pass / mixed / all-fail. */
+function stackedChart(rows) {
+  const box = el("div", "bars");
+  rows.forEach((row) => {
+    const total = row.segments.reduce((sum, s) => sum + s.value, 0) || 1;
+    const line = el("div", "bar-row");
+    line.tabIndex = 0;
+
+    const lab = el("div", "bar-lab");
+    lab.appendChild(el("b", null, row.label));
+    if (row.sublabel) lab.appendChild(el("i", null, row.sublabel));
+    line.appendChild(lab);
+
+    const plot = el("div", "bar-plot");
+    const track = el("div", "bar-track stacked");
+    row.segments.forEach((seg) => {
+      if (!seg.value) return;
+      const span = el("span");
+      span.style.width = (seg.value / total) * 100 + "%";
+      span.style.background = seg.color;
+      track.appendChild(span);
+    });
+    plot.appendChild(track);
+
+    const val = el("div", "bar-val", row.segments.map((s) => s.value).join(" / "));
+    plot.appendChild(val);
+    line.appendChild(plot);
+
+    bindTip(line, () => {
+      const out = [el("div", "t-val", row.label)];
+      row.segments.forEach((seg) => {
+        const l = el("div", "t-lab");
+        const key = el("span", "t-key");
+        key.style.background = seg.color;
+        l.appendChild(key);
+        l.appendChild(document.createTextNode(seg.label + ": " + seg.value));
+        out.push(l);
+      });
+      return out;
+    });
+    box.appendChild(line);
+  });
+  return box;
+}
+
+/* ---------------------------------------------------------------- heatmap */
+
+const SEQ_STEPS = 12;
+
+function seqColor(t) {
+  const index = Math.min(SEQ_STEPS - 1, Math.max(0, Math.round(t * (SEQ_STEPS - 1))));
+  return cssVar("--seq-" + index);
+}
+
+// White or ink by the fill's luminance - the one place text wears a data colour's
+// contrast, so it has to be computed rather than assumed.
+function inkOn(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return cssVar("--text-primary");
+  const n = parseInt(m[1], 16);
+  const lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
+  return lum > 0.55 ? "#0b0b0b" : "#ffffff";
+}
+
+function heatmap(rowDefs, colDefs, lookup, kind) {
+  const scroll = el("div", "heat-scroll");
+  const grid = el("div", "heat");
+  grid.style.gridTemplateColumns = "max-content repeat(" + colDefs.length + ", minmax(62px, 1fr))";
+
+  grid.appendChild(el("div", "corner"));
+  colDefs.forEach((col) => {
+    const head = el("div", "collab");
+    if (col.color) {
+      const dot = el("span", "swatch");
+      dot.style.background = col.color;
+      head.appendChild(dot);
+    }
+    head.appendChild(document.createTextNode(col.label));
+    grid.appendChild(head);
+  });
+
+  rowDefs.forEach((row) => {
+    const lab = el("div", "rowlab");
+    lab.appendChild(el("span", "rl-name", row.label));
+    if (row.sublabel) lab.appendChild(el("i", null, row.sublabel));
+    grid.appendChild(lab);
+
+    colDefs.forEach((col) => {
+      const value = lookup(row, col);
+      const cell = el("div", "hcell");
+      if (has(value)) {
+        const bg = seqColor(value);
+        cell.style.background = bg;
+        cell.style.color = inkOn(bg);
+        cell.textContent = fmt[kind](value);
+      } else {
+        cell.className = "hcell empty";
+        cell.textContent = "-";
+      }
+      cell.tabIndex = 0;
+      bindTip(cell, () => tipRows(
+        has(value) ? fmt[kind](value) : "no runs",
+        row.label + " \u00b7 " + col.label,
+        col.color
+      ));
+      grid.appendChild(cell);
+    });
+  });
+
+  scroll.appendChild(grid);
+  const legend = el("div", "scale");
+  legend.appendChild(document.createTextNode("0%"));
+  const ramp = el("div", "ramp");
+  for (let i = 0; i < SEQ_STEPS; i++) {
+    const step = el("span");
+    step.style.background = cssVar("--seq-" + i);
+    ramp.appendChild(step);
+  }
+  legend.appendChild(ramp);
+  legend.appendChild(document.createTextNode("100% pass rate"));
+
+  const box = el("div");
+  box.appendChild(scroll);
+  box.appendChild(legend);
+  return box;
+}
+
+/* ------------------------------------------------------------------ state */
+
+const state = { exp: null, ref: null, tab: "overview" };
+
+const experimentsByDir = Object.fromEntries(DATA.experiments.map((e) => [e.dir, e]));
+const current = () => experimentsByDir[state.exp];
+
+function configRows(exp) {
+  return exp.configs.map((c) => ({
+    ...c,
+    color: modelColor(c.model),
+    sublabel: c.model + (c.prompt ? " \u00b7 " + c.prompt : ""),
+  }));
+}
+
+/* Drop measures no config in THIS experiment reports. The catalog is shared
+   across agents, but a text-review agent has no tool trace and a code agent has
+   no field-coverage spec - drawing those as a card of "n/a" bars would read as a
+   result ("stability is zero") when it means the measure does not apply here. */
+function measuresFor(catalog, exp) {
+  return catalog.filter((m) => exp.configs.some((c) => has(c[m.key])));
+}
+
+function notApplicable(catalog, exp) {
+  return catalog.filter((m) => !exp.configs.some((c) => has(c[m.key])));
+}
+
+function skippedNote(catalog, exp) {
+  const skipped = notApplicable(catalog, exp);
+  if (!skipped.length) return null;
+  const notes = el("div", "notes");
+  const flag = el("span", "flag");
+  flag.appendChild(document.createTextNode(
+    "Not applicable to " + exp.agent + ", so not shown: "
+    + skipped.map((m) => m.label).join(", ") + "."));
+  notes.appendChild(flag);
+  return notes;
+}
+
+/* --------------------------------------------------------------- tab: all */
+
+function tabOverview() {
+  const view = el("div");
+
+  const totalRuns = DATA.experiments.reduce((s, e) => s + (e.counts.runs || 0), 0);
+  const totalConfigs = DATA.experiments.reduce((s, e) => s + e.configs.length, 0);
+  const totalCost = DATA.experiments.reduce(
+    (s, e) => s + e.configs.reduce((a, c) => a + (c.cost_usd_total || 0), 0), 0);
+
+  // The widest pass-rate gap in any single experiment: the headline number for
+  // "would this suite have caught a regression at all?"
+  let widest = {gap: 0, exp: null};
+  DATA.experiments.forEach((e) => {
+    const rates = e.configs.map((c) => c.pass_rate).filter(has);
+    if (rates.length < 2) return;
+    const gap = Math.max(...rates) - Math.min(...rates);
+    if (gap > widest.gap) widest = {gap, exp: e};
+  });
+
+  const kpis = el("div", "kpis");
+  const hero = el("div", "tile hero");
+  hero.appendChild(el("div", "lab", "Widest pass-rate spread in one experiment"));
+  hero.appendChild(el("div", "val", widest.exp ? fmt.pct(widest.gap) : "-"));
+  hero.appendChild(el("div", "sub", widest.exp
+    ? widest.exp.name + " \u00b7 same cases, same prompt, models swapped"
+    : "needs two configs in one experiment"));
+  kpis.appendChild(hero);
+
+  [
+    ["Experiments", String(DATA.experiments.length), "metrics directories"],
+    ["Configs", String(totalConfigs), "version cells under test"],
+    ["Runs", fmt.int(totalRuns), "agent executions"],
+    ["Models", String(Object.keys(DATA.models).length), "distinct model ids"],
+    ["Spend", fmt.usd(totalCost), "priced runs only"],
+  ].forEach(([label, value, sub]) => {
+    const tile = el("div", "tile");
+    tile.appendChild(el("div", "lab", label));
+    tile.appendChild(el("div", "val", value));
+    tile.appendChild(el("div", "sub", sub));
+    kpis.appendChild(tile);
+  });
+  view.appendChild(kpis);
+
+  view.appendChild(el("div", "section-title", "Pass rate by experiment"));
+  const grid = el("div", "grid2");
+  DATA.experiments.forEach((exp) => {
+    const rows = configRows(exp).map((c) => ({
+      label: c.version, sublabel: c.sublabel, value: c.pass_rate, color: c.color,
+      tipLabel: c.version + " \u00b7 " + c.model,
+    }));
+    const table = buildTable(
+      ["Config", "Model", "Pass rate", "pass@1", "pass@5", "Runs"],
+      configRows(exp).map((c) => [
+        c.version, {swatch: c.color, text: c.model},
+        has(c.pass_rate) ? fmt.pct(c.pass_rate) : null,
+        has(c.pass_at_1) ? fmt.pct(c.pass_at_1) : null,
+        has(c.pass_at_5) ? fmt.pct(c.pass_at_5) : null,
+        c.n_runs,
+      ])
+    );
+    const help = exp.agent + " \u00b7 " + (exp.counts.runs || 0) + " runs \u00b7 "
+      + (exp.counts.cells || 0) + " cells \u00b7 " + exp.runs_per_cell + " per cell"
+      + (exp.duplicate_of ? "  -  same numbers as " + exp.duplicate_of.join(", ") : "");
+    grid.appendChild(card(exp.name, help, barChart(rows, "pct", {max: 1}), table));
+  });
+  view.appendChild(grid);
+  return view;
+}
+
+/* -------------------------------------------------- tab: functional */
+
+function tabFunctional() {
+  const exp = current();
+  const view = el("div");
+  const rows = configRows(exp);
+
+  const rates = rows.map((c) => c.pass_rate).filter(has);
+  const best = rows.find((c) => c.pass_rate === Math.max(...rates));
+  const worst = rows.find((c) => c.pass_rate === Math.min(...rates));
+
+  const kpis = el("div", "kpis");
+  const hero = el("div", "tile hero");
+  hero.appendChild(el("div", "lab", "Pass-rate spread across configs"));
+  hero.appendChild(el("div", "val", rates.length > 1
+    ? fmt.pct(Math.max(...rates) - Math.min(...rates)) : "-"));
+  hero.appendChild(el("div", "sub", best && worst
+    ? best.version + " (" + fmt.pct(best.pass_rate) + ") vs "
+      + worst.version + " (" + fmt.pct(worst.pass_rate) + ")"
+    : ""));
+  kpis.appendChild(hero);
+
+  const neverPassed = Object.entries(exp.checks).filter(([, c]) => c.never_passed);
+  const alwaysFailCases = exp.cases.filter((c) => c.fails_on_every_version === "True"
+    || c.fails_on_every_version === true);
+
+  [
+    ["Cases", String(exp.cases.length), "in the suite"],
+    ["Checks", String(Object.keys(exp.checks).length), "distinct assertions"],
+    ["Never passed", String(neverPassed.length),
+     neverPassed.length ? "suspect the check, not the agent" : "every check passes somewhere"],
+    ["Fails everywhere", String(alwaysFailCases.length), "cases no config passes"],
+  ].forEach(([label, value, sub]) => {
+    const tile = el("div", "tile");
+    tile.appendChild(el("div", "lab", label));
+    tile.appendChild(el("div", "val", value));
+    tile.appendChild(el("div", "sub", sub));
+    kpis.appendChild(tile);
+  });
+  view.appendChild(kpis);
+
+  // pass rate + pass@k
+  view.appendChild(el("div", "section-title", "Correctness"));
+  const grid = el("div", "grid2");
+  measuresFor(DATA.measures.functional, exp).forEach((measure) => {
+    const bars = rows.map((c) => ({
+      label: c.version, sublabel: c.sublabel, value: c[measure.key], color: c.color,
+      tipLabel: c.version + " \u00b7 " + measure.label,
+    }));
+    const table = buildTable(["Config", measure.label],
+      rows.map((c) => [{swatch: c.color, text: c.version},
+        has(c[measure.key]) ? fmt.pct(c[measure.key]) : null]));
+    grid.appendChild(card(measure.label, measure.help,
+      barChart(bars, measure.format, {max: 1}), table));
+  });
+  view.appendChild(grid);
+
+  // cell outcome split
+  const good = cssVar("--good"), warn = cssVar("--warning"), crit = cssVar("--critical");
+  const stack = stackedChart(rows.map((c) => ({
+    label: c.version, sublabel: c.sublabel,
+    segments: [
+      {label: "all 5 runs pass", value: c.cells_all_pass || 0, color: good},
+      {label: "mixed (flaky)", value: c.cells_mixed || 0, color: warn},
+      {label: "all 5 runs fail", value: c.cells_all_fail || 0, color: crit},
+    ],
+  })));
+  const legend = el("div", "legend");
+  legend.appendChild(el("span", "lg-lab", "Cell outcome"));
+  [["All pass", good], ["Mixed", warn], ["All fail", crit]].forEach(([label, color]) => {
+    const item = el("div", "item");
+    const dot = el("span", "swatch");
+    dot.style.background = color;
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(label));
+    legend.appendChild(item);
+  });
+  const stackBox = el("div");
+  stackBox.appendChild(legend);
+  stackBox.appendChild(stack);
+  view.appendChild(el("div", "section-title", "Where the failures sit"));
+  view.appendChild(card("Cell outcomes per config",
+    "A cell is one case run " + exp.runs_per_cell + " times. Mixed cells are the flaky "
+    + "ones - the agent sometimes passes and sometimes does not, which a single run "
+    + "would report as either a pass or a regression depending on luck.",
+    stackBox,
+    buildTable(["Config", "All pass", "Mixed", "All fail", "Cells"],
+      rows.map((c) => [{swatch: c.color, text: c.version},
+        c.cells_all_pass, c.cells_mixed, c.cells_all_fail, c.n_cells]))));
+
+  // case x config heatmap
+  const caseRows = exp.cases.map((c) => ({
+    key: c.case_id, label: c.case_id,
+    sublabel: [c.category, c.difficulty].filter(Boolean).join(" \u00b7 "),
+  }));
+  const cols = rows.map((c) => ({key: c.version, label: c.version, color: c.color}));
+  const cellIndex = {};
+  exp.cells.forEach((cell) => { cellIndex[cell.version + " " + cell.case_id] = cell; });
+  const lookup = (row, col) => {
+    const cell = cellIndex[col.key + " " + row.key];
+    return cell ? cell.pass_rate : null;
+  };
+  view.appendChild(card("Case x config pass rate",
+    "One row per test case, one column per config. A row that is dark everywhere "
+    + "except one column is the signature of a functional regression; a row that is "
+    + "pale everywhere is usually a bad case or an unreachable check.",
+    heatmap(caseRows, cols, lookup, "pct"),
+    buildTable(["Case", "Category", "Difficulty"].concat(cols.map((c) => c.label)),
+      caseRows.map((row) => [row.key,
+        exp.cases.find((c) => c.case_id === row.key).category,
+        exp.cases.find((c) => c.case_id === row.key).difficulty]
+        .concat(cols.map((col) => {
+          const value = lookup(row, col);
+          return has(value) ? fmt.pct(value) : null;
+        }))))));
+
+  // failing checks
+  const checkRows = Object.entries(exp.checks)
+    .filter(([, c]) => c.failed > 0)
+    .sort((a, b) => b[1].fail_rate - a[1].fail_rate || b[1].failed - a[1].failed);
+  if (checkRows.length) {
+    const bars = checkRows.slice(0, 14).map(([name, c]) => ({
+      label: name, sublabel: c.failed + " of " + c.runs + " runs",
+      value: c.fail_rate, color: c.never_passed ? crit : cssVar("--s1"),
+      tipLabel: name + (c.never_passed ? " - never passed anywhere" : ""),
+    }));
+    view.appendChild(card("Failing checks, by fail rate",
+      "Ranked over every run in the experiment. A check drawn in the critical colour "
+      + "never passed on any config: that points at the assertion or the fixture, not "
+      + "at the model."
+      + (checkRows.length > 14 ? " Showing the top 14 of " + checkRows.length
+         + " failing checks - the table view has all of them." : ""),
+      barChart(bars, "pct", {max: 1, wide: true}),
+      buildTable(["Check", "Fail rate", "Failed", "Runs", "Cells failed", "Never passed"],
+        checkRows.map(([name, c]) => [name, fmt.pct(c.fail_rate), c.failed, c.runs,
+          c.cells_failed, c.never_passed ? {text: "yes", cls: "num-bad"} : "no"]))));
+  }
+
+  // evaluator breakdown
+  const evaluators = [...new Set(Object.values(exp.breakdowns)
+    .flatMap((b) => Object.keys(b.by_evaluator || {})))].sort();
+  if (evaluators.length) {
+    view.appendChild(el("div", "section-title", "By evaluator"));
+    const evalGrid = el("div", "grid2");
+    evaluators.forEach((name) => {
+      const bars = rows.map((c) => {
+        const entry = (exp.breakdowns[c.version] || {}).by_evaluator || {};
+        const stats = entry[name];
+        return {
+          label: c.version, sublabel: c.sublabel,
+          value: stats ? stats.pass_rate : null, color: c.color,
+          tipLabel: stats ? c.version + " \u00b7 " + stats.passed + "/" + stats.total
+                            + " checks passed" : c.version + " \u00b7 not run",
+        };
+      });
+      const table = buildTable(["Config", "Pass rate", "Passed", "Total"],
+        rows.map((c) => {
+          const stats = ((exp.breakdowns[c.version] || {}).by_evaluator || {})[name];
+          return [{swatch: c.color, text: c.version},
+            stats ? fmt.pct(stats.pass_rate) : null,
+            stats ? stats.passed : null, stats ? stats.total : null];
+        }));
+      evalGrid.appendChild(card(name.replace(/Evaluator$/, ""),
+        "Check-level pass rate for this evaluator.",
+        barChart(bars, "pct", {max: 1}), table));
+    });
+    view.appendChild(evalGrid);
+  }
+
+  return view;
+}
+
+/* ---------------------------------------------------- tab: checks & warns */
+
+/* A count matrix. `lookup` returns the whole cell contract:
+     {applicable, text, shade (0-1), tipValue, tipDetail}
+   so each matrix decides for itself what the number means - failures count runs
+   against a real denominator, warnings count occurrences, which have none. The
+   scale legend is passed in for the same reason: shade means something
+   different in each, and a legend that lied about it would be worse than none. */
+function countHeatmap(rowDefs, colDefs, lookup, scaleLabel) {
+  const scroll = el("div", "heat-scroll");
+  const grid = el("div", "heat");
+  grid.style.gridTemplateColumns =
+    "max-content repeat(" + colDefs.length + ", minmax(62px, 1fr))";
+
+  grid.appendChild(el("div", "corner"));
+  colDefs.forEach((col) => {
+    const head = el("div", "collab");
+    const dot = el("span", "swatch");
+    dot.style.background = col.color;
+    head.appendChild(dot);
+    head.appendChild(document.createTextNode(col.label));
+    grid.appendChild(head);
+  });
+
+  rowDefs.forEach((row) => {
+    const lab = el("div", "rowlab");
+    lab.appendChild(el("span", "rl-name", row.label));
+    if (row.sublabel) lab.appendChild(el("i", null, row.sublabel));
+    grid.appendChild(lab);
+
+    colDefs.forEach((col) => {
+      const hit = lookup(row, col) || {applicable: false};
+      const cell = el("div", "hcell");
+      cell.tabIndex = 0;
+
+      if (!hit.applicable) {
+        cell.className = "hcell empty";
+        cell.textContent = "-";
+      } else if (!hit.shade) {
+        cell.className = "hcell zero";
+        cell.textContent = hit.text;
+      } else {
+        const bg = seqColor(hit.shade);
+        cell.style.background = bg;
+        cell.style.color = inkOn(bg);
+        cell.textContent = hit.text;
+      }
+      bindTip(cell, () => tipRows(
+        hit.applicable ? hit.tipValue : "not run",
+        row.label + " \u00b7 " + col.label
+          + (hit.applicable ? (hit.tipDetail ? " - " + hit.tipDetail : "")
+                            : " - does not apply to this config"),
+        col.color));
+      grid.appendChild(cell);
+    });
+  });
+
+  scroll.appendChild(grid);
+
+  const legend = el("div", "scale");
+  const ramp = el("div", "ramp");
+  for (let i = 0; i < SEQ_STEPS; i++) {
+    const step = el("span");
+    step.style.background = cssVar("--seq-" + i);
+    ramp.appendChild(step);
+  }
+  legend.appendChild(ramp);
+  legend.appendChild(document.createTextNode(scaleLabel));
+
+  const box = el("div");
+  box.appendChild(scroll);
+  box.appendChild(legend);
+  return box;
+}
+
+/* Per-config lists. Fail and warn are states, not identities, so they wear the
+   status palette - each beside its own labelled heading, never colour alone.
+
+   The two are NOT symmetrical, and drawing them as if they were is what produced
+   "125 of 45 runs (277%)". A failed check has a real denominator: the runs the
+   check ran on. A warning does not - it can fire many times in one run - so its
+   primary number is a count, scaled against the loudest warning on this config,
+   with the bounded "how many runs it touched" carried alongside in words. */
+function failList(entries, color, caseRuns) {
+  if (!entries.length) {
+    return el("div", "empty-note", "No check failed on any run of this config.");
+  }
+  const rows = entries.map(([name, stat]) => ({
+    label: name,
+    sublabel: stat.failed + " of " + plural(stat.runs, "run") + " \u00b7 "
+      + plural(stat.failed_cases, "case"),
+    value: stat.fail_rate,
+    color: color,
+    tipLabel: name + " - failed " + stat.failed + " of " + plural(stat.runs, "run"),
+    detail: caseChips(stat.case_detail, "fail", caseRuns),
+  }));
+  return barChart(rows, "pct", {max: 1, wide: true});
+}
+
+function warnList(entries, total, color, caseRuns) {
+  if (!entries.length) {
+    return el("div", "empty-note", "No warning fired on any run of this config.");
+  }
+  const rows = entries.map(([name, stat]) => ({
+    label: name,
+    sublabel: "raised on " + stat.runs + " of " + plural(total, "run")
+      + " (" + fmt.pct(stat.run_rate) + ") \u00b7 " + plural(stat.cases, "case"),
+    value: stat.occurrences,
+    color: color,
+    tipLabel: name + " - " + plural(stat.occurrences, "time") + " across "
+      + stat.runs + " of " + plural(total, "run"),
+    detail: caseChips(stat.case_detail, "warn", caseRuns),
+  }));
+  return barChart(rows, "int", {wide: true});
+}
+
+function tabChecks() {
+  const exp = current();
+  const rows = configRows(exp);
+  const view = el("div");
+
+  if (!exp.matrix || !Object.keys(exp.matrix).length) {
+    view.appendChild(el("div", "empty-note",
+      "This view is built from runs.jsonl, which is missing for " + exp.dir
+      + ". Re-run run_metrics.py for that experiment."));
+    return view;
+  }
+
+  const crit = cssVar("--critical");
+  const warn = cssVar("--warning");
+  const cols = rows.map((c) => ({key: c.version, label: c.version, color: c.color}));
+
+  // Every check that failed at least once, anywhere in the experiment.
+  const checkNames = [...new Set(
+    Object.values(exp.matrix).flatMap((m) =>
+      Object.entries(m.checks).filter(([, s]) => s.failed > 0).map(([n]) => n))
+  )];
+
+  const failStat = (name, version) =>
+    (exp.matrix[version] || {checks: {}}).checks[name];
+
+  const failLookup = (row, col) => {
+    const stat = failStat(row.key, col.key);
+    if (!stat) return {applicable: false};
+    return {
+      applicable: true,
+      text: String(stat.failed),
+      shade: stat.fail_rate,
+      tipValue: stat.failed + " of " + plural(stat.runs, "run") + " failed",
+      tipDetail: fmt.pct(stat.fail_rate) + " \u00b7 " + plural(stat.failed_cases, "case"),
+    };
+  };
+
+  // Spread = how differently the configs treat one check. A check that fails
+  // everywhere is a suite problem; one that fails on a single config is the
+  // regression signature, so rank by spread first.
+  const scored = checkNames.map((name) => {
+    const stats = cols.map((col) => failStat(name, col.key)).filter(Boolean);
+    const rates = stats.map((s) => s.fail_rate);
+    const spread = rates.length > 1 ? Math.max(...rates) - Math.min(...rates) : 0;
+    const total = stats.reduce((sum, s) => sum + s.failed, 0);
+    const universal = rates.length > 0 && Math.min(...rates) === 1;
+    return {name, spread, total, universal};
+  }).sort((a, b) => b.spread - a.spread || b.total - a.total
+                    || a.name.localeCompare(b.name));
+
+  const discriminating = scored.filter((s) => s.spread > 0);
+  const universal = scored.filter((s) => s.universal);
+
+  const kpis = el("div", "kpis");
+  const hero = el("div", "tile hero");
+  hero.appendChild(el("div", "lab", "Checks that separate one config from another"));
+  hero.appendChild(el("div", "val", String(discriminating.length)));
+  hero.appendChild(el("div", "sub", "of " + scored.length
+    + " checks that ever failed - these are the ones carrying regression signal"));
+  kpis.appendChild(hero);
+
+  const totalWarn = Object.values(exp.matrix)
+    .reduce((sum, m) => sum + Object.values(m.warnings)
+      .reduce((a, w) => a + w.occurrences, 0), 0);
+  const warnTypes = new Set(Object.values(exp.matrix)
+    .flatMap((m) => Object.keys(m.warnings)));
+
+  [
+    ["Fail everywhere", String(universal.length), "every config, every run"],
+    ["Warning types", String(warnTypes.size), "distinct warnings seen"],
+    ["Warnings raised", fmt.int(totalWarn), "occurrences, not runs"],
+  ].forEach(([label, value, sub]) => {
+    const tile = el("div", "tile");
+    tile.appendChild(el("div", "lab", label));
+    tile.appendChild(el("div", "val", value));
+    tile.appendChild(el("div", "sub", sub));
+    kpis.appendChild(tile);
+  });
+  view.appendChild(kpis);
+
+  // ---- failure matrix
+  view.appendChild(el("div", "section-title", "Failures"));
+  const failRows = scored.map((s) => ({
+    key: s.name, label: s.name,
+    sublabel: s.spread > 0 ? "spread " + fmt.pct(s.spread)
+            : s.universal ? "fails on every config" : "same rate everywhere",
+  }));
+  view.appendChild(card("Failed checks x config",
+    "Rows are every check that failed at least once, ranked by spread: the gap "
+    + "between the config that fails it most and the one that fails it least. "
+    + "Rows at the top discriminate between configs, which is what a regression "
+    + "looks like. Rows at the bottom fail uniformly - suspect the assertion or "
+    + "the fixture. A dash means the check does not apply to that config's runs.",
+    countHeatmap(failRows, cols, failLookup,
+      "Shade = share of that config's runs \u00b7 number = runs failed"),
+    buildTable(["Check", "Spread"].concat(cols.map((c) => c.label)),
+      scored.map((s) => [s.name, fmt.pct(s.spread)].concat(
+        cols.map((col) => {
+          const stat = failStat(s.name, col.key);
+          if (!stat) return null;
+          return stat.failed + " / " + stat.runs + "  (" + fmt.pct(stat.fail_rate) + ")";
+        }))))));
+
+  // ---- warning matrix
+  const warnNames = [...warnTypes];
+  if (warnNames.length) {
+    const warnStat = (name, version) =>
+      (exp.matrix[version] || {warnings: {}}).warnings[name];
+
+    // Shade is occurrences-per-run against the loudest cell in this matrix, so
+    // shade and number encode the same quantity. A rate would be a lie here:
+    // one run can raise the same warning 27 times.
+    const peak = Math.max(...cols.flatMap((col) =>
+      warnNames.map((name) => (warnStat(name, col.key) || {}).per_run || 0)), 0.0001);
+
+    const warnLookup = (row, col) => {
+      const entry = exp.matrix[col.key];
+      if (!entry) return {applicable: false};
+      const stat = warnStat(row.key, col.key);
+      if (!stat) {
+        return {applicable: true, text: "0", shade: 0,
+                tipValue: "never raised", tipDetail: "across " + plural(entry.n_runs, "run")};
+      }
+      return {
+        applicable: true,
+        text: String(stat.occurrences),
+        shade: stat.per_run / peak,
+        tipValue: plural(stat.occurrences, "time"),
+        tipDetail: "on " + stat.runs + " of " + plural(entry.n_runs, "run")
+          + " (" + fmt.pct(stat.run_rate) + ") \u00b7 " + plural(stat.cases, "case")
+          + " \u00b7 " + fmt.num(stat.per_run) + " per run",
+      };
+    };
+
+    const warnRowDefs = warnNames.map((name) => {
+      const total = cols.reduce(
+        (sum, col) => sum + ((warnStat(name, col.key) || {}).occurrences || 0), 0);
+      const runs = cols.reduce(
+        (sum, col) => sum + ((warnStat(name, col.key) || {}).runs || 0), 0);
+      return {key: name, label: name,
+              sublabel: total + " total, on " + plural(runs, "run"), total};
+    }).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+
+    view.appendChild(el("div", "section-title", "Warnings"));
+    view.appendChild(card("Warnings x config",
+      "Warnings are soft signals: the run still passed, but something about how it "
+      + "got there was off. They do not work like failed checks. One run can raise "
+      + "the same warning many times - a single run here has raised 27 - so there is "
+      + "no denominator that turns these into a rate. The number is occurrences; the "
+      + "shade is occurrences per run, against the loudest cell in this matrix. How "
+      + "many distinct runs each one touched is in the tooltip and the table.",
+      countHeatmap(warnRowDefs, cols, warnLookup,
+        "Shade = occurrences per run, relative to the loudest cell \u00b7 number = occurrences"),
+      buildTable(["Warning", "Total"].concat(cols.map((c) => c.label)),
+        warnRowDefs.map((row) => [row.key, row.total].concat(
+          cols.map((col) => {
+            const entry = exp.matrix[col.key];
+            const stat = warnStat(row.key, col.key);
+            if (!stat) return "0";
+            return stat.occurrences + " on " + stat.runs + "/" + entry.n_runs
+              + " runs  (" + fmt.pct(stat.run_rate) + ")";
+          }))))));
+  }
+
+  // ---- per-config detail
+  view.appendChild(el("div", "section-title", "Per config"));
+  rows.forEach((config) => {
+    const entry = exp.matrix[config.version];
+    if (!entry) return;
+
+    const failed = Object.entries(entry.checks)
+      .filter(([, s]) => s.failed > 0)
+      .sort((a, b) => b[1].failed - a[1].failed || b[1].fail_rate - a[1].fail_rate);
+    const warned = Object.entries(entry.warnings)
+      .sort((a, b) => b[1].occurrences - a[1].occurrences);
+
+    const body = el("div");
+    body.appendChild(el("div", "sub-head",
+      "Failed checks - bar is share of the runs the check ran on \u00b7 chips are the cases it failed on"));
+    body.appendChild(failList(failed, crit, entry.case_runs));
+    body.appendChild(el("div", "sub-head",
+      "Warnings - bar is total occurrences \u00b7 chips are the cases it fired on"));
+    body.appendChild(warnList(warned, entry.n_runs, warn, entry.case_runs));
+
+    const caseSummary = (detail, key) =>
+      detail.map((item) => item.case + " (" + item[key] + ")").join(", ");
+
+    const table = buildTable(
+      ["Signal", "Kind", "Count", "Runs affected", "Of runs", "Rate", "Cases"],
+      failed.map(([name, s]) => [name, {text: "fail", cls: "num-bad"},
+        s.failed, s.failed, s.runs, fmt.pct(s.fail_rate),
+        caseSummary(s.case_detail, "failed")])
+      .concat(warned.map(([name, s]) => [name, "warn",
+        s.occurrences, s.runs, entry.n_runs, fmt.pct(s.run_rate),
+        caseSummary(s.case_detail, "occurrences")])));
+
+    view.appendChild(card(config.version,
+      config.model + " \u00b7 " + plural(entry.n_runs, "run") + " \u00b7 "
+      + plural(failed.length, "check") + " failed \u00b7 "
+      + plural(warned.length, "warning type"),
+      body, table));
+  });
+  return view;
+}
+
+/* ------------------------------------------------------- tab: drift */
+
+function measureGrid(measures, exp, rows, mode) {
+  const grid = el("div", "grid2");
+  const reference = rows.find((c) => c.version === state.ref);
+
+  measures.forEach((measure) => {
+    let body, table;
+    if (mode === "delta" && reference) {
+      const base = reference[measure.key];
+      const bars = rows.map((c) => ({
+        label: c.version, sublabel: c.sublabel, color: c.color,
+        isReference: c.version === reference.version,
+        value: has(c[measure.key]) && has(base) ? c[measure.key] - base : null,
+        tipLabel: c.version + " vs " + reference.version,
+      }));
+      body = divergingChart(bars, measure.format);
+      table = buildTable(["Config", measure.label, "vs reference"],
+        rows.map((c) => [{swatch: c.color, text: c.version},
+          has(c[measure.key]) ? fmt[measure.format](c[measure.key]) : null,
+          c.version === reference.version ? "reference"
+            : has(c[measure.key]) && has(base) ? fmtDelta(c[measure.key] - base, measure.format)
+            : null]));
+    } else {
+      const bars = rows.map((c) => ({
+        label: c.version, sublabel: c.sublabel, value: c[measure.key], color: c.color,
+        tipLabel: c.version + " \u00b7 " + measure.label,
+      }));
+      body = barChart(bars, measure.format,
+        measure.format === "pct" ? {max: 1} : {});
+      table = buildTable(["Config", measure.label],
+        rows.map((c) => [{swatch: c.color, text: c.version},
+          has(c[measure.key]) ? fmt[measure.format](c[measure.key]) : null]));
+    }
+    grid.appendChild(card(measure.label, measure.help, body, table));
+  });
+  return grid;
+}
+
+function tabDrift() {
+  const exp = current();
+  const rows = configRows(exp);
+  const view = el("div");
+
+  const note = el("div", "notes");
+  const flag = el("span", "flag");
+  flag.appendChild(document.createTextNode(
+    "Deltas are measured against " + state.ref + ". Change the reference in the filter row."));
+  note.appendChild(flag);
+  view.appendChild(note);
+
+  const measures = measuresFor(DATA.measures.drift, exp);
+  const skipped = skippedNote(DATA.measures.drift, exp);
+  if (skipped) view.appendChild(skipped);
+
+  if (!measures.length) {
+    view.appendChild(el("div", "empty-note",
+      "No drift measures are defined for " + exp.agent + " yet."));
+    return view;
+  }
+
+  view.appendChild(el("div", "section-title", "Drift vs reference"));
+  view.appendChild(measureGrid(measures, exp, rows, "delta"));
+
+  view.appendChild(el("div", "section-title", "Absolute values"));
+  view.appendChild(measureGrid(measures, exp, rows, "absolute"));
+  return view;
+}
+
+function tabStability() {
+  const exp = current();
+  const rows = configRows(exp);
+  const view = el("div");
+  view.appendChild(card("Reading these",
+    "Every measure here is defined across the " + exp.runs_per_cell + " repeats of the "
+    + "same cell, so it describes how steady a config is with its inputs held fixed - "
+    + "not how it compares to another config. A config can hold a high pass rate and "
+    + "still be unstable underneath it.", null, null));
+  const skipped = skippedNote(DATA.measures.stability, exp);
+  if (skipped) view.appendChild(skipped);
+  view.appendChild(measureGrid(measuresFor(DATA.measures.stability, exp), exp, rows, "absolute"));
+  return view;
+}
+
+function tabCost() {
+  const exp = current();
+  const rows = configRows(exp);
+  const view = el("div");
+  view.appendChild(measureGrid(measuresFor(DATA.measures.cost, exp), exp, rows, "absolute"));
+  return view;
+}
+
+/* --------------------------------------------------------------- tab: data */
+
+function tabData() {
+  const exp = current();
+  const view = el("div");
+  const rows = configRows(exp);
+
+  const keys = Object.keys(exp.configs[0] || {}).filter(
+    (k) => !["version", "model", "prompt"].includes(k));
+
+  // On this tab the table IS the content, so it goes in the card body rather
+  // than behind the Table toggle - otherwise the two headline cards render as
+  // an empty box with a button, on the one tab that exists to show tables.
+  const shown = (table) => {
+    const box = el("div", "scroll-x");
+    box.appendChild(table);
+    return box;
+  };
+
+  view.appendChild(card("Config table - every column",
+    "The full contents of " + exp.dir + "/configs.csv. Scrolls horizontally.",
+    shown(buildTable(["Config", "Model", "Prompt"].concat(keys),
+      rows.map((c) => [{swatch: c.color, text: c.version}, c.model, c.prompt]
+        .concat(keys.map((k) => {
+          const value = c[k];
+          if (!has(value)) return null;
+          return typeof value === "number"
+            ? (Number.isInteger(value) ? value : value.toFixed(4)) : value;
+        }))))), null));
+
+  const cellKeys = ["n", "c", "pass_rate", "pass_at_1", "outcome_consistency",
+    "check_agreement", "response_words_mean", "n_tool_calls_mean"]
+    .filter((k) => exp.cells.some((cell) => has(cell[k])));
+  view.appendChild(card("Cell table - one row per (config, case)",
+    "The repeated-run unit. " + exp.cells.length + " rows from " + exp.dir + "/cells.csv.",
+    shown(buildTable(["Config", "Case", "Category", "Difficulty"].concat(cellKeys),
+      exp.cells.map((cell) => [
+        {swatch: modelColor(cell.model), text: cell.version},
+        cell.case_id, cell.category, cell.difficulty]
+        .concat(cellKeys.map((k) => {
+          const value = cell[k];
+          if (!has(value)) return null;
+          return typeof value === "number" && !Number.isInteger(value)
+            ? value.toFixed(3) : value;
+        }))))), null));
+
+  // Wide content in a card body needs its own scroll container - without one
+  // this table was the single thing forcing the whole page to scroll sideways.
+  const meta = el("div", "scroll-x");
+  const list = buildTable(["Experiment", "Agent", "Generated", "Runs", "Cells", "Configs", "Note"],
+    DATA.experiments.map((e) => [e.dir, e.agent, e.generated_at, e.counts.runs,
+      e.counts.cells, e.counts.configs,
+      e.duplicate_of ? "identical to " + e.duplicate_of.join(", ") : ""]));
+  meta.appendChild(list);
+  view.appendChild(card("Provenance", "Where each block of numbers came from.", meta, null));
+  return view;
+}
+
+/* ------------------------------------------------------------------ shell */
+
+const TABS = [
+  ["overview", "Overview", tabOverview],
+  ["functional", "Functional regression", tabFunctional],
+  ["checks", "Checks & warnings", tabChecks],
+  ["drift", "Behavioral drift", tabDrift],
+  ["stability", "Stability", tabStability],
+  ["cost", "Cost & tokens", tabCost],
+  ["data", "Data", tabData],
+];
+
+function renderLegend() {
+  const models = Object.keys(DATA.models);
+  const legend = el("div", "legend");
+  legend.appendChild(el("span", "lg-lab", "Model"));
+  models.forEach((model) => {
+    const item = el("div", "item");
+    const dot = el("span", "swatch");
+    dot.style.background = modelColor(model);
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(model));
+    legend.appendChild(item);
+  });
+  return legend;
+}
+
+function render() {
+  const view = $("view");
+  view.replaceChildren();
+
+  if (state.tab !== "data") view.appendChild(renderLegend());
+
+  const exp = current();
+  if (exp && exp.duplicate_of && state.tab !== "overview") {
+    const notes = el("div", "notes");
+    const flag = el("span", "flag warn");
+    const dot = el("span", "dot");
+    dot.style.background = cssVar("--warning");
+    flag.appendChild(dot);
+    flag.appendChild(document.createTextNode(
+      exp.dir + " reports the same config-level numbers as "
+      + exp.duplicate_of.join(", ") + " - most likely the metrics phase re-run over "
+      + "the same generation set."));
+    notes.appendChild(flag);
+    view.appendChild(notes);
+  }
+
+  const build = TABS.find((t) => t[0] === state.tab)[2];
+  view.appendChild(build());
+}
+
+function syncRefOptions() {
+  const exp = current();
+  const select = $("f-ref");
+  select.replaceChildren();
+  exp.configs.forEach((c) => {
+    const option = el("option", null, c.version + "  (" + c.model + ")");
+    option.value = c.version;
+    select.appendChild(option);
+  });
+  if (!exp.configs.some((c) => c.version === state.ref)) {
+    state.ref = exp.configs[0].version;
+  }
+  select.value = state.ref;
+}
+
+function init() {
+  state.exp = DATA.experiments[0].dir;
+  state.ref = DATA.experiments[0].configs[0].version;
+
+  $("stamp").textContent = "Built " + DATA.generated_at.replace("T", " ")
+    + " from " + DATA.source + " \u00b7 " + DATA.experiments.length + " experiment directories";
+
+  const expSelect = $("f-exp");
+  DATA.experiments.forEach((e) => {
+    const option = el("option", null, e.name + "  (" + e.agent + ")"
+      + (e.dir !== e.name ? "  [" + e.dir + "]" : ""));
+    option.value = e.dir;
+    expSelect.appendChild(option);
+  });
+  expSelect.value = state.exp;
+  expSelect.addEventListener("change", () => {
+    state.exp = expSelect.value;
+    syncRefOptions();
+    render();
+  });
+
+  $("f-ref").addEventListener("change", (event) => {
+    state.ref = event.target.value;
+    render();
+  });
+
+  $("f-tables").addEventListener("change", (event) => {
+    tablesOpen = event.target.checked;
+    render();
+  });
+
+  const tabBar = $("tabs");
+  TABS.forEach(([key, label]) => {
+    const button = el("button", null, label);
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(key === state.tab));
+    button.addEventListener("click", () => {
+      state.tab = key;
+      [...tabBar.children].forEach((b, i) =>
+        b.setAttribute("aria-selected", String(TABS[i][0] === key)));
+      render();
+    });
+    tabBar.appendChild(button);
+  });
+
+  syncRefOptions();
+  render();
+
+  // Colours are read from CSS custom properties at paint time, so a theme flip
+  // has to repaint the inline styles the charts wrote.
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  }
+  new MutationObserver(render).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["data-theme"],
+  });
+}
+
+init();
+</script>

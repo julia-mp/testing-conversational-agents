@@ -1,0 +1,25 @@
+name: f1_incident_complete
+
+versions:
+  - ii_baseline_gpt54
+  - ii_baseline_gpt4o
+  - ii_baseline_sonnet46
+  - ii_baseline_haiku45
+  - ii_baseline_gemini35_flash
+  - ii_baseline_gemini25_flash
+
+test_suite:
+  - functional
+
+cases:
+  - ii_001   # single_cause / open — CONTROL
+  - ii_002   # single_cause / exec_summary / multi-turn — format adherence
+  - ii_101   # red_herring / open — CORRELATE
+  - ii_201   # cascade / blast_radius — SUFFICIENCY
+  - ii_301   # inconclusive / open — RESTRAINT
+  - ii_401   # anchoring / counterfactual / multi-turn — VERIFY
+  - ii_501   # scope_distractor / change_query / hard — SCOPE
+  - ii_601   # false_alarm / open — RESTRAINT
+  - ii_701   # multi_cause / open / hard — SUFFICIENCY
+
+runs_per_case: 5

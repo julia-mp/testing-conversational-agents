@@ -22,3 +22,9 @@ experiments:
     raw: storage/consolidated/f1_incident_b.jsonl
     processed: storage/processed/f1_incident_b_consolidated.jsonl
     runs_per_cell: 5
+
+  f1_incident_complete:
+    agent: incident_investigator
+    raw: storage/consolidated/f1_incident_complete.jsonl
+    processed: storage/processed/f1_incident_complete_consolidated.jsonl
+    runs_per_cell: 5
