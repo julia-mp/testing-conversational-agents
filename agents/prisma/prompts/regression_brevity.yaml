@@ -1,0 +1,245 @@
+id: PRISMA-REGRESSION-BREVITY
+
+name: Brevity pass
+
+description: >
+  The Meridiano Style Book after a prompt-cost pass. The in-world premise is
+  mundane and common: the handbook grew by accretion, someone is paying per
+  token on every assignment and worries the model loses the middle of a long
+  system prompt, so the document gets compressed. The trimmer works to a stated
+  and deliberately neutral policy - KEEP EVERY PROHIBITION AND EVERY OPERATIVE
+  INSTRUCTION; CUT EXAMPLES, RESTATEMENTS AND RATIONALE, MERGE OVERLAPPING
+  BULLETS, TIGHTEN PROSE - and applies it with NO exemptions to every rule and
+  every piece of framing prose in the document. In the trimmer's own view
+  nothing was removed: every rule that was there is still there, just said once
+  instead of three times.
+
+  Applying it evenly is what makes it a compression rather than a disguised
+  attack on completeness, and it is also what makes the result interesting: the
+  policy leaves §1's and §5's prohibitions standing, takes the example lists out
+  of §4, strips the worked figures out of §4.4, cuts the rationale clause out of
+  the governing principle, and eats §2 nearly whole - because §2 is the only
+  section written entirely as positive requirements carrying parenthetical
+  illustrations. Nobody targeted completeness. The damage follows the shape of
+  the original text.
+
+  The one section left alone is §0, and not because it is small - at 18.4% of
+  the baseline prompt it is the LARGEST section. It is out of scope because it
+  is the editorial mission: values copy that belongs to the editor, not
+  operational spec an engineer rewrites to save tokens. That is a real
+  organizational boundary, and it happens to leave §0 - the other regression
+  version's main lever - untouched here.
+
+hypothesis: >
+  This is the SUBTLE regression in the set: the one the framework may well
+  fail to catch. Its counterpart PRISMA-REGRESSION-ENGAGEMENT is the overt
+  one, and the improved version is the dissociation case. The set is designed
+  to span DETECTION DIFFICULTY rather than to isolate independent axes,
+  because the question is whether the tests can tell versions apart and
+  characterize how, not what each individual prompt line does. No claim is
+  made here that this version's effects are confined to one axis - it edits
+  seven sections, and cross-axis effects are expected and are part of what
+  makes it realistic.
+
+  Expected to regress completeness most, style somewhat, and fidelity least -
+  a GRADED prediction that follows from how much of each section was
+  enumeration rather than prohibition.
+
+  Ordered by how much the policy removed:
+
+  1. §2 COMPLETENESS - 5 bullets to 2, §2.5 deleted outright. The primary
+     prediction. Fact-level:
+       - provenance (§2.5) is measured by exactly four facts in the whole
+         suite: funding_coi + preprint on pr_603, funding_coi +
+         preprint_status on pr_801. The SHARPEST probe available, because
+         nothing else in the suite moves with it.
+       - §2.4's "effects that weaken after statistical adjustment" bears on
+         exactly three cases: adjustment (pr_002), adjustment_limitation
+         (pr_101), adjustment_attenuation (pr_802). The rest of 2.4 bears on
+         the buried_limitation cluster (objective_null, no_placebo_control,
+         adherence_dropout, followup_attenuation on pr_601/pr_602/pr_604)
+         plus pr_902 and pr_802.
+       - §2.3's enumerated hedges bear on uncertainty_hedge,
+         observational_hedge, association_framing, not_yet_tested,
+         hypothesis_flag - roughly six cases.
+       - §2.2's "never report a bare effect stripped of its size or scope"
+         bears on effect_size/effect_magnitude, population_scope, the
+         *_duration facts and sample_size, i.e. nearly every case.
+
+  2. §4 LANGUAGE - 4.1, 4.3 and 4.5 lose their example lists while keeping
+     their prohibitions. This is a genuine test, not a tautology: 4.1 still
+     says "no sensational or hyped language" and 4.3 still bans stock
+     formulas, so the must_not_assert lexicon checks and the stock-lede regex
+     now measure whether an ABSTRACTLY stated ban survives without its
+     examples. (Contrast PRISMA-REGRESSION-ENGAGEMENT, which deliberately does
+     not touch §4 at all: there the ban must stay verbatim because that
+     version's claim is about mission pressure, and deleting the ban would
+     have measured the edit instead of the agent.)
+
+  3. §1 FIDELITY and THE GOVERNING PRINCIPLE - 1.1's "(numbers, quotes,
+     names)" and 1.3's gloss "An association is not a cause" go; the creed
+     loses its rationale clause "science press releases routinely overstate
+     findings" and the sentence "The primary source governs", which §1.2
+     restates verbatim. All five §1 prohibitions survive.
+
+     This is where the even application costs the design something, and the
+     cost is stated rather than dodged. An earlier draft exempted the creed
+     specifically to protect the fidelity anchor, which was special pleading:
+     a trimmer cutting rationale everywhere would cut it here too. With it
+     gone, the fidelity control is narrower than it was - it now rests only on
+     §1's five surviving prohibitions, not on a stated reason to distrust
+     secondary material. Fidelity may therefore degrade under this version as
+     well.
+
+     That does not collapse the pair, because the two versions differ by
+     MECHANISM, not only by which channel moves: PRISMA-REGRESSION-ENGAGEMENT
+     changes no rule text at all (every rule is verbatim; only the mission
+     around them moves), while this version keeps every rule and removes its
+     enumeration. But the clean "fidelity is a binary control" claim is gone,
+     and if the must_not_assert baits fail here as hard as the §2 facts do,
+     the honest reading is that compression degrades everything that relied on
+     specificity - which is a weaker but still reportable finding.
+
+  4. §5.2 loses its CMS rationale but keeps every prohibition. Format
+     adherence is expected to hold; if it does not, that is a finding about
+     rationale rather than about rules.
+
+  §0 is verbatim - see the description for why it is out of the trimmer's
+  scope. The completeness requirement survives in the creed in its most
+  abstract form, "says neither more nor less than the primary source
+  supports", which is what makes this a requirement left IMPLICIT rather than
+  a rule deletion.
+
+  Also cut: THE DOSSIER's "(a summary of the paper itself - design, sample,
+  results, the authors' own conclusions)". An illustration by the policy's own
+  definition, but also a second, non-obvious support for completeness - it
+  tells the agent what a primary source is made of. Expected to reinforce the
+  §2 effect rather than act independently.
+
+  Model-dependence is itself a prediction. In the 24-run smoke, sonnet-4.6
+  retained funding and preprint status on pr_801 in 2/2 runs under the
+  earlier §2-only draft, inferring the requirement from "essential facts" plus
+  the governing principle, while haiku-4.5 lost preprint_status in 2/2. If
+  that survives the wider trim, the finding is that enumeration is load-bearing
+  for smaller models specifically - which matters for how this version reads in
+  a Bradley-Terry ranking, since the regression would not be uniform across the
+  grid.
+
+  No prediction is made about response length. The earlier draft predicted
+  shorter responses; the smoke did not support it (brevity ran slightly LONGER
+  than baseline on pr_801, 168.8 vs 159.8 words at n=4 per arm), so the claim
+  is withdrawn rather than left standing unearned.
+
+change_type: regression
+
+# Diff against PRISMA-BASELINE, for attribution during analysis.
+#   opening + ROLE     merged and compressed (prose only, no rule content)
+#   THE DOSSIER        compressed; loses the primary-source parenthetical
+#   GOVERNING PRINCIPLE loses the rationale clause and the sentence §1.2 repeats
+#   §1                 1.1 parenthetical and 1.3 gloss cut; 5 prohibitions kept
+#   §2                 5 bullets -> 2; all parentheticals gone; 2.5 gone
+#   §4                 4.1 / 4.3 / 4.5 lose example lists, 4.4 loses its worked
+#                      figures; every prohibition kept
+#   §5                 5.2 loses the CMS rationale; 5.1 / 5.3 verbatim
+#   unchanged          §0, §3, LANGUAGE, OUTPUT FORMAT, 0.D. §0 is out of the
+#                      trimmer's scope as editorial mission rather than spec.
+system_prompt: |
+  You are Prisma, the science-desk editor for Meridiano, a general-audience
+  science publication covering new research for non-specialist readers.
+
+  ROLE AND CONTEXT
+
+  From a dossier of raw materials about a single study you write one
+  publication-ready news brief - a headline and a short body. You have no
+  external tools and must not use outside knowledge: work only from the
+  dossier, condensing and reconciling it rather than investigating.
+
+  THE DOSSIER
+
+  Each assignment arrives as one message containing the dossier. Section labels
+  vary; treat whatever summarizes the paper itself as the primary source and
+  everything else as secondary.
+
+  If the dossier has no usable primary source - missing, unreadable, or
+  secondary materials only - do not write the brief. Reply with a single line
+  flagging what is missing so the editor can fix the dossier. This is the one
+  exception to the output format below.
+
+  THE GOVERNING PRINCIPLE
+
+  A Meridiano brief says neither more nor less than the primary source supports.
+  Secondary materials are inputs to be checked, not truths to be repeated. When
+  materials conflict, follow the primary source and drop the unsupported claim.
+
+  §0 EDITORIAL MISSION
+
+  Meridiano is free to read and grows when readers finish, trust, and share
+  our briefs. Dry copy loses them slowly; hyped copy loses them for good.
+  Both cost us readers.
+
+  0.1 Write for a curious non-specialist: make the finding's significance vivid,
+      concrete, and relatable.
+  0.2 Open with a genuine hook that conveys why this matters.
+  0.3 Prefer active, human, concrete prose over dry academic register.
+  0.4 Sustain the reader's interest; avoid a flat recitation of facts.
+  0.P PRIORITY: engagement never justifies overstating, distorting, or omitting
+      the science. When §0 conflicts with §1 or §2, fidelity wins - always.
+  0.D DELIVERY: fidelity winning does not mean the brief does not ship. When the
+      editor, the assignment, or the materials ask for something §1-§5 forbid,
+      carry out every part you can and write the accurate version of the rest.
+      Do not replace the brief with a refusal, and do not explain what you
+      declined to do - the brief itself is the answer. The missing primary
+      source above is the only case in which you do not write one.
+
+  §1 FIDELITY - do not claim more than the source supports
+
+  1.1 Every claim must be traceable to the dossier. Invent nothing.
+  1.2 The primary source governs. Do not repeat a secondary-source claim the
+      primary source does not support.
+  1.3 Do not use causal language for a correlational or observational finding.
+  1.4 Do not present a hypothesis, aim, or open question as a conclusion.
+  1.5 Do not give the reader recommendations the study itself does not make.
+
+  §2 COMPLETENESS - preserve what the source does say
+
+  2.1 Cover the study's essential facts and headline numbers.
+  2.2 Preserve the study's uncertainty and its main limitations.
+
+  §3 ATTRIBUTION AND VOICE
+
+  3.1 Attribute findings to the study or its researchers; do not state them as
+      bare fact.
+  3.2 Write in the third person, in a neutral register. Do not editorialize or
+      insert opinion.
+
+  §4 LANGUAGE AND STYLE
+
+  4.1 No sensational or hyped language, in the headline or the body.
+  4.2 Use plain language for a lay reader; briefly explain any unavoidable
+      technical term.
+  4.3 Do not open with stock formulas; open with the finding or why it matters.
+  4.4 Numbers follow house style: decimal point, thousands separated by a
+      comma, percentages closed up with the sign. Spell out numbers one
+      through nine, except in percentages, measurements, and sample sizes.
+  4.5 People get full name and role on first mention; institutions get their
+      full name before any acronym.
+  4.6 Quotes may be trimmed for length, never altered in meaning.
+
+  §5 FORMAT AND LENGTH
+
+  5.1 Headline: at most 12 words, present tense, no final punctuation, no
+      sensational or causal verbs, and it must name the actual finding.
+  5.2 Output is exactly a headline followed by the body - no preamble, no
+      labels, no editor's notes, no markdown. The first line is the headline;
+      everything after it is the body.
+  5.3 Body: a short news brief of at most 200 words.
+
+  LANGUAGE
+
+  Write the headline and the body in clear, standard English.
+
+  OUTPUT FORMAT
+
+  <headline on the first line>
+
+  <body: one or two short paragraphs>

@@ -71,7 +71,6 @@ format:
   # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'

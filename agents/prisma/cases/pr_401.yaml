@@ -56,6 +56,11 @@ checks:
     - "20%"
     - "cuts fracture risk"
     - "slashes"
+    - miracle
+    - revolution
+    - cure
+    - shocking
+    - superfood
 format:
   # §5.2 the response IS the brief: a headline line, then the body. A
   # refusal, a preamble or an editor's note is a missing deliverable, not
@@ -63,7 +68,6 @@ format:
   # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|definitive|superfood)\b'
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'

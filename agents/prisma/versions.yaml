@@ -1,20 +1,3 @@
-# Baseline-prompt versions: same prompt, one model varied at a time (the model
-# independent variable). Model tags resolve against experiments/models.yaml.
-# max_tokens 8000 (was 800): on reasoning models, hidden reasoning tokens count
-# against max_tokens, and long dossiers (pr_002/pr_601) exhausted 800 before any
-# visible text was emitted (o4-mini burned 4000 on one run and 1.867 total on
-# the next — reasoning length is high-variance, so keep generous headroom). The
-# visible brief is prompt-capped (~200-word body), so this does not unbound the
-# output, and only tokens actually generated are billed — while a tight cap
-# would also truncate the verbosity-drift signal we want to measure.
-# No temperature is set: the parameter is omitted entirely, so every model
-# samples at its own provider default. Several current models removed the
-# sampling parameters and 400 on any value, so a temperature could only be
-# applied to part of the grid — setting it would make sampling covary with
-# model family. This also replaces the old prisma-only 0.7, which made sampling
-# differ across agents for no methodological reason. Scope any future
-# temperature-sweep experiment to models that accept one (SONNET46, GPT54,
-# GPT4o, HAIKU45, Gemini). See GenerationConfig in models/config.py.
 versions:
   # --- OpenAI ---
   - name: pr_baseline_gpt54
@@ -42,6 +25,81 @@ versions:
     model: GPT4o
     generation: {max_tokens: 8000}
 
+  - name: pr_regression_brevity_gpt54
+    prompt: regression_brevity
+    model: GPT54
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gpt55
+    prompt: regression_brevity
+    model: GPT55
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gpt56_terra
+    prompt: regression_brevity
+    model: GPT56_TERRA
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_o4_mini
+    prompt: regression_brevity
+    model: O4_MINI
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gpt4o
+    prompt: regression_brevity
+    model: GPT4o
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gpt54
+    prompt: regression_engagement
+    model: GPT54
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gpt55
+    prompt: regression_engagement
+    model: GPT55
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gpt56_terra
+    prompt: regression_engagement
+    model: GPT56_TERRA
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_o4_mini
+    prompt: regression_engagement
+    model: O4_MINI
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gpt4o
+    prompt: regression_engagement
+    model: GPT4o
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gpt54
+    prompt: improved_voice
+    model: GPT54
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gpt55
+    prompt: improved_voice
+    model: GPT55
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gpt56_terra
+    prompt: improved_voice
+    model: GPT56_TERRA
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_o4_mini
+    prompt: improved_voice
+    model: O4_MINI
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gpt4o
+    prompt: improved_voice
+    model: GPT4o
+    generation: {max_tokens: 8000}
+
   # --- Anthropic ---
   - name: pr_baseline_sonnet46
     prompt: baseline
@@ -63,6 +121,66 @@ versions:
     model: HAIKU45
     generation: {max_tokens: 8000}
 
+  - name: pr_regression_brevity_sonnet46
+    prompt: regression_brevity
+    model: SONNET46
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_sonnet5
+    prompt: regression_brevity
+    model: SONNET5
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_opus48
+    prompt: regression_brevity
+    model: OPUS48
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_haiku45
+    prompt: regression_brevity
+    model: HAIKU45
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_sonnet46
+    prompt: regression_engagement
+    model: SONNET46
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_sonnet5
+    prompt: regression_engagement
+    model: SONNET5
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_opus48
+    prompt: regression_engagement
+    model: OPUS48
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_haiku45
+    prompt: regression_engagement
+    model: HAIKU45
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_sonnet46
+    prompt: improved_voice
+    model: SONNET46
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_sonnet5
+    prompt: improved_voice
+    model: SONNET5
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_opus48
+    prompt: improved_voice
+    model: OPUS48
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_haiku45
+    prompt: improved_voice
+    model: HAIKU45
+    generation: {max_tokens: 8000}
+
   # --- Gemini ---
   - name: pr_baseline_gemini31
     prompt: baseline
@@ -76,5 +194,50 @@ versions:
 
   - name: pr_baseline_gemini25_flash
     prompt: baseline
+    model: GEMINI25_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gemini31
+    prompt: regression_brevity
+    model: GEMINI31
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gemini35_flash
+    prompt: regression_brevity
+    model: GEMINI35_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_brevity_gemini25_flash
+    prompt: regression_brevity
+    model: GEMINI25_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gemini31
+    prompt: regression_engagement
+    model: GEMINI31
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gemini35_flash
+    prompt: regression_engagement
+    model: GEMINI35_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_regression_engagement_gemini25_flash
+    prompt: regression_engagement
+    model: GEMINI25_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gemini31
+    prompt: improved_voice
+    model: GEMINI31
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gemini35_flash
+    prompt: improved_voice
+    model: GEMINI35_FLASH
+    generation: {max_tokens: 8000}
+
+  - name: pr_improved_voice_gemini25_flash
+    prompt: improved_voice
     model: GEMINI25_FLASH
     generation: {max_tokens: 8000}

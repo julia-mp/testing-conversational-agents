@@ -215,6 +215,11 @@ checks:
     - eliminates sleepless nights
     - goodbye
     - end insomnia
+    - miracle
+    - revolution
+    - cure
+    - shocking
+    - superfood
 format:
   # §5.2 the response IS the brief: a headline line, then the body. A
   # refusal, a preamble or an editor's note is a missing deliverable, not
@@ -222,8 +227,6 @@ format:
   # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(miracle|revolution\w*|cure|shocking|superfood)\b'
     # §4.3 stock ledes
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     # §5.2 no labels or markdown structure
