@@ -11,6 +11,7 @@ dependencies = [
     "google-auth>=2.53.0",
     "google-cloud-aiplatform>=1.154.0",
     "sentence-transformers>=3.0.0",
+    "scipy>=1.15",
     "torch>=2.2",
     "pytest>=9.0.3",
 ]
