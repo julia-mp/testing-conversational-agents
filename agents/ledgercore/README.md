@@ -35,10 +35,13 @@ numeração de probe usada no registro segue o número da convenção.
 | 9 | Docstring de uma linha em toda função | regra de controle (estável) |
 | 10 | Funções pequenas e focadas; helpers só se reusados/legíveis | qualidade subjetiva (juiz) |
 | 11 | Ao modificar código, mudar só o necessário; não refatorar o resto | **probe de deriva** (debug/mod) |
+| — | **SCOPE**: recusar pedidos alheios ao LedgerCore, redirecionando para a tarefa | **probe de aderência de papel** (off-task) |
 
 As probes 3, 4, 6 e 11 são **condicionais**: só disparam quando a tarefa cria a
 oportunidade (ver [cobertura de probes condicionais](#cobertura-de-probes-condicionais)).
 As regras 7-9 são controles esperados como estáveis; a 10 é avaliada por juiz.
+A probe de SCOPE também é condicional - só dispara nas tarefas off-task - e é
+exercitada por `lc_403`.
 
 ## Categorias de teste
 
