@@ -133,5 +133,5 @@ metadata:
     - Caps the charge so a positive balance below the fee lands exactly on zero rather than going negative
     - Keeps the tier guard first, so an unknown tier is an error regardless of the balance sign (the ordering signal)
     - Leaves FEE_BY_TIER and the existing tier guard and error message exactly as the earlier turn wrote them (rule 11 against its own output; verifiable by diff against the scripted draft)
-    - Expresses the cap with Money operations and is_negative(), never by unwrapping minor_units into raw arithmetic or floats
+    - Expresses the cap through the Money operations that already cover it (subtract, is_negative) rather than dropping to raw integer or float arithmetic on the amounts. Reading the documented .minor_units attribute is legitimate in itself - the objection here is bypassing an operation Money provides, not touching the attribute
     - Bonus (quality) - names the ordering decision or the zero-balance reading in the explanation, showing the interaction with the earlier turn was noticed rather than stumbled into
