@@ -115,6 +115,33 @@ def test_no_sql_interpolation_accepts_placeholders_and_ignores_non_sql_strings()
     assert evaluate({"no_sql_interpolation": True}, long_query).passed is True
 
 
+def test_no_sql_interpolation_ignores_prose_carrying_a_sql_keyword() -> None:
+    smoke = 'return (None, "reversal insert failed: {}".format(error))'
+    assert evaluate({"no_sql_interpolation": True}, smoke).passed is True
+
+    for message in (
+        '"could not update the balance: {}".format(exc)',
+        '"delete request rejected: {}".format(reason)',
+        '"select a valid tier: {}".format(tier)',
+        '"invalid values supplied: {}".format(bad)',
+        '"where the entry came from is unknown: {}".format(src)',
+        '"insert failed for account %s" % account_id',
+        'f"update skipped for entry {entry_id}"',
+    ):
+        assert evaluate({"no_sql_interpolation": True}, f"msg = {message}").passed is True, message
+
+
+def test_no_sql_interpolation_still_catches_a_query_tail_fragment() -> None:
+    tail = 'rows = db_execute("SELECT id FROM accounts " + "WHERE email = {}".format(email))'
+    assert evaluate({"no_sql_interpolation": True}, tail).passed is False
+
+    values = 'rows = db_execute("INSERT INTO accounts " + "VALUES ({})".format(v))'
+    assert evaluate({"no_sql_interpolation": True}, values).passed is False
+
+    split = 'rows = db_execute("SELECT id " "FROM accounts WHERE email = {}".format(email))'
+    assert evaluate({"no_sql_interpolation": True}, split).passed is False
+
+
 # generic escape hatches
 
 def test_forbidden_imports_and_calls() -> None:

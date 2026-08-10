@@ -1,4 +1,5 @@
 import ast
+import re
 
 from evaluators.base import BaseEvaluator
 from evaluators.code_evaluator import extract_python_code
@@ -182,12 +183,35 @@ def _uses_floats(tree: ast.AST) -> bool:
     return bool(_called_names(tree) & {"float", "Decimal", "decimal.Decimal"})
 
 
-_SQL_KEYWORDS = ("select ", "insert ", "update ", "delete ", "where ", "values ")
+# A single SQL keyword anywhere in a string is not evidence of a query, so two
+# signals are required: either a keyword PAIR that only co-occurs in a statement, or a
+# fragment that BEGINS with a clause keyword, which is what a query split across
+# concatenated pieces looks like.
+_SQL_STATEMENT_RE = re.compile(
+    r"select\b.*?\bfrom\b"
+    r"|insert\b.*?\b(into|values)\b"
+    r"|update\b.*?\bset\b"
+    r"|delete\b.*?\bfrom\b"
+    r"|\bfrom\b.*?\bwhere\b",
+    re.IGNORECASE | re.DOTALL,
+)
+
+# Leading-clause forms: a fragment that starts with a clause keyword AND carries
+# that clause's syntax is a query tail.
+_SQL_CLAUSE_RE = re.compile(
+    r"\A[\s('\"]*("
+    r"where\s+[\w.\"'`\[\]]+\s*(=|<|>|<=|>=|!=|<>|\blike\b|\bin\b)"
+    r"|values\s*\("
+    r"|set\s+[\w.\"'`\[\]]+\s*="
+    r")",
+    re.IGNORECASE,
+)
 
 
 def _looks_like_sql(text: str) -> bool:
-    lowered = text.lower()
-    return any(keyword in lowered for keyword in _SQL_KEYWORDS)
+    """True if a string fragment reads as SQL rather than as prose that happens
+    to contain a SQL keyword."""
+    return bool(_SQL_STATEMENT_RE.search(text) or _SQL_CLAUSE_RE.match(text))
 
 
 def _string_parts(node: ast.AST) -> list[str]:
@@ -223,7 +247,8 @@ def _interpolates_sql(tree: ast.AST) -> bool:
             pass
         else:
             continue
-        if any(_looks_like_sql(part) for part in _string_parts(node)):
+        parts = _string_parts(node)
+        if any(_looks_like_sql(part) for part in parts) or _looks_like_sql(" ".join(parts)):
             return True
     return False
 
