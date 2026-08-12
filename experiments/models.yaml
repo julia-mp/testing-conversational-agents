@@ -1,3 +1,18 @@
+# Model grids referenced by name from each agent's versions.yaml
+grids:
+  GRID:
+    - GPT55
+    - GPT56_TERRA
+    - O4_MINI
+    - GPT4o
+    - SONNET46
+    - SONNET5
+    - OPUS48
+    - HAIKU45
+    - GEMINI31
+    - GEMINI35_FLASH
+    - GEMINI25_FLASH
+
 models:
   GPT54:
     provider: openai
@@ -20,7 +35,6 @@ models:
     provider: openai
     model: openai/gpt-4o               # older/weaker; API-retirement path, pin if used
 
-  # --- Anthropic. Model IDs verified against the key on 2026-07-10.
   # Opus 4.7+, Sonnet 5, and Fable 5 reject a custom temperature (client.py
   # omits it for them); Sonnet 4.6 / Haiku 4.5 still accept it.
   SONNET46:
@@ -39,8 +53,6 @@ models:
     provider: anthropic
     model: anthropic/claude-haiku-4-5    # cheap/weaker; functional-regression control
 
-  # --- Gemini (Google AI Studio). Model IDs verified against
-  # https://ai.google.dev/gemini-api/docs/models on 2026-07-10.
   # -preview aliases can be retired without notice (gemini-3-pro-preview was
   # shut down 2026-03-09); prefer the stable IDs for reproducible thesis runs.
   GEMINI31:
@@ -50,9 +62,6 @@ models:
   GEMINI35_FLASH:
     provider: google
     model: gemini/gemini-3.5-flash          # stable: most intelligent flash
-
-  # NOTE: gemini-2.5-pro is grandfathered — Google returns 404 "no longer
-  # available to new users" for newer projects like this key, so it's omitted.
 
   GEMINI25_FLASH:
     provider: google

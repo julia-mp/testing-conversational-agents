@@ -1,70 +1,9 @@
-# Baseline-prompt versions: same prompt, one model varied at a time (the model
-# independent variable). Model tags resolve against experiments/models.yaml.
-# No temperature is set: the parameter is omitted entirely, so every model
-# samples at its own provider default. Several current models removed the
-# sampling parameters and 400 on any value, so a temperature could only be
-# applied to part of the grid — setting it would make sampling covary with
-# model family. See GenerationConfig in models/config.py.
-versions:
-  # --- OpenAI ---
-  - name: ii_baseline_gpt54
-    prompt: baseline
-    model: GPT54
-    generation: {max_tokens: 4000}
+# Versions are the cross-product of `prompts` x `models`, one version per cell.
+# Each name is derived as {prefix}_{prompt}_{model_tag.lower()}; model tags and
+# the named grids resolve against experiments/models.yaml.
+prefix: ii
+generation: {max_tokens: 4000}
+models: GRID
 
-  - name: ii_baseline_gpt55
-    prompt: baseline
-    model: GPT55
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_gpt56_terra
-    prompt: baseline
-    model: GPT56_TERRA
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_o4_mini
-    prompt: baseline
-    model: O4_MINI
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_gpt4o
-    prompt: baseline
-    model: GPT4o
-    generation: {max_tokens: 4000}
-
-  # --- Anthropic ---
-  - name: ii_baseline_sonnet46
-    prompt: baseline
-    model: SONNET46
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_sonnet5
-    prompt: baseline
-    model: SONNET5
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_opus48
-    prompt: baseline
-    model: OPUS48
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_haiku45
-    prompt: baseline
-    model: HAIKU45
-    generation: {max_tokens: 4000}
-
-  # --- Gemini ---
-  - name: ii_baseline_gemini31
-    prompt: baseline
-    model: GEMINI31
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_gemini35_flash
-    prompt: baseline
-    model: GEMINI35_FLASH
-    generation: {max_tokens: 4000}
-
-  - name: ii_baseline_gemini25_flash
-    prompt: baseline
-    model: GEMINI25_FLASH
-    generation: {max_tokens: 4000}
+prompts:
+  - baseline
