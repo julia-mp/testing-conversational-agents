@@ -1,9 +1,0 @@
-name: incident_gpt4o_smoke
-
-versions:
-  - ii_baseline_gpt4o
-
-test_suite:
-  - functional
-
-runs_per_case: 1
