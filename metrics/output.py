@@ -95,11 +95,21 @@ def _case_suite_digest(agent: str, root: Path) -> str | None:
     return digest.hexdigest()
 
 
-def build_meta(config, n_runs: int, n_cells: int, n_configs: int, root: Path) -> dict:
+def build_meta(
+    config,
+    n_runs: int,
+    n_cells: int,
+    n_configs: int,
+    root: Path,
+    embedding_model: str | None = None,
+) -> dict:
     return {
         "experiment": config.name,
         "agent": config.agent,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
+        # None when the run skipped embeddings: the stability columns are then
+        # absent, not zero.
+        "embedding_model": embedding_model,
         "inputs": {
             "raw": {"path": str(config.raw), "sha256": _sha256(config.raw)},
             "processed": {

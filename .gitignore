@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Embedding cache: derived from the tracked generations, rebuilt on demand.
+storage/embeddings/

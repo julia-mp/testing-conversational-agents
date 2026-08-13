@@ -29,6 +29,7 @@ from metrics.dataset import load_run_records
 from metrics.measures import add_measures
 from metrics.output import build_meta, write_csv, write_json, write_jsonl
 from metrics.pricing import load_pricing
+from metrics.similarity import DEFAULT_MODEL, cell_semantic_stability
 
 DEFAULT_OUT = ROOT / "storage" / "metrics"
 
@@ -49,6 +50,24 @@ def parse_args() -> argparse.Namespace:
         "--out",
         default=None,
         help=f"Output directory (default: {DEFAULT_OUT})",
+    )
+    parser.add_argument(
+        "--embedding-model",
+        default=DEFAULT_MODEL,
+        help=(
+            f"Encoder for intra-cell semantic stability (default: "
+            f"{DEFAULT_MODEL}). Prefix with 'local:' for a sentence-transformers "
+            "model. Recorded in _meta.json; scores from different encoders are "
+            "not comparable."
+        ),
+    )
+    parser.add_argument(
+        "--no-embeddings",
+        action="store_true",
+        help=(
+            "Skip intra-cell semantic stability. Everything else is arithmetic; "
+            "this is the one step that loads an embedding model."
+        ),
     )
     parser.add_argument(
         "--allow-incomplete",
@@ -84,7 +103,12 @@ def main() -> None:
             f"for them (add to experiments/pricing.yaml): {', '.join(unpriced)}"
         )
 
-    cells = cell_table(records, spec)
+    stability = {}
+    if not args.no_embeddings:
+        print(f"[metrics] embedding responses with {args.embedding_model}")
+        stability = cell_semantic_stability(records, args.embedding_model)
+
+    cells = cell_table(records, spec, stability)
     configs = config_table(records, cells)
     cases = case_table(records, cells)
 
@@ -99,7 +123,14 @@ def main() -> None:
     write_json(out_dir / "checks.json", checks)
     write_json(
         out_dir / "_meta.json",
-        build_meta(config, len(records), len(cells), len(configs), ROOT),
+        build_meta(
+            config,
+            len(records),
+            len(cells),
+            len(configs),
+            ROOT,
+            embedding_model=None if args.no_embeddings else args.embedding_model,
+        ),
     )
 
     report.print_metrics_summary(

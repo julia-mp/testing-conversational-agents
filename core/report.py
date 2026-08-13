@@ -260,6 +260,7 @@ _CONFIG_COLUMNS = (
     ("p@5", "pass_at_5", _pct),
     ("flak", "flakiness_gap", _fixed(3)),
     ("agree", "check_agreement", _fixed(3)),
+    ("sem", "response_semantic_stability", _fixed(3)),
     ("words", "response_words_mean", _fixed(1)),
     ("$/run", "cost_usd_mean", _fixed(4)),
 )
@@ -295,6 +296,7 @@ def _print_config_table(configs: list[dict]) -> None:
         )
         print(f"{labels[config['version']]:<{label_width}}{cells}{pmf:>9}")
     print("  P/M/F = cells all-pass / mixed / all-fail")
+    print("  sem = intra-cell response similarity, comparable across versions only")
 
 
 def _print_case_table(cases: list[dict], limit: int = 10) -> None:
