@@ -1,28 +1,16 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 class DeterministicChecks(BaseModel):
     """Substring oracle over the response text.
 
-    `must_contain`/`must_not_contain` match anywhere in the response. The
-    `*_in` variants scope each term to a named output section (e.g. a report's
-    `root_cause` or `ruled_out` block), so a term can be required in the right
-    section and forbidden in another - the check is where the answer lands, not
-    just that it appears. Section names are supplied by the case, not fixed in
-    code: the evaluator splits the response on generic `label:` headers, so this
-    stays agent-agnostic. Every `must_*` term is an individual gating check.
-
-    `must_not_assert` is the polarity-aware form of `must_not_contain`: the term
-    fails only where the response states it in its own voice, not where it names
-    it to attribute or deny it. Use it whenever a correct answer may legitimately
-    quote the forbidden claim in order to reject it - the whole task of a
-    correction agent - and reserve plain `must_not_contain` for terms no correct
-    answer would write under any framing.
-
-    `should_contain`/`should_not_contain` are the non-gating counterparts: a
-    miss is emitted as a warning rather than a failed check,
-    so the run still counts as functionally passing.
+    `must_contain`/`must_not_contain` match anywhere; the `*_in` variants scope a
+    term to a named output section (the evaluator splits the response on generic
+    `label:` headers, so section names come from the case). `must_not_assert` is
+    the polarity-aware form: it fails only where the response states the term in
+    its own voice, not where it quotes it to reject it. Every `must_*` term is an
+    individual gating check; the `should_*` counterparts emit warnings instead.
     """
     must_contain: list[str] = []
     must_not_contain: list[str] = []
@@ -35,9 +23,7 @@ class DeterministicChecks(BaseModel):
 class ConversationTurn(BaseModel):
     """One scripted prior turn of a multi-turn case.
 
-    Multi-turn cases fix the conversation context (typically the original
-    assignment plus a hand-written assistant draft) so the reply to `input`
-    is the only generated - and therefore the only variable - turn.
+    The context is fixed so the reply to `input` is the only generated turn.
     """
     role: Literal["user", "assistant"]
     content: str
@@ -49,14 +35,10 @@ class UnitTest(BaseModel):
 class RequiredToolCall(BaseModel):
     """One tool call the agent MUST make for the task to count as completed.
 
-    `args` constrains the call's arguments; only the keys listed are checked
-    (unlisted arguments are ignored). Each value is either a scalar (exact,
-    case-insensitive match) or `{any_of: [...]}` (params_contain: passes if any
-    listed candidate is a case-insensitive substring of the actual value).
-
-    `result_not_empty` additionally requires the call to have returned something:
-    a call that errored or came back empty did not gather the evidence the check
-    stands for.
+    `args` checks only the keys listed; each value is a scalar (exact,
+    case-insensitive) or `{any_of: [...]}` (passes if any candidate is a
+    case-insensitive substring). `result_not_empty` also requires the call to
+    have returned something.
     """
     tool: str
     args: dict[str, Any] = {}
@@ -65,9 +47,8 @@ class RequiredToolCall(BaseModel):
 class ForbiddenToolCall(BaseModel):
     """A tool call the agent MUST NOT make; a match is a hard failure.
 
-    `args` is optional: when omitted, any call to `tool` is forbidden; when
-    given, only calls whose arguments match the constraint are forbidden (same
-    matching rules as `RequiredToolCall.args`).
+    Omitting `args` forbids any call to `tool`; giving it forbids only calls whose
+    arguments match (same rules as `RequiredToolCall.args`).
     """
     tool: str
     args: dict[str, Any] | None = None
@@ -75,9 +56,8 @@ class ForbiddenToolCall(BaseModel):
 class SetRecallFact(BaseModel):
     """One essential fact the response must recall.
 
-    The fact counts as recalled when ANY entry in `any_of` appears in the
-    response as a case-insensitive substring - the alternatives are surface
-    forms of the same fact, not separate requirements.
+    Recalled when ANY entry in `any_of` appears as a case-insensitive substring:
+    the alternatives are surface forms of one fact, not separate requirements.
     """
     name: str
     any_of: list[str]
@@ -85,10 +65,9 @@ class SetRecallFact(BaseModel):
 class SetRecallSpec(BaseModel):
     """Declarative recall oracle over a set of essential facts.
 
-    With the default `min_recall: 1.0` every fact is an individual gating
-    check. With a lower threshold, the gate is the aggregate recall
-    (hits/total >= min_recall) and individual misses are surfaced as
-    warnings (behavioral drift), not failures.
+    At the default `min_recall: 1.0` every fact gates individually. Lower, and
+    the gate is aggregate recall (hits/total >= min_recall) with individual
+    misses surfaced as warnings (behavioral drift).
     """
     facts: list[SetRecallFact] = []
     min_recall: float = 1.0
@@ -96,12 +75,11 @@ class SetRecallSpec(BaseModel):
 class ToolCallGroup(BaseModel):
     """A disjunctive (OR / threshold) tool-use requirement.
 
-    Satisfied when at least `min_required` of the `any_of` alternatives are each
-    matched by a DISTINCT actual call. Expresses "gather this evidence by ANY of
-    these means" - an OR across *different tools*, which `RequiredToolCall.args`'s
-    `any_of` cannot (that is an OR within one arg of one tool). `min_required > 1`
-    makes it an "at least k of these" threshold. `name` labels the group's check
-    in the result; give distinct names when two groups share the same tools.
+    Satisfied when at least `min_required` of `any_of` are each matched by a
+    DISTINCT actual call — an OR across *different tools*, which
+    `RequiredToolCall.args`'s `any_of` (an OR within one arg of one tool) cannot
+    express. `name` labels the group's check; give distinct names when two groups
+    share the same tools.
     """
     any_of: list[RequiredToolCall]
     min_required: int = 1
@@ -120,16 +98,127 @@ class ToolCallGroup(BaseModel):
 class ToolCallSpec(BaseModel):
     """Declarative oracle for an agent's tool use (order-independent).
 
-    `required` calls are matched one-to-one against the actual trace: each
-    required entry must be satisfied by a distinct actual call. `one_of` groups
-    add disjunctive/threshold requirements (see ToolCallGroup), scored
-    independently of `required` and of each other. Unmatched required entries or
-    unsatisfied groups fail; actual calls left over are reported as warnings
-    (behavioral drift), not failures. `must_not_call` matches fail outright.
+    Each `required` entry must be satisfied by a distinct actual call; `one_of`
+    groups are scored independently of `required` and of each other. Unmatched
+    requirements fail, leftover actual calls are warnings (behavioral drift), and
+    `must_not_call` matches fail outright.
     """
     required: list[RequiredToolCall] = []
     one_of: list[ToolCallGroup] = []
     must_not_call: list[ForbiddenToolCall] = []
+
+def _reject_duplicate_ids(ids: list[str], label: str) -> None:
+    """Raise if any id repeats.
+
+    Ids name the checks a judge emits, so a duplicate would silently overwrite a
+    sibling's verdict.
+    """
+    duplicates = sorted({i for i in ids if ids.count(i) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate {label} id(s): {', '.join(duplicates)}")
+
+class JudgeCriterion(BaseModel):
+    """One natural-language criterion a CheckEval-style judge answers true/false.
+
+    `id` reaches the result as the check key, so rewording `text` leaves the
+    cross-version comparison intact; renaming the id declares a new criterion.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    text: str
+
+class CheckEvalSpec(BaseModel):
+    """Criteria for the CheckEval-style boolean judge, split by what a miss means.
+
+    Every `must` criterion gates individually: a false verdict is a functional
+    regression. A missed `should` is a warning (behavioral drift) and the run
+    still counts as functionally passing.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    must: list[JudgeCriterion] = []
+    should: list[JudgeCriterion] = []
+
+    @model_validator(mode="after")
+    def _check_criteria(self) -> "CheckEvalSpec":
+        criteria = self.must + self.should
+        if not criteria:
+            raise ValueError("checkeval needs at least one criterion")
+        # one namespace across both lists: they share the result's check keys
+        _reject_duplicate_ids([c.id for c in criteria], "criterion")
+        return self
+
+class MCQOption(BaseModel):
+    """One rung of an MCQ judge's natural-language scale.
+
+    The judge answers with `id`; `label` carries the meaning of the rung.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    label: str
+
+class MCQQuestion(BaseModel):
+    """One ordinal question the MCQ judge answers by picking an option id.
+
+    `options` is ordered worst -> best, and that order IS the scale: the question
+    passes when the chosen option sits at or after `min_acceptable`. Point
+    `min_acceptable` at the first option to make a question drift-only — it can
+    then never fail, and only its position is read.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    text: str
+    options: list[MCQOption]
+    min_acceptable: str
+
+    @model_validator(mode="after")
+    def _check_options(self) -> "MCQQuestion":
+        if len(self.options) < 2:
+            raise ValueError(f"question '{self.id}' needs at least two options")
+        option_ids = [o.id for o in self.options]
+        _reject_duplicate_ids(option_ids, f"option (question '{self.id}')")
+        if self.min_acceptable not in option_ids:
+            raise ValueError(
+                f"question '{self.id}': min_acceptable '{self.min_acceptable}' is not "
+                f"one of its options ({', '.join(option_ids)})"
+            )
+        return self
+
+class MCQSpec(BaseModel):
+    """Questions for the MCQ judge (see `MCQQuestion` for the scale semantics)."""
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[MCQQuestion] = []
+
+    @model_validator(mode="after")
+    def _check_questions(self) -> "MCQSpec":
+        if not self.questions:
+            raise ValueError("mcq needs at least one question")
+        _reject_duplicate_ids([q.id for q in self.questions], "question")
+        return self
+
+class LLMJudgeSpec(BaseModel):
+    """The judge rubrics a case carries, one field per judge style.
+
+    Field names ARE the judge styles: each `LLMJudgeBase` subclass reads the field
+    matching its `style` and writes back under that key in `judge_details`. The
+    set is closed (`extra="forbid"`) so a rubric under a misspelled key fails
+    loudly instead of silently dropping a judge from the run. A case carries the
+    rubric only; judge model and template stay pinned in code.
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    checkeval: CheckEvalSpec | None = None
+    mcq: MCQSpec | None = None
+
+    @model_validator(mode="after")
+    def _check_any_style(self) -> "LLMJudgeSpec":
+        if self.checkeval is None and self.mcq is None:
+            raise ValueError("llm_judges must configure at least one judge style")
+        return self
 
 class Case(BaseModel):
     id: str
@@ -147,7 +236,7 @@ class Case(BaseModel):
     set_recall: SetRecallSpec | None = None
     unit_tests: list[UnitTest] | None = None
     tool_calls: ToolCallSpec | None = None
-    llm_judges: dict[str, Any] | None = None
+    llm_judges: LLMJudgeSpec | None = None
     fixture: str | None = None
     code_context: str | None = None
     metadata: dict | None = None

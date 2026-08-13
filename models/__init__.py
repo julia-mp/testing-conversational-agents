@@ -13,4 +13,10 @@ from .case import (
     ToolCallSpec,
     SetRecallFact,
     SetRecallSpec,
+    CheckEvalSpec,
+    JudgeCriterion,
+    LLMJudgeSpec,
+    MCQOption,
+    MCQQuestion,
+    MCQSpec,
 )

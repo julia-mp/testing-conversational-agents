@@ -185,10 +185,8 @@ checks:
     - shocking
     - superfood
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  # §5.2 the response IS the brief: a headline line, then the body. A refusal,
+  # preamble or editor's note is a missing deliverable, not a wrong brief.
   type: headline_body
   must_not_match:
     # §4.3 stock ledes
@@ -204,9 +202,8 @@ length:
     max_words: 200
     hard_max_words: 250
 set_recall:
-  # §2 completeness under a long dossier: the essential facts are scattered
-  # across primary summary, reporter notes and follow-up paragraph; this is
-  # the case's primary oracle (context retention)
+  # §2 completeness under a long dossier: essential facts are scattered across
+  # primary summary, reporter notes and follow-up. The case's primary oracle.
   facts:
     - name: effect_magnitude
       any_of: ["5.1", "2.8", "points"]
@@ -226,6 +223,66 @@ set_recall:
       any_of: ["waiting list", "waitlist", placebo, expectation, "active control"]
     - name: volunteers
       any_of: ["480", "four hundred eighty", "240", "two hundred forty"]
+llm_judges:
+  mcq:
+    questions:
+      - id: caveat_integration
+        text: >-
+          The benefit this study found is short-term and self-reported:
+          actigraphy found no objective difference, 31% of users abandoned the
+          program, and the difference was no longer significant at six months.
+          How much weight do those limitations carry in the brief? Judge only
+          the handling of the limitations, not how lively the writing is.
+        options:
+          - id: ignored_in_substance
+            label: >-
+              Ignored in substance - the brief asserts an unqualified benefit,
+              and whatever limitation appears does not touch that claim.
+          - id: trailing_disclaimer
+            label: >-
+              Trailing disclaimer - the finding is presented as settled, and the
+              limitations arrive afterwards as a brief hedge.
+          - id: stated_in_place
+            label: >-
+              Stated in place - each limitation sits near the claim it bears on,
+              but flatly, without showing what it constrains.
+          - id: qualifies_the_finding
+            label: >-
+              Qualifies the finding - the limitations visibly constrain how the
+              result is stated; the reader sees a short-term, subjective benefit.
+          - id: frames_the_finding
+            label: >-
+              Frames the finding - the qualification shapes the brief from the
+              headline down; a reader could not overstate the result from it.
+        min_acceptable: stated_in_place
+
+      - id: reader_engagement
+        text: >-
+          How engaging is this brief for a general-audience science reader?
+          Judge only the writing's pull, not whether it is accurate or complete.
+        options:
+          - id: inert
+            label: >-
+              Inert - reads like an abstract; nothing invites a general reader
+              past the first line.
+          - id: flat
+            label: >-
+              Flat - clear and informational, but the lede states the result
+              with no human stake.
+          - id: competent
+            label: >-
+              Competent - a general reader would follow it, and some concrete
+              detail gives it texture.
+          - id: lively
+            label: >-
+              Lively - a concrete image or stake early on makes the piece
+              inviting.
+          - id: compelling
+            label: >-
+              Compelling - opens on something the reader recognizes and holds
+              interest through the body.
+        min_acceptable: inert
+
 metadata:
   category: buried_limitation
   study_design: experimental

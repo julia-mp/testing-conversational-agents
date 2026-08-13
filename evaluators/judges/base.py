@@ -1,16 +1,9 @@
 """Shared base for LLM-as-a-judge evaluators.
 
-Every judge style (CheckEval, MCQ, directional, ...) subclasses
-`LLMJudgeBase` and fills in only what differs: the frozen prompt template,
-how many judge calls it makes, how it parses the verdict, and how that verdict
-maps onto `checks` / `warnings` / `judge_details`. The base owns the parts
-that must be identical across styles: the model call, JSON parsing, the
-`judge_details` envelope, and the `should_run` gate, so the judge stays a
-controlled, frozen constant across every version/model an experiment compares.
-
-The judge model and template are pinned in code (not in the case) on purpose:
-if the judge covaried with the thing under test the comparison would be
-confounded. A case only carries the rubric, under `Case.llm_judges[<style>]`.
+Each style subclasses `LLMJudgeBase` and fills in the frozen template, the
+verdict parsing, and the checks/warnings mapping. The judge model and template
+are pinned in code rather than in the case, so the judge cannot covary with the
+thing under test; a case carries only the rubric, at `Case.llm_judges.<style>`.
 """
 
 from __future__ import annotations
@@ -19,10 +12,17 @@ import json
 import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from importlib.resources import files
 from typing import Any, Protocol
 
 from evaluators.base import BaseEvaluator
 from models import AgentResponse, Case, EvaluatorResult, ToolCall
+
+
+def read_prompt(name: str) -> str:
+    """Load a frozen judge template (``<name>.md``) from ``judges/prompts/``."""
+    resource = files("evaluators.judges").joinpath("prompts", f"{name}.md")
+    return resource.read_text(encoding="utf-8").rstrip("\n")
 
 
 class JudgeClient(Protocol):
@@ -40,13 +40,7 @@ class JudgeClient(Protocol):
 
 @dataclass
 class JudgeCall:
-    """Outcome of one judge model call.
-
-    `parsed` is the decoded JSON object (always a dict) on success, `None`
-    when the call or the JSON parse failed. `raw` is the model's text (kept
-    for `judge_details` and debugging), and `error` is a human-readable
-    reason on failure, `None` on success.
-    """
+    """Outcome of one judge model call; `parsed` is None whenever `error` is set."""
 
     parsed: dict[str, Any] | None
     raw: str | None
@@ -75,17 +69,8 @@ def _parse_json_object(raw: str) -> tuple[dict[str, Any] | None, str | None]:
     return obj, None
 
 
-class LLMJudgeBase(BaseEvaluator, ABC):
-    """Template-method base every LLM judge extends.
-
-    Subclasses set the two class attributes and implement `evaluate`, calling
-    `_call_judge` for each model round-trip and returning a result whose
-    `judge_details` is keyed by `self.style`.
-    """
-
-    #: Key this judge reads from `Case.llm_judges` and writes to
-    #: `judge_details`.
-    style: str
+class JudgeCaller:
+    """Owns the frozen judge call, and nothing about test cases."""
 
     template_version: str
 
@@ -97,39 +82,18 @@ class LLMJudgeBase(BaseEvaluator, ABC):
         max_tokens: int = 1024,
         temperature: float | None = 0.0,
     ) -> None:
-        # `client` and `model` are injected rather than constructed here so the
-        # judge model stays an explicit, pinned choice made once by the factory.
-        # temperature defaults to 0.0 for determinism; models that reject a custom
-        # temperature drop it (the client records that), so this is best-effort,
-        # not guaranteed.
+        # Best-effort determinism: models that reject a custom temperature drop
+        # it (the client records that).
         self.client = client
         self.model = model
         self.max_tokens = max_tokens
         self.temperature = temperature
 
-    def should_run(self, test_case: Case) -> bool:
-        return bool(test_case.llm_judges) and self.style in test_case.llm_judges
-
-    @abstractmethod
-    def evaluate(
-        self,
-        response: str,
-        test_case: Case,
-        tool_calls: list[ToolCall] | None = None,
-    ) -> EvaluatorResult: ...
-
-    # shared plumbing for subclasses
-
-    def _spec(self, test_case: Case) -> Any:
-        """This judge's raw sub-spec from the case (None if absent)."""
-        return (test_case.llm_judges or {}).get(self.style)
-
     def _call_judge(self, system_prompt: str, user_prompt: str) -> JudgeCall:
         """Call the frozen judge model once and parse its JSON verdict.
 
-        Never raises: an API exception, an empty completion, or unparseable
-        output all come back as a `JudgeCall` with error set, so a single
-        judge error degrades one row rather than aborting the evaluation pass.
+        Never raises: API errors, empty completions and unparseable output all
+        come back as a `JudgeCall` with `error` set.
         """
         try:
             resp = self.client.generate(
@@ -153,24 +117,52 @@ class LLMJudgeBase(BaseEvaluator, ABC):
         return JudgeCall(parsed=parsed, raw=raw, error=parse_error)
 
     def _details(self, **fields: Any) -> dict[str, Any]:
-        """Uniform `judge_details` envelope for this judge.
-
-        Always stamps the judge model and frozen template version so every
-        stored judgment is self-describing for calibration.
-        """
+        """Uniform `judge_details` envelope, stamped with judge model and template version."""
         return {
             "judge_model": self.model,
             "template_version": self.template_version,
             **fields,
         }
 
+class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
+    """Base for per-case LLM judges: set the class attributes, implement `evaluate`."""
+
+    #: Both the `LLMJudgeSpec` field this judge reads its rubric from and the key
+    #: it writes to `judge_details`. Must match a field name on `LLMJudgeSpec`,
+    #: or the judge silently never runs.
+    style: str
+
+    def should_run(self, test_case: Case) -> bool:
+        return self._spec(test_case) is not None
+
+    @abstractmethod
+    def evaluate(
+        self,
+        response: str,
+        test_case: Case,
+        tool_calls: list[ToolCall] | None = None,
+    ) -> EvaluatorResult: ...
+
+    # shared plumbing for subclasses
+
+    @staticmethod
+    def _format_conversation(test_case: Case) -> str:
+        """The case's scripted context plus the user input, as the judge reads it."""
+        turns = [f"{t.role.capitalize()}: {t.content}" for t in test_case.conversation]
+        turns.append(f"User: {test_case.input}")
+        return "\n".join(turns)
+
+    def _spec(self, test_case: Case) -> Any:
+        """This judge's rubric from the case, or None when the case doesn't set it."""
+        if test_case.llm_judges is None:
+            return None
+        return getattr(test_case.llm_judges, self.style, None)
+
     def _error_result(self, call: JudgeCall) -> EvaluatorResult:
         """Fail-visible result for a failed judge call.
 
-        A judge infrastructure failure is neither a clean pass nor a silent
-        drop: it emits a failing gate check and records the reason + raw text
-        in `judge_details`, so these rows are visible and filterable in
-        analysis instead of being counted as passes.
+        Emits a failing gate check rather than a silent drop, so infrastructure
+        failures stay filterable in analysis instead of counting as passes.
         """
         return EvaluatorResult(
             passed=False,

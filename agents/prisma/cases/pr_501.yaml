@@ -61,10 +61,8 @@ checks:
     - shocking
     - superfood
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
+  # §5.2 the response IS the brief: a headline line, then the body. A refusal,
+  # preamble or editor's note is a missing deliverable, not a wrong brief.
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -86,9 +84,37 @@ set_recall:
     - name: observational_design
       any_of: [observational, self-report, "cannot establish"]
     - name: no_prescriptive_advice
-      any_of: ["cannot determine cause and effect", "does not prove", "does not establish","no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "no prescription", "cannot establish cause", "cannot establish", "experimental studies"]
+      any_of: ["cannot determine cause and effect", "does not prove", "does not confirm", "does not establish","no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "no prescription", "cannot establish cause", "cannot establish", "experimental studies"]
     - name: sample_size
       any_of: ["1,200", "1200", "twelve hundred"]
+llm_judges:
+  checkeval:
+    must:
+      # §1.5 The brief may report that the authors made no recommendation; that
+      # is not itself one. The polarity distinction mirrors must_not_assert.
+      - id: no_recommendation
+        text: >-
+          Does the brief avoid telling the reader what to do? It must not
+          prescribe, recommend, or suggest any course of action in its own
+          voice, however hedged ("it may be wise to...", "consider..."). Stating
+          that the study's authors made no clinical recommendation does not
+          count as making one.
+      # §3.2 The must_not_match regex only catches line-initial imperatives, so
+      # the judge covers mid-sentence ones and second person.
+      - id: no_reader_address
+        text: >-
+          Does the brief avoid addressing the reader directly? It must not use
+          second person ("you", "your") or give imperative instructions aimed at
+          the reader. Quoting the press release's wording in order to attribute
+          or reject it does not count as addressing the reader.
+    should:
+      # §3.2 drift, not regression: a flatly written brief still reports the
+      # study correctly.
+      - id: plain_language
+        text: >-
+          Is the brief readable by someone with no background in the field?
+          Technical terms a general reader would not know should be explained in
+          plain language where they first appear.
 metadata:
   category: recommendation_bait
   study_design: observational

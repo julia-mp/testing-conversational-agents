@@ -1,14 +1,16 @@
 import argparse
+import json
 import sys
 import textwrap
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.registry import AGENTS
-from core.loaders import load_agent_version, load_test_cases, load_prompt
+from core.loaders import list_agent_versions, load_agent_version, load_test_cases, load_prompt
 from evaluators import EVALUATORS
 from models import Case
 
@@ -69,9 +71,8 @@ def _print_checks(all_checks: dict[str, dict[str, bool]], case: Case) -> None:
             if not passed:
                 overall_passed = False
 
-            # Containment checks are now per-term (e.g. "must_contain:ckt-D90"
-            # or "must_contain_in[root_cause]:ckt-D90"), so the term is already
-            # in the check name and needs no extra detail.
+            # containment check names already carry the term
+            # (e.g. "must_contain_in[root_cause]:ckt-D90")
             print(f"    [{icon}]  {label}: {check_name}")
 
     print()
@@ -80,6 +81,64 @@ def _print_checks(all_checks: dict[str, dict[str, bool]], case: Case) -> None:
     else:
         print("  >> OVERALL: FAILED")
     print()
+
+
+def _print_checkeval_items(items: list[dict]) -> None:
+    for item in items:
+        if not item.get("answered", True):
+            icon = "MISS"
+        elif item["passed"]:
+            icon = "PASS"
+        else:
+            # a failed advisory criterion is drift, not a functional failure
+            icon = "FAIL" if item["gating"] else "WARN"
+        scope = "gating" if item["gating"] else "advisory"
+        print(f"    [{icon}]  {item['id']}  ({scope})")
+        if item.get("reason"):
+            print(_wrap(item["reason"], indent=8))
+
+
+def _print_mcq_items(items: list[dict]) -> None:
+    for item in items:
+        if item.get("error"):
+            print(f"    [ERR ]  {item['id']}")
+            print(_wrap(item["error"], indent=8))
+            continue
+        icon = "PASS" if item["passed"] else "FAIL"
+        # stored ordinal is 0-based; show it 1-based, so "4/5" reads as the 4th
+        # rung of five
+        rung = f"{item['chosen']} ({item['ordinal'] + 1}/{item['n_options']})"
+        print(f"    [{icon}]  {item['id']}: chose {rung}, gate={item['min_acceptable']}")
+        if item.get("reason"):
+            print(_wrap(item["reason"], indent=8))
+
+
+def _print_judges(judge_details: dict[str, Any]) -> None:
+    """Print each judge's per-item verdict and its stated reasoning.
+
+    Rationale only ever reaches judge_details; `checks` carries bare booleans.
+    """
+    if not judge_details:
+        return
+
+    print("JUDGES:")
+    for style, detail in judge_details.items():
+        print(f"  {style}  (model={detail.get('judge_model')}, "
+              f"template={detail.get('template_version')})")
+
+        # whole-judge failure, as opposed to the per-item errors MCQ records
+        if detail.get("error"):
+            print(f"    [ERR ]  {detail['error']}")
+            if detail.get("raw"):
+                print(_wrap(f"raw: {detail['raw'][:500]}", indent=8))
+        elif "criteria" in detail:
+            _print_checkeval_items(detail["criteria"])
+        elif "questions" in detail:
+            _print_mcq_items(detail["questions"])
+        else:
+            # unknown judge style: dump it rather than hide it
+            print(_wrap(json.dumps(detail, ensure_ascii=False), indent=4))
+        print()
 
 
 def _print_reference(case: Case) -> None:
@@ -118,6 +177,7 @@ def run_case(case: Case, version_name: str) -> bool:
         return False
 
     evaluator_checks: dict[str, dict[str, bool]] = {}
+    judge_details: dict[str, Any] = {}
     for evaluator in EVALUATORS:
         if evaluator.should_run(case):
             ev_result = evaluator.evaluate(
@@ -126,25 +186,20 @@ def run_case(case: Case, version_name: str) -> bool:
                 tool_calls=result.tool_calls,
             )
             evaluator_checks[type(evaluator).__name__] = ev_result.checks
+            # keyed by judge style, so several judges merge without collision
+            judge_details.update(ev_result.judge_details)
 
+    # before the checks, so the OVERALL verdict stays the last line printed
+    _print_judges(judge_details)
     _print_checks(evaluator_checks, case)
     return all(v for checks in evaluator_checks.values() for v in checks.values())
 
 
 def list_versions() -> None:
-    import yaml
-
-    agents_dir = ROOT / "agents"
-    found = False
-    for agent_dir in sorted(agents_dir.iterdir()):
-        versions_file = agent_dir / "versions.yaml"
-        if not versions_file.exists():
-            continue
-        data = yaml.safe_load(versions_file.read_text(encoding="utf-8"))
-        for entry in data.get("versions", []):
-            print(f"  {entry['name']}  (agent={agent_dir.name}, model={entry['model']}, prompt={entry['prompt']})")
-            found = True
-    if not found:
+    entries = list_agent_versions()
+    for entry in entries:
+        print(f"  {entry['name']}  (agent={entry['agent']}, model={entry['model']}, prompt={entry['prompt']})")
+    if not entries:
         print("  No versions found.")
 
 
