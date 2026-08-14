@@ -165,12 +165,15 @@ def cell_metrics(
     runs: list[dict],
     spec: MeasuresSpec | None,
     semantic_stability: float = nan,
+    code_stability: dict | None = None,
 ) -> dict:
     """Aggregate one (version, case_id) cell.
 
-    `semantic_stability` is passed in rather than computed here: it needs an
-    embedding model, and every other measure in this module is pure arithmetic
-    over the run records. NaN when it was not computed for this cell.
+    `semantic_stability` and `code_stability` are passed in rather than computed
+    here: one needs an embedding model, the other a Python parser, and every
+    other measure in this module is pure arithmetic over the run records.
+    Semantic stability is NaN when it was not computed for this cell; code
+    stability contributes no columns at all when the experiment does not declare it.
     """
     first = runs[0]
     n = len(runs)
@@ -193,6 +196,9 @@ def cell_metrics(
         "tool_trace_stability_lcs": _pairwise_trace_stability(runs, _normalized_lcs),
         "response_semantic_stability": semantic_stability,
     }
+
+    if code_stability is not None:
+        metrics.update(code_stability)
 
     for k in K_VALUES:
         metrics[f"pass_at_{k}"] = pass_at_k_estimate(n, c, k)
@@ -222,15 +228,25 @@ def cell_table(
     records: list[dict],
     spec: MeasuresSpec | None,
     semantic_stability: dict[tuple[str, str], float] | None = None,
+    code_stability: dict[tuple[str, str], dict] | None = None,
 ) -> list[dict]:
-    """`semantic_stability` maps (version, case_id) to the cell's score; cells it
-    does not mention are scored NaN (see `metrics.similarity`)."""
+    """Both stability arguments map (version, case_id) to the cell's score.
+
+    Cells `semantic_stability` does not mention are scored NaN (see
+    `metrics.similarity`). `code_stability` left as None omits its columns
+    entirely, which is how the non-code agents opt out.
+    """
     stability = semantic_stability or {}
     grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for record in records:
         grouped[(record["version"], record["case_id"])].append(record)
     return [
-        cell_metrics(runs, spec, stability.get(key, nan))
+        cell_metrics(
+            runs,
+            spec,
+            stability.get(key, nan),
+            None if code_stability is None else code_stability.get(key, {}),
+        )
         for key, runs in sorted(grouped.items())
     ]
 
@@ -288,7 +304,8 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     # undefined; report the surviving denominator alongside.
     for key in ("check_agreement", "tool_trace_stability_jaccard",
                 "tool_trace_stability_lcs", "field_presence_agreement",
-                "response_semantic_stability"):
+                "response_semantic_stability", "ast_equivalence_rate",
+                "ast_shape_similarity"):
         values = [cell[key] for cell in cells if key in cell]
         measured = [v for v in values if not (isinstance(v, float) and isnan(v))]
         if not values:

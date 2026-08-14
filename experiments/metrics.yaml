@@ -4,6 +4,8 @@ experiments:
     raw: storage/consolidated/f1_ledgercore.jsonl
     processed: storage/processed/f1_ledgercore_consolidated.jsonl
     runs_per_cell: 5
+    # Responses are Python artifacts, so the AST measures apply.
+    code_stability: true
 
   f1_prisma:
     agent: prisma

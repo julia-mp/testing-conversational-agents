@@ -17,6 +17,10 @@ class MetricsConfig(BaseModel):
     `runs_per_cell` is the expected number of runs for every
     (version, case_id) cell. It is declared rather than inferred so a cell that
     lost runs is a hard error instead of a smaller denominator.
+
+    `code_stability` turns on the AST measures, and is declared rather than
+    inferred from the agent name so the metrics code carries no list of which
+    agents write code.
     """
 
     name: str
@@ -24,6 +28,7 @@ class MetricsConfig(BaseModel):
     raw: Path
     processed: Path
     runs_per_cell: int
+    code_stability: bool = False
 
 
 def load_metrics_config(

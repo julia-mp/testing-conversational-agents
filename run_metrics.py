@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
 
 from core import report
 from core.loaders import load_measures_spec
+from metrics.ast_stability import cell_code_stability
 from metrics.aggregate import (
     breakdowns,
     case_table,
@@ -108,7 +109,12 @@ def main() -> None:
         print(f"[metrics] embedding responses with {args.embedding_model}")
         stability = cell_semantic_stability(records, args.embedding_model)
 
-    cells = cell_table(records, spec, stability)
+    code_stability = None
+    if config.code_stability:
+        print("[metrics] comparing generated code structurally (AST)")
+        code_stability = cell_code_stability(records)
+
+    cells = cell_table(records, spec, stability, code_stability)
     configs = config_table(records, cells)
     cases = case_table(records, cells)
 

@@ -261,16 +261,39 @@ _CONFIG_COLUMNS = (
     ("flak", "flakiness_gap", _fixed(3)),
     ("agree", "check_agreement", _fixed(3)),
     ("sem", "response_semantic_stability", _fixed(3)),
+    ("ast=", "ast_equivalence_rate", _fixed(3)),
+    ("ast~", "ast_shape_similarity", _fixed(3)),
     ("words", "response_words_mean", _fixed(1)),
     ("$/run", "cost_usd_mean", _fixed(4)),
 )
+
+# Columns an agent may have no measurement for at all: dropped entirely rather
+# than printed as a column of n/a.
+_OPTIONAL_COLUMNS = {
+    "response_semantic_stability",
+    "ast_equivalence_rate",
+    "ast_shape_similarity",
+}
 _NUM_WIDTH = 9
+
+
+def _measured(configs: list[dict], key: str) -> bool:
+    """True if any config carries a real number for this key."""
+    return any(
+        config.get(key) is not None and config.get(key) == config.get(key)
+        for config in configs
+    )
 
 
 def _print_config_table(configs: list[dict]) -> None:
     """Versions ranked by pass rate, with the drift columns alongside."""
     if not configs:
         return
+    columns = [
+        column
+        for column in _CONFIG_COLUMNS
+        if column[1] not in _OPTIONAL_COLUMNS or _measured(configs, column[1])
+    ]
     prefix = _common_prefix([config["version"] for config in configs])
     labels = {
         config["version"]: (config["version"][len(prefix):] or config["version"])
@@ -282,13 +305,13 @@ def _print_config_table(configs: list[dict]) -> None:
     print("-" * 60)
     if prefix:
         print(f"  version prefix '{prefix}' omitted")
-    header = "".join(f"{name:>{_NUM_WIDTH}}" for name, _, _ in _CONFIG_COLUMNS)
+    header = "".join(f"{name:>{_NUM_WIDTH}}" for name, _, _ in columns)
     print(" " * label_width + header + f"{'P/M/F':>9}")
 
     for config in sorted(configs, key=lambda c: -c["pass_rate"]):
         cells = "".join(
             f"{formatter(config.get(key)):>{_NUM_WIDTH}}"
-            for _, key, formatter in _CONFIG_COLUMNS
+            for _, key, formatter in columns
         )
         pmf = (
             f"{config['cells_all_pass']}/{config['cells_mixed']}"
@@ -296,7 +319,10 @@ def _print_config_table(configs: list[dict]) -> None:
         )
         print(f"{labels[config['version']]:<{label_width}}{cells}{pmf:>9}")
     print("  P/M/F = cells all-pass / mixed / all-fail")
-    print("  sem = intra-cell response similarity, comparable across versions only")
+    if _measured(configs, "response_semantic_stability"):
+        print("  sem = intra-cell response similarity, comparable across versions only")
+    if _measured(configs, "ast_equivalence_rate"):
+        print("  ast= / ast~ = intra-cell structural equivalence rate / shape similarity")
 
 
 def _print_case_table(cases: list[dict], limit: int = 10) -> None:
