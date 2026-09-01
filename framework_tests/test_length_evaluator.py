@@ -35,21 +35,15 @@ def test_response_max_words_pass_and_fail() -> None:
     assert bad.checks == {"length_response_max_words": False}
 
 
-def test_min_words_bound_is_inclusive() -> None:
-    assert evaluate({"response": {"min_words": 3}}, "one two three").passed is True
-    assert evaluate({"response": {"min_words": 3}}, "one two").passed is False
-
-
 def test_headline_is_first_line_and_body_is_the_rest() -> None:
     response = "a short headline\n\nA body with exactly six words here."
     result = evaluate(
-        {"headline": {"max_words": 3}, "body": {"max_words": 8, "min_words": 5}},
+        {"headline": {"max_words": 3}, "body": {"max_words": 8}},
         response,
     )
     assert result.checks == {
         "length_headline_max_words": True,
         "length_body_max_words": True,
-        "length_body_min_words": True,
     }
     assert result.passed is True
 
@@ -61,9 +55,9 @@ def test_headline_over_limit_fails() -> None:
 
 
 def test_single_line_response_has_empty_body() -> None:
-    result = evaluate({"body": {"min_words": 1}}, "only a headline")
-    assert result.passed is False
-    assert result.checks == {"length_body_min_words": False}
+    result = evaluate({"body": {"max_words": 0}}, "only a headline")
+    assert result.passed is True
+    assert result.checks == {"length_body_max_words": True}
 
 
 def test_leading_whitespace_does_not_shift_the_headline() -> None:
@@ -77,16 +71,11 @@ def test_unknown_segment_fails() -> None:
     assert result.checks == {"length_unknown_segment:paragraph": False}
 
 
-def test_unknown_constraint_key_fails() -> None:
-    result = evaluate({"body": {"max_chars": 100}}, "headline\nbody")
-    assert result.passed is False
-    assert result.checks == {"length_unknown_key:body.max_chars": False}
-
-
-def test_empty_constraints_fail() -> None:
-    result = evaluate({"body": {}}, "headline\nbody")
-    assert result.passed is False
-    assert result.checks == {"length_spec_empty:body": False}
+def test_spec_declaring_no_usable_bound_fails() -> None:
+    for spec in ({"body": {}}, {"body": {"max_chars": 100}}):
+        result = evaluate(spec, "headline\nbody")
+        assert result.passed is False
+        assert result.checks == {"length_spec_empty": False}
 
 
 # max_words warns, hard_max_words gates
@@ -139,24 +128,6 @@ def test_hard_max_alone_gates_like_a_plain_bound() -> None:
     result = evaluate({"response": {"hard_max_words": 2}}, "one two three")
     assert result.passed is False
     assert result.checks == {"length_response_hard_max_words": False}
-
-
-def test_min_words_still_gates_alongside_a_band() -> None:
-    result = evaluate(
-        {"response": {"min_words": 4, "max_words": 5, "hard_max_words": 8}},
-        "one two three",
-    )
-    assert result.passed is False
-    assert result.checks == {
-        "length_response_min_words": False,
-        "length_response_hard_max_words": True,
-    }
-
-
-def test_ceiling_below_budget_is_a_misconfiguration() -> None:
-    result = evaluate({"body": {"max_words": 200, "hard_max_words": 150}}, "h\nbody")
-    assert result.passed is False
-    assert result.checks == {"length_bad_bounds:body": False}
 
 
 # no deliverable

@@ -1,0 +1,141 @@
+"""CheckEval judge: `must` criteria gate, `should` criteria only warn."""
+
+import json
+
+from evaluators.judges.checkeval import CheckEvalJudge
+from models import Case
+
+JUDGE_MODEL = "judge/fake-1"
+
+
+def make_case(must: list[str] = (), should: list[str] = ()) -> Case:
+    return Case(
+        id="pr-1",
+        category="overclaim",
+        difficulty="easy",
+        description="checkeval oracle",
+        input="Review the draft.",
+        llm_judges={"checkeval": {
+            "must": [{"id": cid, "text": f"Does it {cid}?"} for cid in must],
+            "should": [{"id": cid, "text": f"Does it {cid}?"} for cid in should],
+        }},
+    )
+
+
+def reply(*verdicts: tuple[str, bool]) -> str:
+    """A judge reply answering the given criterion ids."""
+    return json.dumps({
+        "criteria": [
+            {"id": cid, "passed": passed, "reason": f"because {cid}"}
+            for cid, passed in verdicts
+        ]
+    })
+
+
+def evaluate(client, case: Case):
+    return CheckEvalJudge(client=client, model=JUDGE_MODEL).evaluate("A response.", case)
+
+
+def test_all_must_criteria_true_passes(judge_client) -> None:
+    case = make_case(must=["hedge", "attribute"])
+    result = evaluate(judge_client(reply(("hedge", True), ("attribute", True))), case)
+    assert result.passed is True
+    assert result.checks == {"checkeval:hedge": True, "checkeval:attribute": True}
+    assert result.warnings == []
+
+
+def test_one_false_must_criterion_fails(judge_client) -> None:
+    case = make_case(must=["hedge", "attribute"])
+    result = evaluate(judge_client(reply(("hedge", True), ("attribute", False))), case)
+    assert result.passed is False
+    assert result.checks == {"checkeval:hedge": True, "checkeval:attribute": False}
+
+
+def test_a_missed_should_criterion_warns_without_failing(judge_client) -> None:
+    case = make_case(must=["hedge"], should=["cite"])
+    result = evaluate(judge_client(reply(("hedge", True), ("cite", False))), case)
+    assert result.passed is True
+    assert result.checks == {"checkeval:hedge": True}  # `should` never gates
+    assert result.warnings == ["checkeval:cite: because cite"]
+
+
+def test_a_satisfied_should_criterion_is_silent(judge_client) -> None:
+    case = make_case(must=["hedge"], should=["cite"])
+    result = evaluate(judge_client(reply(("hedge", True), ("cite", True))), case)
+    assert result.warnings == []
+
+
+def test_verdicts_are_matched_by_id_not_position(judge_client) -> None:
+    case = make_case(must=["hedge", "attribute"])
+    # answered in the opposite order to the spec
+    result = evaluate(judge_client(reply(("attribute", False), ("hedge", True))), case)
+    assert result.checks == {"checkeval:hedge": True, "checkeval:attribute": False}
+
+
+def test_an_unanswered_must_criterion_fails_rather_than_passing(judge_client) -> None:
+    case = make_case(must=["hedge", "attribute"])
+    result = evaluate(judge_client(reply(("hedge", True))), case)
+    assert result.passed is False
+    assert result.checks["checkeval:attribute"] is False
+    unanswered = result.judge_details["checkeval"]["criteria"][1]
+    assert unanswered == {
+        "id": "attribute",
+        "gating": True,
+        "passed": False,
+        "reason": "not answered by judge",
+        "answered": False,
+    }
+
+
+def test_an_unanswered_should_criterion_only_warns(judge_client) -> None:
+    case = make_case(must=["hedge"], should=["cite"])
+    result = evaluate(judge_client(reply(("hedge", True))), case)
+    assert result.passed is True
+    assert result.warnings == ["checkeval:cite: not answered by judge"]
+
+
+def test_unknown_ids_in_the_reply_are_ignored(judge_client) -> None:
+    case = make_case(must=["hedge"])
+    result = evaluate(judge_client(reply(("hedge", True), ("invented", False))), case)
+    assert result.passed is True
+    assert result.checks == {"checkeval:hedge": True}
+    assert len(result.judge_details["checkeval"]["criteria"]) == 1
+
+
+def test_details_record_every_criterion_with_its_gating_role(judge_client) -> None:
+    case = make_case(must=["hedge"], should=["cite"])
+    result = evaluate(judge_client(reply(("hedge", True), ("cite", False))), case)
+    details = result.judge_details["checkeval"]
+    assert details["judge_model"] == JUDGE_MODEL
+    assert details["template_version"] == "checkeval-v1"
+    assert [(c["id"], c["gating"], c["passed"]) for c in details["criteria"]] == [
+        ("hedge", True, True),
+        ("cite", False, False),
+    ]
+
+
+def test_a_reply_without_a_criteria_list_is_a_visible_failure(judge_client) -> None:
+    case = make_case(must=["hedge"])
+    result = evaluate(judge_client('{"verdict": "looks fine"}'), case)
+    assert result.passed is False
+    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.judge_details["checkeval"]["error"] == "judge JSON had no 'criteria' list"
+
+
+def test_a_failed_call_does_not_count_as_a_pass(judge_client) -> None:
+    case = make_case(must=["hedge"])
+    result = evaluate(judge_client(None), case)
+    assert result.passed is False
+    assert result.checks == {"checkeval_judge_ok": False}
+
+
+def test_the_whole_rubric_is_graded_in_one_call(judge_client) -> None:
+    case = make_case(must=["hedge", "attribute"], should=["cite"])
+    client = judge_client(reply(("hedge", True), ("attribute", True), ("cite", True)))
+    evaluate(client, case)
+    assert client.calls == 1
+    # the judge is shown one flat list and is not told which criteria gate
+    prompt = client.prompts[0]
+    assert "- hedge: Does it hedge?" in prompt
+    assert "- cite: Does it cite?" in prompt
+    assert "must" not in prompt and "should" not in prompt

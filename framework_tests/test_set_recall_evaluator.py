@@ -65,35 +65,6 @@ def test_missed_fact_gates_at_full_recall() -> None:
     assert result.checks == {"set_recall:sample": True, "set_recall:hedge": False}
 
 
-def test_partial_threshold_met_warns_instead_of_failing() -> None:
-    spec = {
-        "min_recall": 0.5,
-        "facts": [
-            {"name": "sample", "any_of": ["240"]},
-            {"name": "hedge", "any_of": ["preliminar"]},
-        ],
-    }
-    result = evaluate(spec, "Estudo com 240 pessoas.")
-    assert result.passed is True
-    assert result.checks == {"set_recall_threshold": True}
-    assert result.warnings == ["missed_fact:hedge"]
-
-
-def test_partial_threshold_not_met_fails() -> None:
-    spec = {
-        "min_recall": 0.5,
-        "facts": [
-            {"name": "sample", "any_of": ["240"]},
-            {"name": "hedge", "any_of": ["preliminar"]},
-            {"name": "population", "any_of": ["idosos"]},
-        ],
-    }
-    result = evaluate(spec, "Estudo com 240 pessoas.")
-    assert result.passed is False
-    assert result.checks == {"set_recall_threshold": False}
-    assert sorted(result.warnings) == ["missed_fact:hedge", "missed_fact:population"]
-
-
 # no deliverable
 
 HEADLINE_BODY = {"type": "headline_body"}

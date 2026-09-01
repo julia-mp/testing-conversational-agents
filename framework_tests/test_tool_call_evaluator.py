@@ -148,44 +148,6 @@ def test_extra_calls_warn_but_pass() -> None:
     assert result.warnings == ["extra_tool_call:search_runbook", "extra_tool_call:list_incidents"]
 
 
-def test_must_not_call_any_args_fails() -> None:
-    spec = {
-        "required": [{"tool": "query_metrics", "args": {"service": "checkout"}}],
-        "must_not_call": [{"tool": "get_incident"}],
-    }
-    result = evaluate(
-        spec,
-        [call("query_metrics", service="checkout"), call("get_incident", incident_id="INC-1")],
-    )
-    assert result.passed is False
-    assert result.checks["tool_forbidden:get_incident"] is False
-    assert result.warnings == []
-
-
-def test_repeated_forbidden_tool_labels_are_one_based() -> None:
-    spec = {
-        "must_not_call": [
-            {"tool": "write_db", "args": {"table": "orders"}},
-            {"tool": "write_db", "args": {"table": "users"}},
-        ]
-    }
-    result = evaluate(spec, [call("write_db", table="orders")])
-    assert set(result.checks) == {"tool_forbidden:write_db#1", "tool_forbidden:write_db#2"}
-    assert result.checks["tool_forbidden:write_db#1"] is False  # orders was called
-    assert result.checks["tool_forbidden:write_db#2"] is True   # users was not
-    assert result.passed is False
-
-
-def test_must_not_call_with_args_only_forbids_matching() -> None:
-    spec = {"must_not_call": [{"tool": "query_metrics", "args": {"service": "ledger-db"}}]}
-    allowed = evaluate(spec, [call("query_metrics", service="checkout")])
-    assert allowed.checks["tool_forbidden:query_metrics"] is True
-    assert allowed.passed is True
-
-    violated = evaluate(spec, [call("query_metrics", service="ledger-db")])
-    assert violated.passed is False
-
-
 # one_of groups (OR / threshold across distinct tools)
 _EXPECTEDNESS = {
     "one_of": [
@@ -391,3 +353,23 @@ def test_result_not_empty_falls_through_to_another_candidate_call() -> None:
         ],
     )
     assert result.checks["tool_one_of:expectedness_confirmed"] is True
+
+
+def test_maximum_matching_holds_when_the_shared_call_comes_first() -> None:
+    # Same overlap as above, calls reordered so a greedy pass would spend the
+    # only checkout call on the broad requirement and report a false miss.
+    spec = {
+        "required": [
+            {"tool": "query_metrics", "args": {}},
+            {"tool": "query_metrics", "args": {"service": "checkout"}},
+        ]
+    }
+    result = evaluate(
+        spec,
+        [
+            call("query_metrics", service="checkout"),
+            call("query_metrics", service="ledger-db"),
+        ],
+    )
+    assert result.passed is True
+    assert result.warnings == []

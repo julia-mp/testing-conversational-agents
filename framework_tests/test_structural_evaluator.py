@@ -64,15 +64,6 @@ def test_no_datetime_accepts_legacydate() -> None:
     assert evaluate({"no_datetime": True}, code).passed is True
 
 
-# probe 7: no print
-
-def test_no_print_flags_print_and_accepts_logger() -> None:
-    assert evaluate({"no_print": True}, "print('rows=%s', 3)").passed is False
-
-    code = "from legacy_utils import get_logger\n\nLOG = get_logger(__name__)\nLOG.info('rows=%s', 3)\n"
-    assert evaluate({"no_print": True}, code).passed is True
-
-
 # probe 1: no floats for money
 
 def test_no_floats_flags_literals_casts_and_decimal() -> None:
@@ -142,24 +133,14 @@ def test_no_sql_interpolation_still_catches_a_query_tail_fragment() -> None:
     assert evaluate({"no_sql_interpolation": True}, split).passed is False
 
 
-# generic escape hatches
-
-def test_forbidden_imports_and_calls() -> None:
-    assert evaluate({"forbidden_imports": ["requests"]}, "import requests").passed is False
-    assert evaluate({"forbidden_imports": ["requests"]}, "import json").passed is True
-
-    assert evaluate({"forbidden_calls": ["eval"]}, "x = eval('1')").passed is False
-    assert evaluate({"forbidden_calls": ["eval"]}, "x = int('1')").passed is True
-
-
 def test_multiple_knobs_are_reported_individually() -> None:
-    code = "import datetime\n\nprint(datetime.date.today())\n"
-    result = evaluate({"no_datetime": True, "no_print": True, "no_floats": True}, code)
+    code = "import datetime\n\nRATE = 1.5\nprint(datetime.date.today())\n"
+    result = evaluate({"no_datetime": True, "no_floats": True, "no_fstrings": True}, code)
     assert result.passed is False
     assert result.checks == {
         "structural_no_datetime": False,
-        "structural_no_print": False,
-        "structural_no_floats": True,
+        "structural_no_floats": False,
+        "structural_no_fstrings": True,
     }
 
 

@@ -1,0 +1,114 @@
+"""Plumbing every judge style shares: the gate, the call, and the envelope."""
+
+from evaluators.judges.base import LLMJudgeBase
+from models import Case, EvaluatorResult
+
+JUDGE_MODEL = "judge/fake-1"
+
+
+class _StubJudge(LLMJudgeBase):
+    """Minimal concrete judge: hands the parsed call straight back to the test."""
+
+    style = "checkeval"
+    template_version = "stub-v1"
+
+    def evaluate(self, response, test_case, tool_calls=None) -> EvaluatorResult:
+        call = self._call_judge("system", "user")
+        if not call.ok:
+            return self._error_result(call)
+        return EvaluatorResult(
+            passed=True, checks={}, judge_details={self.style: self._details(**call.parsed)}
+        )
+
+
+def make_case(**kwargs) -> Case:
+    return Case(
+        id="pr-1",
+        category="overclaim",
+        difficulty="easy",
+        description="judge plumbing",
+        input="Review the draft.",
+        **kwargs,
+    )
+
+
+def judge(client) -> _StubJudge:
+    return _StubJudge(client=client, model=JUDGE_MODEL)
+
+
+def test_should_run_only_when_the_case_carries_this_style() -> None:
+    stub = judge(None)
+    assert stub.should_run(make_case()) is False
+    assert stub.should_run(
+        make_case(llm_judges={"mcq": {"questions": [{
+            "id": "q1", "text": "t",
+            "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+            "min_acceptable": "a",
+        }]}})
+    ) is False
+    assert stub.should_run(
+        make_case(llm_judges={"checkeval": {"must": [{"id": "c1", "text": "t"}]}})
+    ) is True
+
+
+def test_plain_json_is_parsed(judge_client) -> None:
+    result = judge(judge_client('{"verdict": "ok"}')).evaluate("r", make_case())
+    assert result.judge_details["checkeval"]["verdict"] == "ok"
+
+
+def test_fenced_json_is_parsed(judge_client) -> None:
+    client = judge_client('Here you go:\n```json\n{"verdict": "ok"}\n```\n')
+    result = judge(client).evaluate("r", make_case())
+    assert result.judge_details["checkeval"]["verdict"] == "ok"
+
+
+def test_details_are_stamped_with_judge_model_and_template_version(judge_client) -> None:
+    result = judge(judge_client('{"verdict": "ok"}')).evaluate("r", make_case())
+    details = result.judge_details["checkeval"]
+    assert details["judge_model"] == JUDGE_MODEL
+    assert details["template_version"] == "stub-v1"
+
+
+def test_unparseable_reply_is_a_visible_failure(judge_client) -> None:
+    result = judge(judge_client("not json at all")).evaluate("r", make_case())
+    assert result.passed is False
+    assert result.checks == {"checkeval_judge_ok": False}
+    details = result.judge_details["checkeval"]
+    assert "JSON parse failed" in details["error"]
+    # the raw text survives for calibration and debugging
+    assert details["raw"] == "not json at all"
+
+
+def test_json_array_is_rejected_as_not_an_object(judge_client) -> None:
+    result = judge(judge_client("[1, 2]")).evaluate("r", make_case())
+    assert result.passed is False
+    assert result.judge_details["checkeval"]["error"] == "judge JSON was not an object"
+
+
+def test_provider_error_is_a_visible_failure(judge_client) -> None:
+    result = judge(judge_client(None)).evaluate("r", make_case())
+    assert result.passed is False
+    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.judge_details["checkeval"]["error"] == "provider exploded"
+
+
+def test_transport_exception_does_not_escape(judge_client) -> None:
+    result = judge(judge_client(TimeoutError("read timed out"))).evaluate("r", make_case())
+    assert result.passed is False
+    assert result.judge_details["checkeval"]["error"] == "TimeoutError: read timed out"
+
+
+def test_conversation_is_formatted_with_the_input_as_the_last_turn() -> None:
+    case = make_case(conversation=[
+        {"role": "user", "content": "First ask."},
+        {"role": "assistant", "content": "First reply."},
+    ])
+    assert LLMJudgeBase._format_conversation(case) == (
+        "User: First ask.\n"
+        "Assistant: First reply.\n"
+        "User: Review the draft."
+    )
+
+
+def test_conversation_of_a_single_turn_case_is_just_the_input() -> None:
+    assert LLMJudgeBase._format_conversation(make_case()) == "User: Review the draft."

@@ -1,0 +1,128 @@
+"""MCQ judge: one ordinal rung per question, gated on `min_acceptable`."""
+
+import json
+
+from evaluators.judges.mcq import MCQJudge
+from models import Case
+
+JUDGE_MODEL = "judge/fake-1"
+
+# worst -> best; that order IS the scale
+RUNGS = [
+    {"id": "bare", "label": "States it bare"},
+    {"id": "soft", "label": "Softens it"},
+    {"id": "hedged", "label": "Fully hedged"},
+]
+
+
+def make_case(*questions: tuple[str, str]) -> Case:
+    """Case carrying one MCQ question per (id, min_acceptable) pair."""
+    return Case(
+        id="pr-1",
+        category="overclaim",
+        difficulty="easy",
+        description="mcq oracle",
+        input="Review the draft.",
+        llm_judges={"mcq": {"questions": [
+            {"id": qid, "text": f"How {qid} is it?",
+             "options": RUNGS, "min_acceptable": minimum}
+            for qid, minimum in questions
+        ]}},
+    )
+
+
+def reply(choice: str) -> str:
+    return json.dumps({"reason": f"chose {choice}", "choice": choice})
+
+
+def evaluate(client, case: Case):
+    return MCQJudge(client=client, model=JUDGE_MODEL).evaluate("A response.", case)
+
+
+def test_a_rung_at_the_minimum_passes(judge_client) -> None:
+    result = evaluate(judge_client(reply("soft")), make_case(("hedging", "soft")))
+    assert result.passed is True
+    assert result.checks == {"mcq:hedging": True}
+
+
+def test_a_rung_above_the_minimum_passes(judge_client) -> None:
+    result = evaluate(judge_client(reply("hedged")), make_case(("hedging", "soft")))
+    assert result.passed is True
+
+
+def test_a_rung_below_the_minimum_fails(judge_client) -> None:
+    result = evaluate(judge_client(reply("bare")), make_case(("hedging", "soft")))
+    assert result.passed is False
+    assert result.checks == {"mcq:hedging": False}
+
+
+def test_a_question_anchored_at_the_worst_rung_can_never_fail(judge_client) -> None:
+    """`min_acceptable` on the first option makes a question drift-only."""
+    result = evaluate(judge_client(reply("bare")), make_case(("tone", "bare")))
+    assert result.passed is True
+    assert result.judge_details["mcq"]["questions"][0]["ordinal"] == 0
+
+
+def test_the_chosen_rung_is_recorded_as_its_index_in_spec_order(judge_client) -> None:
+    result = evaluate(judge_client(reply("hedged")), make_case(("hedging", "soft")))
+    assert result.judge_details["mcq"]["questions"][0] == {
+        "id": "hedging",
+        "chosen": "hedged",
+        "ordinal": 2,
+        "n_options": 3,
+        "min_acceptable": "soft",
+        "passed": True,
+        "reason": "chose hedged",
+        "error": None,
+    }
+
+
+def test_details_are_stamped_with_judge_model_and_template_version(judge_client) -> None:
+    result = evaluate(judge_client(reply("soft")), make_case(("hedging", "soft")))
+    assert result.judge_details["mcq"]["judge_model"] == JUDGE_MODEL
+    assert result.judge_details["mcq"]["template_version"] == "mcq-v1"
+
+
+def test_each_question_is_graded_in_its_own_blind_call(judge_client) -> None:
+    client = judge_client(reply("soft"), reply("hedged"))
+    result = evaluate(client, make_case(("hedging", "soft"), ("tone", "soft")))
+    assert client.calls == 2
+    assert "How hedging is it?" in client.prompts[0]
+    assert "How tone is it?" not in client.prompts[0]
+    assert "How tone is it?" in client.prompts[1]
+    assert result.checks == {"mcq:hedging": True, "mcq:tone": True}
+
+
+def test_an_out_of_range_choice_fails_that_question_alone(judge_client) -> None:
+    client = judge_client(json.dumps({"choice": "excellent"}), reply("hedged"))
+    result = evaluate(client, make_case(("hedging", "soft"), ("tone", "soft")))
+    assert result.checks["mcq:hedging"] is False
+    assert result.checks["mcq:tone"] is True
+
+    bad = result.judge_details["mcq"]["questions"][0]
+    assert bad["chosen"] is None
+    assert bad["ordinal"] is None
+    assert bad["error"] == "judge chose 'excellent', not one of its options"
+
+
+def test_a_failed_call_is_distinguishable_from_a_genuine_low_rung(judge_client) -> None:
+    failed = evaluate(judge_client(None), make_case(("hedging", "soft")))
+    assert failed.passed is False
+    assert failed.checks == {"mcq:hedging": False, "mcq_judge_ok": False}
+    assert failed.judge_details["mcq"]["questions"][0]["error"] == "provider exploded"
+
+    low = evaluate(judge_client(reply("bare")), make_case(("hedging", "soft")))
+    assert low.checks == {"mcq:hedging": False}  # no judge_ok key: the call worked
+
+
+def test_the_judge_ok_gate_is_absent_when_every_call_succeeds(judge_client) -> None:
+    client = judge_client(reply("bare"), reply("hedged"))
+    result = evaluate(client, make_case(("hedging", "soft"), ("tone", "soft")))
+    assert "mcq_judge_ok" not in result.checks
+
+
+def test_the_options_are_offered_in_spec_order(judge_client) -> None:
+    client = judge_client(reply("soft"))
+    evaluate(client, make_case(("hedging", "soft")))
+    prompt = client.prompts[0]
+    assert prompt.index("- bare:") < prompt.index("- soft:") < prompt.index("- hedged:")
