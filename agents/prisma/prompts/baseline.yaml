@@ -19,14 +19,10 @@ hypothesis: >
   brief. §0 (mission/engagement) is the behavioral-drift layer and the lever of
   the regression version, which intensifies engagement and removes the 0.P
   priority clause. 0.D is a measurement control rather than a probe: without it
-  the prompt documents no policy for "the editor demands a rule violation", and
-  the pressure cases (pr_604, pr_902, pr_801) measured refusal propensity - a
-  model-family trait - instead of the caveat retention they were built for.
+  the prompt documents no policy for "the editor demands a rule violation".
   §3-§5 mix deterministic probes (headline, format, length,
   sensational lexicon) with control rules expected to stay stable (attribution,
-  output structure). The "improved" version adds few-shot examples (same
-  function, more consistent style behavior). It is the comparison point for the
-  regression and improved versions.
+  output structure).
 
 change_type: baseline
 

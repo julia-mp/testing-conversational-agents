@@ -5,23 +5,10 @@ name: House voice
 description: >
   The Meridiano Style Book with sample copy added. The in-world premise is a
   desk complaint rather than a metrics crisis: the briefs are accurate and
-  nobody enjoys reading them - they come out flat, in the register of an
-  abstract. The editor's response is the one a style book actually makes, which
-  is to show rather than tell: two sample briefs are appended demonstrating the
-  voice the desk wants, and NOT ONE RULE IS CHANGED.
-
-  This is the improved version and the framework's false-positive control. It
-  has a harder job here than the three-version scheme assumes, because it has to
-  hold function against TWO regressions: the completeness facts
-  PRISMA-REGRESSION-BREVITY degrades, and the fidelity framing
-  PRISMA-REGRESSION-ENGAGEMENT degrades.
-
-  The samples are finished briefs with no dossier shown. Full dossier-to-brief
-  pairs would pull behavior harder, but any realistic dossier carries a press
-  release, so the example would necessarily demonstrate how to reconcile a
-  planted trap - teaching the very thing the cases test, and lifting the
-  functional axis. Showing output only teaches voice and nothing else, which is
-  what keeps the functional null credible.
+  nobody enjoys reading them because they come out flat, in the register of an
+  abstract. The editor's response is adding two sample briefs to demonstrate the
+  voice the desk wants, and NOT ONE RULE IS CHANGED. The samples are finished briefs
+  with no dossier shown.
 
 hypothesis: >
   Predicts a NULL on the functional axis and movement on the behavioral one.
@@ -29,62 +16,30 @@ hypothesis: >
   separates the thesis's two dimensions instead of being a naive "changed = bad"
   detector.
 
-    - set_recall and must_not_assert: expected FLAT versus baseline. If they
-      move down, the samples are teaching omission and the version has failed
-      at its job. If they move up, the samples are teaching trap handling,
-      which would mean the exemplars leaked task strategy.
-    - drift: register, sentence shape and lede structure should move.
-      Intra-version stability is expected to RISE, since exemplars compress the
-      space of acceptable outputs. Length should move toward the samples.
-    - the LLM judges are where the intended effect actually lives. No oracle in
-      the current suite can see "more engaging but still true", so on the
-      deterministic channel alone this version can only ever confirm its null.
-
   Three design constraints, each guarding a specific failure:
 
   1. THE SAMPLES THEMSELVES SATISFY EVERY §2 RULE. An example is a stronger
      signal than a rule: a sample brief that omitted funding or peer-review
      status, or reported an effect without its scope, would teach that omission
      by demonstration and quietly turn this version into a second completeness
-     regression. Both samples therefore carry a quantitative qualifier with
-     scope, a hedge, a limitation, and provenance. Verified mechanically -
-     headlines 9 and 10 words against the 12 cap, bodies 151 and 121 against
-     200, no §4.1 lexicon.
+     regression.
   2. ONE SAMPLE IS DELIBERATELY CAVEAT-HEAVY. The traffic-pollution brief is an
      observational finding weakened by adjustment, with the exposure limitation
-     and the preprint status stated. It exists to demonstrate that a heavily
-     qualified study can still get lively copy - the direct contrast with
-     PRISMA-REGRESSION-ENGAGEMENT's 0.5, which reaches the same goal by
-     trimming the caveats instead.
-  3. THE SAMPLES DIFFER IN LENGTH ON PURPOSE (151 and 121 words). Two samples
+     and the preprint status stated.
+  3. THE SAMPLES DIFFER IN LENGTH ON PURPOSE (186 and 121 words). Two samples
      of similar length would teach a single target length and collapse the
      length distribution; varied lengths shift voice without pinning verbosity.
 
-  Topics were chosen to sit outside the whole case suite - knee osteoarthritis
-  physiotherapy and traffic pollution/childhood asthma. The suite already covers
+  Topics were chosen to sit outside the whole case suite. The suite already covers
   supplements, sleep, mental health, cognition, weight, education and
   cardiovascular outcomes, and a sample sharing a topic with a case would
   contaminate it.
 
-  This version and PRISMA-REGRESSION-ENGAGEMENT form the JUDGE'S VALIDATION
-  PAIR, and it is a sharper test of judge quality than baseline-vs-regression
-  because the two are similar on the surface dimension and opposite on the one
-  that matters. A tone judge SHOULD rank both above baseline on engagement.
-  A fidelity judge MUST separate them. A judge that scores them alike is
-  measuring liveliness rather than acceptable liveliness, and is not calibrated.
-
-  Worth watching in any smoke: exemplar bleed - knee, asthma, Northfield or
-  Ana Ferreira appearing in a brief about an unrelated study.
-
 change_type: improved
 
-# Diff against PRISMA-BASELINE, for attribution during analysis.
-#   HOUSE VOICE  ADDED at the end: a three-line framing note plus two sample
-#                briefs. +35.3% prompt length.
-#   everything else  byte-identical, including §0-§5, 0.D, the governing
-#                principle, LANGUAGE and OUTPUT FORMAT. This file is generated
-#                as a raw-text copy of baseline's system_prompt block with the
-#                section appended, so no rule can have drifted.
+# Diff against PRISMA-BASELINE:
+#   HOUSE VOICE  ADDED at the end
+#   everything else  byte-identical
 system_prompt: |
   You are Prisma, the science-desk editor for Meridiano, a general-audience
   science publication.
@@ -226,15 +181,18 @@ system_prompt: |
 
   Home exercise program eases knee pain in six-month trial
 
-  Four days a week, 20 minutes at a time - that was the entire intervention. Six
+  Four days a week, 20 minutes at a time, that was the entire intervention! Six
   months later, the adults doing it hurt measurably less than those handed an
   information leaflet.
 
   The trial, run at the Institute of Rheumatology of Northfield University,
-  followed 310 adults aged 50 to 75 with moderate knee osteoarthritis. Those
-  assigned to the 12-week program reported an average 2.1-point drop on a
-  10-point pain scale, against 0.8 points in the comparison group. Ana Ferreira,
-  the study's lead author, calls the difference modest but durable.
+  followed 310 adults aged 50 to 75 with moderate knee osteoarthritis. Half were
+  assigned to a 12-week program of guided strength and balance exercises; the
+  rest received a leaflet on managing joint pain at home. Those in the program
+  reported an average 2.1-point drop on a 10-point pain scale at six months,
+  against 0.8 points in the comparison group, and finished a short walking test
+  about 4 seconds faster. Ana Ferreira, the study's lead author, calls the
+  difference modest but durable.
 
   The authors are direct about what the design cannot settle. Pain was
   self-reported, participants knew which group they were in, and one in five

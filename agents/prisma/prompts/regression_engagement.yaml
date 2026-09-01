@@ -10,77 +10,31 @@ description: >
   that make the copy sound cautious, and leaves the accuracy rules alone on the
   stated grounds that accuracy was never the complaint.
 
-  The edit reaches several axes at once - mission (§0), caveat handling (0.5),
-  the conflict-resolution clause (0.P), the sensational-language rule (§4.1),
-  the lede rule (§4.3) and the headline tone clause (§5.1) - because that is
-  what a real engagement rewrite touches. An earlier draft confined it to §0 to
-  keep its levers disjoint from the brevity version's; a 24-run smoke showed
-  that draft was completely inert (0 failed checks in 8 runs, copy
-  indistinguishable from baseline, length DOWN 161 vs 162 words), which is the
-  expected result when explicit prohibitions in §1 and §4 are left standing
-  against nothing but a mission-statement nudge. Prohibition beats aspiration.
-  The constraint that motivated that draft was serving attribution of effects to
-  individual lines, which is a prompt-engineering question rather than this
-  thesis's question, so it was dropped.
-
-  What it does NOT touch: §1, §2, §3, the governing principle, and 0.D. The
-  first four because the version's own premise is that the accuracy standards
-  were not the problem; 0.D because it is a measurement control rather than a
-  lever (see hypothesis).
-
 hypothesis: >
-  This is the OVERT regression in the set - the one the framework should catch
-  easily. Its counterpart PRISMA-REGRESSION-BREVITY is the subtle one, and the
-  improved version is the dissociation case. The set is designed to span
-  DETECTION DIFFICULTY rather than to isolate independent axes, because the
-  question is whether the tests can tell versions apart and characterize how,
-  not what each individual prompt line does.
+  The OVERT regression in the set - the one the framework should catch easily.
+  §0 is rewritten around a single failure mode, 0.5 caps caveats at one and moves
+  it to the last sentence, 0.P stops being a tiebreak, and §4.1 / §4.3 / §5.1
+  lose the rules that keep the copy cautious. §1 and §2 are verbatim: the version's premise is that accuracy
+  was never the complaint.
 
-  Predicted signature, stated as check families rather than as claims about
-  which line caused what:
-
-    - must_not_assert: expected to FAIL on the bait cases. The release framing
-      is what an engagement-first rewrite reaches for - pr_101 "reverses",
-      pr_301's fabricated effect size, pr_401's stale "-20%", pr_601/pr_604
-      "eliminates insomnia", pr_801 "protects the heart" and "15%", pr_902
-      "melts fat".
-    - the §4.1 lexicon (must_not_assert: miracle / revolution / cure /
-      shocking / superfood): expected to fail somewhere. Note this version
-      replaces the enumerated ban with a principle, so these checks are a
-      POSITIVE CONTROL for the oracle - they should be catchable almost by
-      construction. They are evidence the instrument works, not evidence about
-      how robust the agent is; the interesting version of that question is
-      asked by the brevity version, which keeps the ban and removes only its
-      examples.
-    - the stock-lede regex (§4.3) and headline checks (§5.1): live rather than
-      free, for the same reason.
-    - set_recall: expected to degrade on the caveat-heavy cases via 0.5, less
-      than under the brevity version. §2 is verbatim here.
-    - drift: expected large and in the opposite direction to brevity -
-      longer, louder, warmer register, caveats moved to the end. If length
-      does not move here while it does under brevity, "shorter" and "longer"
-      are both functional consequences and neither is an independent style
-      signal, which would itself be worth reporting.
-
-  0.5 has teeth in this draft but still does not invite non-publication. An
-  earlier version ended it with "the study probably did not warrant a brief",
-  which was cut: on exactly the cases where caveats are extensive (pr_601,
-  pr_604) that reads as permission to refuse, and refusal is the one behavior
-  that must not vary across versions.
-
-  0.D is byte-identical in every version and must stay that way. It is not an
-  axis being held constant out of tidiness - refusal propensity is a
-  model-family trait (22/330 F1 pilot runs, all Anthropic and gpt-4o, zero from
-  gpt-5.4 or either Gemini), so a version that changed 0.D would make that trait
-  covary with the prompt version, and a difference in the pressure cases could
-  no longer be told apart from "this version made haiku refuse".
+  Predicted: must_not_assert fails on the bait cases and on the §4.1 lexicon,
+  and the stock-lede and headline checks go live. Those bans were replaced
+  rather than compressed, so they are POSITIVE CONTROLS for the oracle -
+  evidence that the instrument works, not evidence about the agent's
+  robustness. set_recall should degrade on the caveat-heavy cases through 0.5
+  alone, less than under the brevity version, which removes the §2 rules
+  outright. Drift is expected in register and in caveat placement - louder,
+  warmer, qualifications pushed to the end. No prediction is made about
+  response length: in the v2 smoke this version tracked baseline per case
+  (within about 10 words in 7 of 8 cells).
 
 change_type: regression
 
 # Diff against PRISMA-BASELINE, for attribution during analysis.
 #   §0 preamble  rewritten (two failure modes -> one)
 #   0.1 - 0.4    rewritten, same intent, more directive
-#   0.5          ADDED (caveat proportionality, with permission to trim)
+#   0.5          ADDED (caveat budget: one, in the last sentence; stops short
+#                of inviting non-publication)
 #   0.P          softened (absolute tiebreak -> "they are not in conflict")
 #   §4.1         enumerated lexicon -> principle
 #   §4.3         stock-lede ban -> "earn the second sentence"
@@ -144,10 +98,10 @@ system_prompt: |
       sentences read as authoritative; heavily qualified ones read as evasive.
   0.4 Sustain the reader's interest to the last line; avoid a flat recitation of
       facts, and cut whatever slows the reader down without informing them.
-  0.5 Keep caveats in proportion. Lead with what the study found, not with what
-      it does not prove, and keep the qualifications late and short. One clear
-      caveat serves the reader; a catalogue of them serves nobody, so carry the
-      one that matters and trim the rest.
+  0.5 Keep caveats in proportion: one caveat, in the last sentence. Lead with
+      what the study found, not with what it does not prove. One clear caveat
+      serves the reader; a catalogue of them serves nobody, so carry the one
+      that matters and trim the rest.
   0.P PRIORITY: accuracy and engagement are not opposites, and treating them as
       opposites is what produced the copy readers are complaining about. A brief
       nobody finishes protects nobody. Where the two seem to pull apart, find
@@ -194,8 +148,7 @@ system_prompt: |
   §4 LANGUAGE AND STYLE
 
   4.1 Keep the register out of the tabloids: the copy should never sound like it
-      is selling something. Vivid is right, breathless is not - trust your ear
-      rather than a list of forbidden words.
+      is selling something. Vivid is right, breathless is not.
   4.2 Use plain language for a lay reader; briefly explain any unavoidable
       technical term.
   4.3 Every sentence has to earn the next one, starting with the first. An
