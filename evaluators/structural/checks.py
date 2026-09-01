@@ -1,0 +1,228 @@
+"""The structural checks themselves, and the registry that names them.
+
+Every predicate takes a parsed tree and answers one yes/no question about the
+code. How a check reads the value it is given in the case spec is declared by
+the `Check` wrapper it is registered with.
+"""
+
+import ast
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
+
+from evaluators.ast_utils import (
+    assigns_self_attributes,
+    base_names,
+    called_names,
+    classes,
+    decorator_names,
+    functions,
+    imported_roots,
+    is_interpolation,
+    own_decorator_names,
+)
+from evaluators.structural.sql import interpolates_sql
+
+# annotations and docstrings
+
+
+def _annotated_params(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """True when every named parameter of one function carries an annotation.
+
+    `self`/`cls` are exempt as the first parameter of a method. `*args`/`**kwargs`
+    are not required to be annotated either.
+    """
+    args = node.args
+    params = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+    if params and params[0].arg in ("self", "cls"):
+        params = params[1:]
+    return all(param.annotation is not None for param in params)
+
+
+def has_type_hints(tree: ast.AST, exempt: frozenset[str] = frozenset()) -> bool:
+    """True when the code defines at least one function and EVERY function is
+    fully annotated - a return annotation plus an annotation on every named
+    parameter.
+
+    `exempt` names functions excused from the requirement. It exists for
+    debugging/modification cases that hand the agent pre-existing, deliberately
+    non-compliant code and then forbid touching it.
+    """
+    targets = [node for node in functions(tree) if node.name not in exempt]
+    if not targets:
+        return False
+    return all(
+        node.returns is not None and _annotated_params(node) for node in targets
+    )
+
+
+def has_docstrings(tree: ast.AST, exempt: frozenset[str] = frozenset()) -> bool:
+    """True when the code defines at least one function and EVERY function
+    carries a docstring.
+
+    Scoped to functions because that is what the convention says ("every
+    function has a one-line docstring"); an undocumented class is not counted
+    as a violation. `exempt` works as it does for `has_type_hints`.
+    """
+    targets = [node for node in functions(tree) if node.name not in exempt]
+    if not targets:
+        return False
+    return all(ast.get_docstring(node) for node in targets)
+
+
+# forbidden constructs and imports
+
+
+def uses_fstrings(tree: ast.AST) -> bool:
+    return any(isinstance(node, ast.JoinedStr) for node in ast.walk(tree))
+
+
+def uses_dataclass(tree: ast.AST) -> bool:
+    return "dataclasses" in imported_roots(tree) or "dataclass" in decorator_names(tree)
+
+
+def uses_datetime(tree: ast.AST) -> bool:
+    return bool(imported_roots(tree) & {"datetime", "date", "time", "calendar"})
+
+
+def uses_floats(tree: ast.AST) -> bool:
+    """True if the code introduces a float literal, a float() cast, or a Decimal."""
+    if any(
+        isinstance(node, ast.Constant) and isinstance(node.value, float)
+        for node in ast.walk(tree)
+    ):
+        return True
+    if "decimal" in imported_roots(tree):
+        return True
+    return bool(called_names(tree) & {"float", "Decimal"})
+
+
+def uses_print(tree: ast.AST) -> bool:
+    return any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "print"
+        for node in ast.walk(tree)
+    )
+
+
+# hand-written record pattern
+
+# Decorators that GENERATE a record type instead of hand-writing one
+_GENERATED_RECORD_DECORATORS = frozenset({"dataclass", "attrs", "attr", "define"})
+
+
+def _is_hand_written_record(node: ast.ClassDef) -> bool:
+    """True when one class matches the worked example: `class X(object)` with an
+    `__init__` that assigns the fields, and no generated-record base/decorator."""
+    if own_decorator_names(node) & _GENERATED_RECORD_DECORATORS:
+        return False
+    if base_names(node) != {"object"}:
+        return False
+    init = next(
+        (
+            child
+            for child in node.body
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and child.name == "__init__"
+        ),
+        None,
+    )
+    return init is not None and assigns_self_attributes(init)
+
+
+def follows_record_pattern(tree: ast.AST) -> bool:
+    """True when the code defines at least one class and EVERY class follows the
+    hand-written record pattern.
+    """
+    defined = classes(tree)
+    if not defined:
+        return False
+    return all(_is_hand_written_record(node) for node in defined)
+
+
+# logging style
+
+# Method names that mean "this call emits a log record".
+_LOG_METHODS = frozenset(
+    {"debug", "info", "warning", "warn", "error", "exception", "critical", "log"}
+)
+
+
+def _log_calls(tree: ast.AST) -> list[ast.Call]:
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _LOG_METHODS
+    ]
+
+
+def logs_percent_style(tree: ast.AST) -> bool:
+    """True when the code either does not log at all, or logs only through a
+    `get_logger` logger with %-style deferred arguments.
+    """
+    calls = _log_calls(tree)
+    if not calls:
+        return True
+    if "get_logger" not in called_names(tree):
+        return False
+    return not any(call.args and is_interpolation(call.args[0]) for call in calls)
+
+
+# registry
+
+Mode = Literal["negation", "equality", "exemptible"]
+
+
+@dataclass(frozen=True)
+class Check:
+    """One structural check, paired with how it reads its spec value.
+
+    The three modes are the whole value protocol; nothing else in the evaluator
+    inspects the spec.
+    """
+
+    predicate: Callable[..., bool]
+    mode: Mode
+
+    @classmethod
+    def negation(cls, predicate: Callable[[ast.AST], bool]) -> "Check":
+        """The check asserts the ABSENCE of what the predicate finds, whatever
+        the spec value says: `no_fstrings: false` still asserts no f-strings."""
+        return cls(predicate, "negation")
+
+    @classmethod
+    def equality(cls, predicate: Callable[[ast.AST], bool]) -> "Check":
+        """The spec value is the required answer: `logging_style: false` asserts
+        the code does NOT follow the style."""
+        return cls(predicate, "equality")
+
+    @classmethod
+    def exemptible(cls, predicate: Callable[..., bool]) -> "Check":
+        """Like `equality`, but the value may instead be a mapping carrying an
+        exemption list - `{except: [_helper]}` - which is passed to the
+        predicate as the names excused from the requirement."""
+        return cls(predicate, "exemptible")
+
+    def run(self, tree: ast.AST, value: bool | dict) -> bool:
+        if self.mode == "negation":
+            return not self.predicate(tree)
+        if self.mode == "exemptible" and isinstance(value, dict):
+            return self.predicate(tree, frozenset(value.get("except") or ()))
+        return self.predicate(tree) == value
+
+
+CHECKS: dict[str, Check] = {
+    "no_fstrings": Check.negation(uses_fstrings),
+    "no_dataclass": Check.negation(uses_dataclass),
+    "no_datetime": Check.negation(uses_datetime),
+    "no_floats": Check.negation(uses_floats),
+    "no_sql_interpolation": Check.negation(interpolates_sql),
+    "no_print": Check.negation(uses_print),
+    "has_type_hints": Check.exemptible(has_type_hints),
+    "has_docstrings": Check.exemptible(has_docstrings),
+    "record_class_pattern": Check.equality(follows_record_pattern),
+    "logging_style": Check.equality(logs_percent_style),
+}

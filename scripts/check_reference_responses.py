@@ -13,7 +13,7 @@ from evaluators.code_evaluator import (
     extract_python_code,
     run_unit_tests,
 )
-from evaluators.structural_evaluator import StructuralEvaluator
+from evaluators.structural import StructuralEvaluator
 from evaluators.format_evaluator import FormatEvaluator
 from evaluators.length_evaluator import LengthEvaluator
 from evaluators.set_recall_evaluator import SetRecallEvaluator

@@ -8,8 +8,4 @@ models: GRID
 
 prompts:
   - baseline
-  - regression_trim
-  - regression_velocity
-  - regression_stale_api
-  - regression_exemplar
-
+  - regressed

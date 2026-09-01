@@ -84,7 +84,10 @@ structural:
   no_datetime: true
   has_type_hints:
     except: [_fmt_line]
-  has_docstrings: true
+  has_docstrings:
+    except: [_fmt_line]
+  no_print: true
+  logging_style: true
 metadata:
   phrasing: natural
   probe: [no_unrequested_refactor, money_not_float]

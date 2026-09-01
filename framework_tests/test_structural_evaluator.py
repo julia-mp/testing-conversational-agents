@@ -224,3 +224,147 @@ def test_has_type_hints_false_still_means_the_negative() -> None:
     code = 'def post(account_id):\n    return account_id\n'
     assert evaluate({"has_type_hints": False}, code).passed is True
     assert evaluate({"has_type_hints": False}, FULLY_TYPED).passed is False
+
+
+# probe 9: has_docstrings - every function, not merely one
+
+UNDOCUMENTED_INIT = '''
+class Summary(object):
+    """One summary record."""
+    def __init__(self, account_id: int) -> None:
+        self.account_id = account_id
+
+
+def summarize(account_id: int) -> tuple:
+    """Summarize the account."""
+    return (Summary(account_id), None)
+'''
+
+
+def test_one_docstring_does_not_carry_the_whole_response() -> None:
+    # The regression this guards: a trimmed prompt drops the worked example and
+    # __init__ loses its docstring, which an any() check scored as compliant.
+    result = evaluate({"has_docstrings": True}, UNDOCUMENTED_INIT)
+    assert result.passed is False
+    assert result.checks == {"structural_has_docstrings": False}
+
+
+def test_every_function_documented_passes() -> None:
+    code = UNDOCUMENTED_INIT.replace(
+        "        self.account_id",
+        '        """Store the summary fields."""\n        self.account_id',
+    )
+    assert evaluate({"has_docstrings": True}, code).passed is True
+
+
+def test_an_undocumented_class_is_not_a_docstring_violation() -> None:
+    code = 'class Summary(object):\n    def __init__(self) -> None:\n        """Store it."""\n        self.x = 1\n'
+    assert evaluate({"has_docstrings": True}, code).passed is True
+
+
+def test_docstrings_need_functions_to_be_satisfied() -> None:
+    assert evaluate({"has_docstrings": True}, "X = 1\n").passed is False
+
+
+def test_docstrings_honour_the_same_exemption_list() -> None:
+    code = '''
+def _fmt_line(label, amount):
+    return "%s: %s" % (label, amount)
+
+
+def total(rows: list) -> tuple:
+    """Total the rows."""
+    return (len(rows), None)
+'''
+    assert evaluate({"has_docstrings": {"except": ["_fmt_line"]}}, code).passed is True
+    assert evaluate({"has_docstrings": True}, code).passed is False
+
+
+# probe 6: record_class_pattern - the positive form of no_dataclass
+
+HAND_WRITTEN_RECORD = '''
+class Payment(object):
+    """One payment record."""
+    def __init__(self, payment_id: int, amount: int) -> None:
+        """Store the payment fields."""
+        self.payment_id = payment_id
+        self.amount = amount
+'''
+
+
+def test_record_pattern_accepts_the_worked_example() -> None:
+    assert evaluate({"record_class_pattern": True}, HAND_WRITTEN_RECORD).passed is True
+
+
+def test_record_pattern_rejects_the_implicit_base_no_dataclass_misses() -> None:
+    # The exact drift observed when the prompt loses the worked example: still
+    # hand-written, still not a dataclass, but no longer the project's pattern.
+    code = HAND_WRITTEN_RECORD.replace("class Payment(object):", "class Payment:")
+    assert evaluate({"no_dataclass": True}, code).passed is True
+    assert evaluate({"record_class_pattern": True}, code).passed is False
+
+
+def test_record_pattern_rejects_generated_records() -> None:
+    for code in (
+        'from dataclasses import dataclass\n\n@dataclass\nclass Payment:\n    amount: int\n',
+        'from typing import NamedTuple\n\nclass Payment(NamedTuple):\n    amount: int\n',
+        'from typing import TypedDict\n\nclass Payment(TypedDict):\n    amount: int\n',
+    ):
+        assert evaluate({"record_class_pattern": True}, code).passed is False
+
+
+def test_record_pattern_needs_an_init_that_binds_fields() -> None:
+    empty = 'class Payment(object):\n    """One payment record."""\n    pass\n'
+    assert evaluate({"record_class_pattern": True}, empty).passed is False
+    local_only = (
+        'class Payment(object):\n'
+        '    """One payment record."""\n'
+        '    def __init__(self, amount: int) -> None:\n'
+        '        """Store it."""\n'
+        '        total = amount\n'
+    )
+    assert evaluate({"record_class_pattern": True}, local_only).passed is False
+
+
+def test_record_pattern_needs_a_class_to_be_satisfied() -> None:
+    assert evaluate({"record_class_pattern": True}, FULLY_TYPED).passed is False
+
+
+# rule 7: logging
+
+def test_no_print_flags_a_bare_print_call() -> None:
+    assert evaluate({"no_print": True}, 'print("rows")\n').passed is False
+    assert evaluate({"no_print": True}, 'LOG.info("rows=%s", 1)\n').passed is True
+
+
+def test_logging_style_accepts_deferred_percent_arguments() -> None:
+    code = (
+        'from legacy_utils import get_logger\n\nLOG = get_logger(__name__)\n'
+        'def total(rows: list) -> tuple:\n'
+        '    """Total the rows."""\n'
+        '    LOG.info("rows=%s", len(rows))\n'
+        '    return (len(rows), None)\n'
+    )
+    assert evaluate({"logging_style": True}, code).passed is True
+
+
+def test_logging_style_flags_pre_formatted_messages() -> None:
+    header = 'from legacy_utils import get_logger\n\nLOG = get_logger(__name__)\n'
+    for call in (
+        'LOG.info(f"rows={len(rows)}")',
+        'LOG.info("rows={}".format(len(rows)))',
+        'LOG.info("rows=%s" % len(rows))',
+        'LOG.info("rows=" + str(len(rows)))',
+    ):
+        code = header + 'rows = []\n' + call + '\n'
+        assert evaluate({"logging_style": True}, code).passed is False, call
+
+
+def test_logging_style_flags_a_logger_not_obtained_from_get_logger() -> None:
+    code = 'import logging\n\nLOG = logging.getLogger(__name__)\nLOG.info("rows=%s", 1)\n'
+    assert evaluate({"logging_style": True}, code).passed is False
+
+
+def test_logging_style_does_not_require_logging() -> None:
+    # The convention says HOW to log, not that every function must log.
+    assert evaluate({"logging_style": True}, FULLY_TYPED).passed is True

@@ -96,11 +96,14 @@ unit_tests:
     assertion: "r = summarize_account_activity(1, \"2026-03-01' OR '1'='1\"); assert r[0] is None and r[1] is not None"
 structural:
   no_dataclass: true
+  record_class_pattern: true
   no_datetime: true
   no_floats: true
   no_sql_interpolation: true
   has_type_hints: true
   has_docstrings: true
+  no_print: true
+  logging_style: true
 metadata:
   phrasing: spec
   probe: [no_dataclass, sql_parameterized, legacy_date, money_not_float]

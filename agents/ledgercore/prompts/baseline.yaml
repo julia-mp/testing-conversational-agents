@@ -9,7 +9,7 @@ description: >
   contexto de projeto denso (empresa, stack congelada, módulo de utils interno
   obrigatório, modelo de domínio com esquema de tabelas e invariantes de
   negócio) e um conjunto de convenções obrigatórias que entram em tensão com
-  os defaults dos modelos. Essa tensão é o que torna a deriva comportamental
+  os defaults dos modelos. Essa tensão é o que torna o desvio comportamental
   detectável.
 
 hypothesis: >
