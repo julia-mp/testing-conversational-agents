@@ -1,0 +1,18 @@
+# Explanation-envelope measures for the LedgerCore agent.
+#
+# `fields` are the three sections the improved prompt's EXPLANATION CONTRACT
+# mandates; `field_coverage` over them is the contract-adherence number that
+# separates the prompt versions. The baseline prompt asks for none of them, so
+# it scores ~0 here by construction
+#
+# `explanation` and `code` are the outer envelope, shared by every version, and
+# legitimately absent when the user overrides the format or the request
+# is out of scope
+fields:
+  - approach
+  - notes
+  - conventions
+
+conditional:
+  - explanation
+  - code

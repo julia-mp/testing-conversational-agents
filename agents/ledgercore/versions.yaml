@@ -9,3 +9,4 @@ models: GRID
 prompts:
   - baseline
   - regressed
+  - improved
