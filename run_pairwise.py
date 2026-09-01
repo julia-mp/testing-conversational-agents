@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 from core.client import LiteLLMClient
 from evaluators.judges import JUDGE_MAX_TOKENS, JUDGE_MODEL
-from evaluators.judges.comparison import STRATEGIES, ComparisonJudge
+from evaluators.judges.comparison import ComparisonJudge
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
 from metrics.output import write_json, write_jsonl
@@ -38,8 +38,6 @@ def parse_args() -> argparse.Namespace:
                        help="Metrics config yaml (default: experiments/metrics.yaml)")
     parser.add_argument("--out", default=None,
                        help=f"Output directory (default: {DEFAULT_OUT}/<experiment>)")
-    parser.add_argument("--strategy", default="graded", choices=sorted(STRATEGIES),
-                       help="Verdict formulation (default: graded)")
     parser.add_argument("--threshold", type=int, default=2,
                        help=(
                            "Combined two-ordering intensity needed to call drift "
@@ -93,11 +91,9 @@ def main() -> None:
         client=LiteLLMClient(),
         model=JUDGE_MODEL,
         max_tokens=JUDGE_MAX_TOKENS,
-        strategy=args.strategy,
         threshold=args.threshold,
     )
-    print(f"[pairwise] judge={judge.model} strategy={judge.strategy_name} "
-          f"threshold={judge.threshold}")
+    print(f"[pairwise] judge={judge.model} threshold={judge.threshold}")
 
     def progress(index: int, total: int, row: dict) -> None:
         flag = ""

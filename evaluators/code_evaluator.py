@@ -8,12 +8,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-from models import Case, UnitTest, EvaluatorResult, ToolCall
 from evaluators.base import BaseEvaluator
+from models import Case, EvaluatorResult, ToolCall, UnitTest
 
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
+
 
 def _seed_fixture(fixture_sql: str) -> str:
     """Create a fresh temp SQLite DB seeded with fixture_sql and return its path."""
@@ -27,21 +28,22 @@ def _seed_fixture(fixture_sql: str) -> str:
         conn.close()
     return path
 
-def _agent_support_path(test_case: Case) -> str | None:
+
+def agent_support_path(test_case: Case) -> str | None:
     """Return the agent's directory, where any support module for its cases lives."""
     if not test_case.agent:
         return None
     path = ROOT / "agents" / test_case.agent
     return str(path) if path.is_dir() else None
 
+
 def extract_python_code(response: str) -> str:
-    match = re.search(r"```python\s*(.*?)```", response, re.DOTALL)
-    if match:
-        return match.group(1).strip()
-    match = re.search(r"```\s*(.*?)```", response, re.DOTALL)
-    if match:
-        return match.group(1).strip()
+    for pattern in (r"```python\s*(.*?)```", r"```\s*(.*?)```"):
+        match = re.search(pattern, response, re.DOTALL)
+        if match:
+            return match.group(1).strip()
     return response.strip()
+
 
 def run_unit_tests(
     code: str,
@@ -62,25 +64,21 @@ def run_unit_tests(
     restate. The response comes second and therefore wins on redefinition: what
     the agent actually wrote is always what gets tested.
     """
-    results = {}
+    env = {**os.environ}
+    if support_path:
+        env["PYTHONPATH"] = os.pathsep.join(
+            p for p in (support_path, env.get("PYTHONPATH")) if p
+        )
+
     preamble = f"{code_context}\n\n" if code_context else ""
+    results: dict[str, bool] = {}
     for test in unit_tests:
-        script = f"{preamble}{code}\n\n{test.assertion}"
-        env = None
-        db_path = None
-        if fixture or support_path:
-            env = {**os.environ}
-        if fixture:
-            db_path = _seed_fixture(fixture)
+        db_path = _seed_fixture(fixture) if fixture else None
+        if db_path:
             env["LEDGERCORE_DB"] = db_path
-        if support_path:
-            existing = env.get("PYTHONPATH", "")
-            env["PYTHONPATH"] = (
-                support_path + os.pathsep + existing if existing else support_path
-            )
         try:
             proc = subprocess.run(
-                [sys.executable, "-c", script],
+                [sys.executable, "-c", f"{preamble}{code}\n\n{test.assertion}"],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
@@ -88,23 +86,25 @@ def run_unit_tests(
             )
             results[test.description] = proc.returncode == 0
             if proc.returncode != 0:
-                logger.debug("[unit_test_fail] test=%s", test.description)
-                logger.debug("[unit_test_fail] assertion=%s", test.assertion)
-                if proc.stdout and proc.stdout.strip():
-                    logger.debug("[unit_test_fail] stdout:\n%s", proc.stdout.strip())
-                if proc.stderr and proc.stderr.strip():
-                    logger.debug("[unit_test_fail] stderr:\n%s", proc.stderr.strip())
+                logger.debug(
+                    "[unit_test_fail] test=%s\nassertion=%s\nstdout:\n%s\nstderr:\n%s",
+                    test.description, test.assertion, proc.stdout, proc.stderr,
+                )
         except subprocess.TimeoutExpired:
             results[test.description] = False
-            logger.debug("[unit_test_fail] test=%s", test.description)
-            logger.debug("[unit_test_fail] reason=timeout>%ss", timeout)
-            logger.debug("[unit_test_fail] assertion=%s", test.assertion)
+            logger.debug(
+                "[unit_test_fail] test=%s\nassertion=%s\nreason=timeout>%ss",
+                test.description, test.assertion, timeout,
+            )
         finally:
-            if db_path and os.path.exists(db_path):
+            if db_path:
                 os.remove(db_path)
     return results
 
+
 class CodeEvaluator(BaseEvaluator):
+    """Run the case's unit tests against the Python code in a response."""
+
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.unit_tests)
 
@@ -114,9 +114,7 @@ class CodeEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        results: dict[str, bool] = {}
-
-        results["response_not_empty"] = bool(response and response.strip())
+        results = {"response_not_empty": bool(response and response.strip())}
         if not results["response_not_empty"]:
             return EvaluatorResult(passed=False, checks=results)
 
@@ -137,9 +135,8 @@ class CodeEvaluator(BaseEvaluator):
                 code,
                 test_case.unit_tests,
                 fixture=test_case.fixture,
-                support_path=_agent_support_path(test_case),
+                support_path=agent_support_path(test_case),
                 code_context=test_case.code_context,
             )
         )
-
         return EvaluatorResult(passed=all(results.values()), checks=results)

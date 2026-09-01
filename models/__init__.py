@@ -8,7 +8,6 @@ from .case import (
     ConversationTurn,
     UnitTest,
     RequiredToolCall,
-    ForbiddenToolCall,
     ToolCallGroup,
     ToolCallSpec,
     SetRecallFact,

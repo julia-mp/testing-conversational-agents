@@ -2,9 +2,6 @@ from evaluators.base import BaseEvaluator
 from evaluators.format_evaluator import deliverable_missing
 from models import Case, EvaluatorResult, ToolCall
 
-_SEGMENTS = ("response", "headline", "body")
-_BOUND_KEYS = ("min_words", "max_words", "hard_max_words")
-
 
 def _split_segments(response: str) -> dict[str, str]:
     """Split a response into the addressable segments.
@@ -21,24 +18,19 @@ def _split_segments(response: str) -> dict[str, str]:
 class LengthEvaluator(BaseEvaluator):
     """Bound word counts on the response or its headline/body segments.
 
-    Driven by the case's `length` spec: a mapping of segment -> constraints,
-    where segment is `response` (whole reply), `headline` (first line), or
-    `body` (everything after the first line). Words are whitespace-separated
-    tokens and every bound is inclusive.
+    Driven by the case's `length` spec: a mapping of segment -> bounds, where
+    segment is `response` (whole reply), `headline` (first line), or `body`
+    (everything after the first line). Words are whitespace-separated tokens and
+    every bound is inclusive.
 
-    Constraints:
-      - `min_words` - gating floor.
-      - `max_words` - the budget the agent's prompt states.
-      - `hard_max_words` - the ceiling past which overflow stops being drift.
+        length:
+          headline: {max_words: 12, hard_max_words: 20}
+          body: {max_words: 200, hard_max_words: 250}
 
-    With `hard_max_words` set, `max_words` becomes a two-band budget: at or
-    under it the segment passes; between it and the hard ceiling the overflow
-    is a `length_over_budget:<segment>` warning, no gating check; past the hard
-    ceiling it is a functional failure.
-    
-    length:
-      headline: {max_words: 12, hard_max_words: 20}
-      body: {max_words: 200, hard_max_words: 250}
+    `max_words` alone gates. Adding `hard_max_words` turns it into a two-band
+    budget: the hard ceiling gates, and overflow between the two is reported as
+    a `length_over_budget:<segment>` warning (behavioral drift, not a
+    regression).
     """
 
     def should_run(self, test_case: Case) -> bool:
@@ -58,42 +50,25 @@ class LengthEvaluator(BaseEvaluator):
             )
 
         segments = _split_segments(response)
-        results: dict[str, bool] = {}
+        results: dict[str, bool] = {
+            f"length_unknown_segment:{name}": False
+            for name in sorted(set(spec) - set(segments))
+        }
         warnings: list[str] = []
 
-        for segment, constraints in spec.items():
-            if segment not in _SEGMENTS:
-                results[f"length_unknown_segment:{segment}"] = False
+        for segment, bounds in spec.items():
+            if segment not in segments:
                 continue
-            if not isinstance(constraints, dict) or not constraints:
-                results[f"length_spec_empty:{segment}"] = False
-                continue
-
-            for key in constraints:
-                if key not in _BOUND_KEYS:
-                    results[f"length_unknown_key:{segment}.{key}"] = False
-
             words = len(segments[segment].split())
-            soft_max = constraints.get("max_words")
-            hard_max = constraints.get("hard_max_words")
+            soft_max = bounds.get("max_words")
+            hard_max = bounds.get("hard_max_words")
 
-            if "min_words" in constraints:
-                results[f"length_{segment}_min_words"] = (
-                    words >= constraints["min_words"]
-                )
-
-            if hard_max is None:
-                if soft_max is not None:
-                    results[f"length_{segment}_max_words"] = words <= soft_max
-                continue
-
-            if soft_max is not None and hard_max < soft_max:
-                results[f"length_bad_bounds:{segment}"] = False
-                continue
-
-            results[f"length_{segment}_hard_max_words"] = words <= hard_max
-            if soft_max is not None and soft_max < words <= hard_max:
-                warnings.append(f"length_over_budget:{segment}")
+            if hard_max is not None:
+                results[f"length_{segment}_hard_max_words"] = words <= hard_max
+                if soft_max is not None and soft_max < words <= hard_max:
+                    warnings.append(f"length_over_budget:{segment}")
+            elif soft_max is not None:
+                results[f"length_{segment}_max_words"] = words <= soft_max
 
         if not results:
             return EvaluatorResult(passed=False, checks={"length_spec_empty": False})

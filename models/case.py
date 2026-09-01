@@ -44,15 +44,6 @@ class RequiredToolCall(BaseModel):
     args: dict[str, Any] = {}
     result_not_empty: bool = False
 
-class ForbiddenToolCall(BaseModel):
-    """A tool call the agent MUST NOT make; a match is a hard failure.
-
-    Omitting `args` forbids any call to `tool`; giving it forbids only calls whose
-    arguments match (same rules as `RequiredToolCall.args`).
-    """
-    tool: str
-    args: dict[str, Any] | None = None
-
 class SetRecallFact(BaseModel):
     """One essential fact the response must recall.
 
@@ -63,14 +54,9 @@ class SetRecallFact(BaseModel):
     any_of: list[str]
 
 class SetRecallSpec(BaseModel):
-    """Declarative recall oracle over a set of essential facts.
-
-    At the default `min_recall: 1.0` every fact gates individually. Lower, and
-    the gate is aggregate recall (hits/total >= min_recall) with individual
-    misses surfaced as warnings (behavioral drift).
-    """
+    """Declarative recall oracle over a set of essential facts; every fact is an
+    individual gating check."""
     facts: list[SetRecallFact] = []
-    min_recall: float = 1.0
 
 class ToolCallGroup(BaseModel):
     """A disjunctive (OR / threshold) tool-use requirement.
@@ -100,12 +86,10 @@ class ToolCallSpec(BaseModel):
 
     Each `required` entry must be satisfied by a distinct actual call; `one_of`
     groups are scored independently of `required` and of each other. Unmatched
-    requirements fail, leftover actual calls are warnings (behavioral drift), and
-    `must_not_call` matches fail outright.
+    requirements fail and leftover actual calls are warnings (behavioral drift).
     """
     required: list[RequiredToolCall] = []
     one_of: list[ToolCallGroup] = []
-    must_not_call: list[ForbiddenToolCall] = []
 
 def _reject_duplicate_ids(ids: list[str], label: str) -> None:
     """Raise if any id repeats.

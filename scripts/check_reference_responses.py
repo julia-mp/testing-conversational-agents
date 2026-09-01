@@ -9,7 +9,7 @@ if str(ROOT) not in sys.path:
 
 from evaluators.containment_evaluator import ContainmentEvaluator
 from evaluators.code_evaluator import (
-    _agent_support_path,
+    agent_support_path,
     extract_python_code,
     run_unit_tests,
 )
@@ -62,7 +62,7 @@ def run_checks(case: Case) -> list[tuple[str, bool]]:
             code,
             case.unit_tests,
             fixture=case.fixture,
-            support_path=_agent_support_path(case),
+            support_path=agent_support_path(case),
         )
         results.extend(unit_results.items())
 

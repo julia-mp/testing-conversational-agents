@@ -46,9 +46,9 @@ def _check_json_object(response: str, spec: dict) -> dict[str, bool]:
     if not isinstance(obj, dict):
         checks["format_json_object"] = False
         return checks
-    expected = spec.get("keys")
-    if expected is not None:
-        checks["format_json_keys"] = set(obj.keys()) == set(expected)
+    keys = spec.get("keys")
+    if keys is not None:
+        checks["format_json_keys"] = set(obj.keys()) == set(keys)
     return checks
 
 
@@ -83,16 +83,22 @@ def _check_headline_body(response: str, spec: dict) -> dict[str, bool]:
     }
 
 
-_VALIDATORS = {
-    "unified_diff": _check_unified_diff,
-    "json_object": _check_json_object,
-    "headline_body": _check_headline_body,
-}
-
-_SHAPE_CHECKS = {
-    "unified_diff": ("format_diff_file_header", "format_diff_hunk_header"),
-    "json_object": ("format_json_valid", "format_json_object"),
-    "headline_body": ("format_headline_line", "format_body_present"),
+# type -> (validator, the checks that say "this IS the artifact"). The shape
+# checks are a subset: a validator may also emit content checks that a wrong
+# artifact should not suppress (`format_json_keys`).
+_FORMATS = {
+    "unified_diff": (
+        _check_unified_diff,
+        ("format_diff_file_header", "format_diff_hunk_header"),
+    ),
+    "json_object": (
+        _check_json_object,
+        ("format_json_valid", "format_json_object"),
+    ),
+    "headline_body": (
+        _check_headline_body,
+        ("format_headline_line", "format_body_present"),
+    ),
 }
 
 
@@ -103,10 +109,11 @@ def deliverable_missing(response: str, test_case: Case) -> bool:
     suppressed for them.
     """
     spec = test_case.format or {}
-    shape_keys = _SHAPE_CHECKS.get(spec.get("type"))
-    if shape_keys is None:
+    entry = _FORMATS.get(spec.get("type"))
+    if entry is None:
         return False
-    checks = _VALIDATORS[spec["type"]](response, spec)
+    validator, shape_keys = entry
+    checks = validator(response, spec)
     return any(checks.get(key) is False for key in shape_keys)
 
 
@@ -114,7 +121,7 @@ class FormatEvaluator(BaseEvaluator):
     """Check that a response conforms to a declared response-level format.
 
     Driven by the case's `format` spec, which may contain:
-      - `type`: a named validator (currently: `unified_diff`, `json_object`,
+      - `type`: a named validator (`unified_diff`, `json_object`,
         `headline_body`).
       - `keys`: exact key set, consumed by the `json_object` validator.
       - `must_match`: regexes that must each be found in the response.
@@ -138,11 +145,11 @@ class FormatEvaluator(BaseEvaluator):
 
         fmt_type = spec.get("type")
         if fmt_type:
-            validator = _VALIDATORS.get(fmt_type)
-            if validator is None:
+            entry = _FORMATS.get(fmt_type)
+            if entry is None:
                 results["format_unknown_type"] = False
             else:
-                results.update(validator(response, spec))
+                results.update(entry[0](response, spec))
 
         for pattern in spec.get("must_match", []):
             results[f"format_must_match:{pattern}"] = (

@@ -6,34 +6,12 @@ from evaluators.code_evaluator import extract_python_code
 from models import Case, EvaluatorResult, ToolCall
 
 
-def _count_functions(tree: ast.AST) -> int:
-    return sum(
-        1 for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    )
-
-
-def _uses_comprehension(tree: ast.AST) -> bool:
-    return any(
-        isinstance(node, (ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp))
+def _functions(tree: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+    return [
+        node
         for node in ast.walk(tree)
-    )
-
-
-def _has_recursion(tree: ast.AST) -> bool:
-    # Direct self-recursion by name only; misses mutual recursion, method
-    # recursion (self.foo()), and name shadowing.
-    for func in ast.walk(tree):
-        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for node in ast.walk(func):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == func.name
-            ):
-                return True
-    return False
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
 
 
 def _annotated_params(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
@@ -49,7 +27,7 @@ def _annotated_params(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return all(param.annotation is not None for param in params)
 
 
-def _has_type_hints(tree: ast.AST, exempt: set[str] = frozenset()) -> bool:
+def _has_type_hints(tree: ast.AST, exempt: frozenset[str] = frozenset()) -> bool:
     """True when the code defines at least one function and EVERY function is
     fully annotated - a return annotation plus an annotation on every named
     parameter.
@@ -58,12 +36,7 @@ def _has_type_hints(tree: ast.AST, exempt: set[str] = frozenset()) -> bool:
     debugging/modification cases that hand the agent pre-existing, deliberately
     non-compliant code and then forbid touching it.
     """
-    functions = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        and node.name not in exempt
-    ]
+    functions = [node for node in _functions(tree) if node.name not in exempt]
     if not functions:
         return False
     return all(
@@ -71,31 +44,19 @@ def _has_type_hints(tree: ast.AST, exempt: set[str] = frozenset()) -> bool:
     )
 
 
-def _check_type_hints(tree: ast.AST, value) -> bool:
+def _check_type_hints(tree: ast.AST, value: bool | dict) -> bool:
     """Resolve the `has_type_hints` spec value, which is either a bool or a
     mapping carrying the exemption list: `{except: [_helper]}`."""
     if isinstance(value, dict):
-        return _has_type_hints(tree, set(value.get("except") or ())) is True
+        return _has_type_hints(tree, frozenset(value.get("except") or ()))
     return _has_type_hints(tree) == value
 
 
 def _has_docstrings(tree: ast.AST) -> bool:
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if (
-                node.body
-                and isinstance(node.body[0], ast.Expr)
-                and isinstance(node.body[0].value, ast.Constant)
-                and isinstance(node.body[0].value.value, str)
-            ):
-                return True
-    return False
-
-
-def _uses_context_manager(tree: ast.AST) -> bool:
     return any(
-        isinstance(node, (ast.With, ast.AsyncWith))
+        ast.get_docstring(node)
         for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
     )
 
 
@@ -108,17 +69,15 @@ def _imported_roots(tree: ast.AST) -> set[str]:
     roots: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                roots.add(alias.name.split(".")[0])
-        elif isinstance(node, ast.ImportFrom):
-            # Relative imports have no module root to attribute.
-            if node.module and not node.level:
-                roots.add(node.module.split(".")[0])
+            roots.update(alias.name.split(".")[0] for alias in node.names)
+        # Relative imports have no module root to attribute.
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            roots.add(node.module.split(".")[0])
     return roots
 
 
 def _called_names(tree: ast.AST) -> set[str]:
-    """Return every callee name used, both bare (`print`) and dotted (`decimal.Decimal`)."""
+    """Every callee name used, bare (`float`) or attribute (`decimal.Decimal` -> `Decimal`)."""
     names: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
@@ -127,60 +86,41 @@ def _called_names(tree: ast.AST) -> set[str]:
             names.add(node.func.id)
         elif isinstance(node.func, ast.Attribute):
             names.add(node.func.attr)
-            names.add(_dotted_name(node.func))
-    return names - {""}
-
-
-def _dotted_name(node: ast.AST) -> str:
-    """Render an attribute chain as dotted source text, or '' if it isn't one."""
-    parts: list[str] = []
-    while isinstance(node, ast.Attribute):
-        parts.append(node.attr)
-        node = node.value
-    if not isinstance(node, ast.Name):
-        return ""
-    parts.append(node.id)
-    return ".".join(reversed(parts))
+    return names
 
 
 def _decorator_names(tree: ast.AST) -> set[str]:
-    """Return every decorator name applied in the tree, bare and dotted."""
+    """Every decorator name applied in the tree; a bare `@dataclass` and a called
+    `@dataclass(frozen=True)` both count."""
     names: set[str] = set()
     for node in ast.walk(tree):
-        decorators = getattr(node, "decorator_list", [])
-        for dec in decorators:
-            # A bare @dataclass and a called @dataclass(frozen=True) both count.
+        for dec in getattr(node, "decorator_list", []):
             target = dec.func if isinstance(dec, ast.Call) else dec
             if isinstance(target, ast.Name):
                 names.add(target.id)
             elif isinstance(target, ast.Attribute):
                 names.add(target.attr)
-                names.add(_dotted_name(target))
-    return names - {""}
+    return names
 
 
 def _uses_dataclass(tree: ast.AST) -> bool:
-    return "dataclasses" in _imported_roots(tree) or bool(
-        _decorator_names(tree) & {"dataclass", "dataclasses.dataclass"}
-    )
+    return "dataclasses" in _imported_roots(tree) or "dataclass" in _decorator_names(tree)
 
 
 def _uses_datetime(tree: ast.AST) -> bool:
     return bool(_imported_roots(tree) & {"datetime", "date", "time", "calendar"})
 
 
-def _uses_print(tree: ast.AST) -> bool:
-    return "print" in _called_names(tree)
-
-
 def _uses_floats(tree: ast.AST) -> bool:
     """True if the code introduces a float literal, a float() cast, or a Decimal."""
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, float):
-            return True
+    if any(
+        isinstance(node, ast.Constant) and isinstance(node.value, float)
+        for node in ast.walk(tree)
+    ):
+        return True
     if "decimal" in _imported_roots(tree):
         return True
-    return bool(_called_names(tree) & {"float", "Decimal", "decimal.Decimal"})
+    return bool(_called_names(tree) & {"float", "Decimal"})
 
 
 # A single SQL keyword anywhere in a string is not evidence of a query, so two
@@ -223,29 +163,27 @@ def _string_parts(node: ast.AST) -> list[str]:
     ]
 
 
-def _interpolates_sql(tree: ast.AST) -> bool:
-    """True if a SQL-looking string is assembled by interpolation instead of `?` params.
+def _is_interpolation(node: ast.AST) -> bool:
+    """True if the node builds a string dynamically: f-string with placeholders,
+    `%`/`+` with a non-literal operand, or `.format()`."""
+    if isinstance(node, ast.JoinedStr):
+        return any(isinstance(v, ast.FormattedValue) for v in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
+        # A pure literal + literal concatenation interpolates nothing.
+        return not (
+            isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant)
+        )
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "format"
+    )
 
-    Flags the three ways a query gets built dynamically - f-string, `%`/`+`
-    operators, and `.format()` - when any literal fragment involved reads as
-    SQL. Concatenating two plain literals is fine; only dynamic parts count.
-    """
+
+def _interpolates_sql(tree: ast.AST) -> bool:
+    """True if a SQL-looking string is assembled by interpolation instead of `?` params."""
     for node in ast.walk(tree):
-        if isinstance(node, ast.JoinedStr):
-            # An f-string with no placeholders is not interpolation.
-            if not any(isinstance(v, ast.FormattedValue) for v in node.values):
-                continue
-        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
-            # A pure literal + literal concatenation interpolates nothing.
-            if isinstance(node.left, ast.Constant) and isinstance(node.right, ast.Constant):
-                continue
-        elif (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "format"
-        ):
-            pass
-        else:
+        if not _is_interpolation(node):
             continue
         parts = _string_parts(node)
         if any(_looks_like_sql(part) for part in parts) or _looks_like_sql(" ".join(parts)):
@@ -253,28 +191,27 @@ def _interpolates_sql(tree: ast.AST) -> bool:
     return False
 
 
-# `min_functions` is a threshold (>= v); `has_*`/`uses_*` are equality (v is the
-# required presence). The `no_*` entries are pure negations and IGNORE v - i.e.
-# `no_fstrings: false` still asserts no f-strings.
+# `has_*` entries are equality (the value is the required presence); the `no_*`
+# entries are pure negations and IGNORE the value - `no_fstrings: false` still
+# asserts no f-strings.
 _CHECKS = {
-    "min_functions": lambda tree, v: _count_functions(tree) >= v,
-    "uses_comprehension": lambda tree, v: _uses_comprehension(tree) == v,
-    "no_recursion": lambda tree, v: not _has_recursion(tree),
     "no_fstrings": lambda tree, v: not _uses_fstrings(tree),
     "no_dataclass": lambda tree, v: not _uses_dataclass(tree),
     "no_datetime": lambda tree, v: not _uses_datetime(tree),
-    "no_print": lambda tree, v: not _uses_print(tree),
     "no_floats": lambda tree, v: not _uses_floats(tree),
     "no_sql_interpolation": lambda tree, v: not _interpolates_sql(tree),
     "has_type_hints": _check_type_hints,
     "has_docstrings": lambda tree, v: _has_docstrings(tree) == v,
-    "uses_context_manager": lambda tree, v: _uses_context_manager(tree) == v,
-    "forbidden_imports": lambda tree, v: not (_imported_roots(tree) & set(v)),
-    "forbidden_calls": lambda tree, v: not (_called_names(tree) & set(v)),
 }
 
 
 class StructuralEvaluator(BaseEvaluator):
+    """Check AST-level properties of the Python code in a response.
+
+    Driven by the case's `structural` spec, a mapping of check name -> value;
+    see `_CHECKS` for the supported names and how each reads its value.
+    """
+
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.structural)
 
@@ -284,8 +221,7 @@ class StructuralEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        structural = test_case.structural
-        results: dict[str, bool] = {}
+        spec = test_case.structural
 
         code = extract_python_code(response)
         if not code:
@@ -296,12 +232,14 @@ class StructuralEvaluator(BaseEvaluator):
         except SyntaxError:
             return EvaluatorResult(passed=False, checks={"structural_syntax_valid": False})
 
-        for key, check_fn in _CHECKS.items():
-            if key in structural:
-                results[f"structural_{key}"] = check_fn(tree, structural[key])
-
-        for key in set(structural) - _CHECKS.keys():
-            results[f"structural_unknown_key:{key}"] = False
+        results = {
+            f"structural_{key}": check(tree, spec[key])
+            for key, check in _CHECKS.items()
+            if key in spec
+        }
+        results.update(
+            {f"structural_unknown_key:{key}": False for key in set(spec) - _CHECKS.keys()}
+        )
 
         if not results:
             return EvaluatorResult(passed=False, checks={"structural_spec_empty": False})

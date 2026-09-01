@@ -1,10 +1,12 @@
-from evaluators.assertions import asserts
 from core.sections import split_sections
-from models import Case, ToolCall, EvaluatorResult
+from evaluators.assertions import asserts
 from evaluators.base import BaseEvaluator
+from models import Case, EvaluatorResult, ToolCall
 
 
 class ContainmentEvaluator(BaseEvaluator):
+    """Substring oracle over the response text; see `DeterministicChecks`."""
+
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.checks)
 
@@ -16,11 +18,9 @@ class ContainmentEvaluator(BaseEvaluator):
     ) -> EvaluatorResult:
         checks = test_case.checks
         response = response or ""
-        results: dict[str, bool] = {}
-        warnings: list[str] = []
         response_lower = response.lower()
-
-        results["response_not_empty"] = bool(response.strip())
+        results: dict[str, bool] = {"response_not_empty": bool(response.strip())}
+        warnings: list[str] = []
 
         # Global containment: one gating check per term, matched anywhere.
         for term in checks.must_contain:
@@ -35,7 +35,7 @@ class ContainmentEvaluator(BaseEvaluator):
             results[f"must_not_assert:{term}"] = not asserts(response, term)
 
         # Non-gating containment: a miss is drift, not a regression, so it lands
-        # in warnings
+        # in warnings.
         for term in checks.should_contain:
             if term.lower() not in response_lower:
                 warnings.append(f"missing_term:{term}")
@@ -51,25 +51,19 @@ class ContainmentEvaluator(BaseEvaluator):
             sections = split_sections(response)
             missing: set[str] = set()
 
-            for section, terms in checks.must_contain_in.items():
-                body = sections.get(section)
-                if body is None:
-                    missing.add(section)
-                body_lower = (body or "").lower()
-                for term in terms:
-                    results[f"must_contain_in[{section}]:{term}"] = (
-                        term.lower() in body_lower
-                    )
-
-            for section, terms in checks.must_not_contain_in.items():
-                body = sections.get(section)
-                if body is None:
-                    missing.add(section)
-                body_lower = (body or "").lower()
-                for term in terms:
-                    results[f"must_not_contain_in[{section}]:{term}"] = (
-                        term.lower() not in body_lower
-                    )
+            for label, scoped, expected in (
+                ("must_contain_in", checks.must_contain_in, True),
+                ("must_not_contain_in", checks.must_not_contain_in, False),
+            ):
+                for section, terms in scoped.items():
+                    body = sections.get(section)
+                    if body is None:
+                        missing.add(section)
+                    body_lower = (body or "").lower()
+                    for term in terms:
+                        results[f"{label}[{section}]:{term}"] = (
+                            term.lower() in body_lower
+                        ) is expected
 
             warnings.extend(f"section_missing:{name}" for name in sorted(missing))
 
