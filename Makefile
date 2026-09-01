@@ -117,12 +117,12 @@ validate: ## Pre-run gate: every agent's references must pass their own oracles 
 
 # unit tests for the framework itself
 
-.PHONY: test
-test: ## Run the framework test suite
+.PHONY: unit
+unit: ## Run the framework test suite
 	$(PY) -m pytest -vv -rA framework_tests
 
-.PHONY: test-file
-test-file: ## Run a single test file (FILE=framework_tests/test_code_evaluator.py)
+.PHONY: unit-file
+unit-file: ## Run one test file or package (FILE=framework_tests/evaluators)
 	$(PY) -m pytest -vv -rA $(FILE)
 
 # cleaning

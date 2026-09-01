@@ -1,10 +1,9 @@
-from pathlib import Path
-
 import pytest
 import yaml
 from pydantic import ValidationError
 
 # Project root is put on sys.path by framework_tests/conftest.py.
+from framework_tests.paths import AGENTS_DIR
 from agents.incident_investigator.fixture_generator import (
     FixtureSpec,
     build,
@@ -14,9 +13,7 @@ from agents.incident_investigator.fixture_generator import (
 from agents.incident_investigator.tools import IncidentInvestigatorToolset
 from agents.incident_investigator.world import load_world
 
-FIXTURES_DIR = (
-    Path(__file__).resolve().parents[1] / "agents/incident_investigator/cases/fixtures"
-)
+FIXTURES_DIR = AGENTS_DIR / "incident_investigator/cases/fixtures"
 DEMO_SPEC = FIXTURES_DIR / "specs/example_red_herring_gen.yaml"
 
 

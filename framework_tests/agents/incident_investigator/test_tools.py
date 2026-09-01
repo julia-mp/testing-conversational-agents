@@ -1,18 +1,14 @@
-from pathlib import Path
-
 import pytest
 
 # Project root is put on sys.path by framework_tests/conftest.py.
+from framework_tests.paths import AGENTS_DIR
 from agents.incident_investigator.tools import (
     TOOL_NAMES,
     TOOL_SCHEMAS,
     IncidentInvestigatorToolset,
 )
 
-FIXTURE = (
-    Path(__file__).resolve().parents[1]
-    / "agents/incident_investigator/cases/fixtures/example_red_herring.yaml"
-)
+FIXTURE = AGENTS_DIR / "incident_investigator/cases/fixtures/example_red_herring.yaml"
 
 
 @pytest.fixture

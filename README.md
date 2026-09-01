@@ -85,11 +85,12 @@ make check-refs AGENT=ledgercore                    # all cases
 make smoke FIXTURE=... MODEL=...
 ```
 
-## Tests
+## Unit Tests
 
 ```bash
-make test                                           # full framework suite
-make test-file FILE=framework_tests/test_code_evaluator.py
+make unit                                            # full framework suite
+make unit-file FILE=framework_tests/evaluators/test_code_evaluator.py
+make unit-file FILE=framework_tests/metrics                        # one package
 ```
 
 ## Storage layout
