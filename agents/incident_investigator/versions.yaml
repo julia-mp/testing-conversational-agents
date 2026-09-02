@@ -7,3 +7,4 @@ models: GRID
 
 prompts:
   - baseline
+  - improved
