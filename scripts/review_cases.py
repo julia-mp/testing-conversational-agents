@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
 from agents.registry import AGENTS
 from core.loaders import list_agent_versions, load_agent_version, load_test_cases, load_prompt
 from evaluators import EVALUATORS
-from models import Case
+from models import Case, ToolCall
 
 SEP = "─" * 72
 SEP_THIN = "·" * 72
@@ -53,6 +53,59 @@ def _print_response(response: str | None, error: str | None, tokens: tuple[int, 
         for line in response.strip().splitlines():
             print(f"    {line}")
         print(SEP_THIN)
+    print()
+
+
+def _scalar(value: Any, width: int = 48) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return text if len(text) <= width else text[: width - 1] + "\u2026"
+
+
+def _fmt_args(args: dict[str, Any]) -> str:
+    return ", ".join(f"{k}={_scalar(v)}" for k, v in args.items())
+
+
+def _tool_result_preview(result: Any, width: int = 96) -> str | None:
+    if result is None:
+        return None
+
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    if len(text) <= width:
+        return text
+
+    if isinstance(result, dict):
+        if "error" in result:
+            return _scalar(f"error: {result['error']}", width)
+        sizes = ", ".join(f"{k}[{len(v)}]" for k, v in result.items() if isinstance(v, list))
+        summary = result.get("summary")
+        gist = _fmt_args(summary) if isinstance(summary, dict) and summary else ""
+        parts = [part for part in (sizes, gist) if part]
+        if parts:
+            return _scalar(" | ".join(parts), width)
+
+    return text[: width - 1] + "\u2026"
+
+
+def _print_tool_calls(tool_calls: list[ToolCall]) -> None:
+    distinct = {call.name for call in tool_calls}
+    print(f"TOOL CALLS:  {len(tool_calls)} calls / {len(distinct)} distinct tools")
+    if not tool_calls:
+        print("    (none)")
+        print()
+        return
+
+    for i, call in enumerate(tool_calls, 1):
+        head = f"    {i:2}. {call.name}"
+        args = _fmt_args(call.arguments)
+        if args:
+            print(textwrap.fill(
+                args, width=100, initial_indent=f"{head}  ", subsequent_indent=" " * 12,
+            ))
+        else:
+            print(head)
+        preview = _tool_result_preview(call.result)
+        if preview is not None:
+            print(f"        -> {preview}")
     print()
 
 
@@ -162,6 +215,8 @@ def run_case(case: Case, version_name: str) -> bool:
         version=version,
         case=case,
     )
+
+    _print_tool_calls(result.tool_calls)
 
     _print_response(
         response=result.response,
