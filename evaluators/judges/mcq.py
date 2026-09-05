@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from evaluators.judges.base import LLMJudgeBase, read_prompt
+from .base import LLMJudgeBase, read_prompt
 from models import Case, EvaluatorResult, MCQQuestion, MCQSpec, ToolCall
 
 _SYSTEM_PROMPT = (
@@ -39,7 +39,7 @@ class MCQJudge(LLMJudgeBase):
             chosen, reason, error = self._ask(question, conversation, response)
             any_call_failed = any_call_failed or error is not None
 
-            option_ids = [o.id for o in question.options]
+            option_ids = [option.id for option in question.options]
             ordinal = option_ids.index(chosen) if chosen is not None else None
             passed = (
                 ordinal is not None

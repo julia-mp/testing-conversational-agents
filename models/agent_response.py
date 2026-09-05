@@ -13,6 +13,7 @@ class ToolCall(BaseModel):
     name: str
     arguments: dict[str, Any] = {}
     result: Any = None
+    index: int
 
 
 class AgentResponse(BaseModel):

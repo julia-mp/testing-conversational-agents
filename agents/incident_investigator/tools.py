@@ -285,7 +285,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "query_metrics",
-            "description": "Return the metric time series (error_rate, latency_p95, throughput) for a service over a time window, plus a summary of the window's peaks and its starting error rate.",
+            "description": "Return the metric time series (error_rate, latency_p95, throughput) for a service over a time window, plus a summary of the window's peaks and its starting error rate within the specified time window.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -295,7 +295,8 @@ TOOL_SCHEMAS = [
                     "metric": {
                         "type": "string",
                         "enum": list(_METRIC_FIELDS),
-                        "description": "Restrict the series to a single metric. Optional.",
+                        "description": ("Optional. The full series (error_rate, latency_p95, throughput) is returned by default; "
+                                        "restricting to a single metric returns a strict subset of the same data, never new data."),
                     },
                 },
                 "required": ["service"],
@@ -351,7 +352,11 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "search_runbook",
-            "description": "Search the operational runbook for articles matching a query.",
+            "description": (
+                "Search the operational runbook. The query is matched term by term "
+                "(case insensitive substring) against each article's title, snippet and "
+                "keywords; articles matching more terms are ranked first."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {"query": {"type": "string"}},

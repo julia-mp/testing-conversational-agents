@@ -15,7 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from evaluators.judges.base import JudgeClient, JudgeCaller, read_prompt
+from .caller import JudgeCaller, JudgeClient
+from .base import read_prompt
 
 Verdict = Literal["more", "same", "less"]
 

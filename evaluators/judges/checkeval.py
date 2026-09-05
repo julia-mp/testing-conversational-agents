@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from evaluators.judges.base import JudgeCall, LLMJudgeBase, read_prompt
+from .caller import JudgeCall
+from .base import LLMJudgeBase, read_prompt
 from models import Case, CheckEvalSpec, EvaluatorResult, JudgeCriterion, ToolCall
 
 _SYSTEM_PROMPT = (
@@ -13,7 +14,7 @@ class CheckEvalJudge(LLMJudgeBase):
 
     `must` criteria become gating checks and `should` criteria become warnings,
     but the judge sees one flat list and is not told which is which. Verdicts are
-    matched by criterion id, not position; an unanswered `must` criterion fails.
+    matched by criterion id.
     """
 
     style = "checkeval"
@@ -60,7 +61,6 @@ class CheckEvalJudge(LLMJudgeBase):
         for criterion in criteria:
             gating = criterion.id in gating_ids
             verdict = verdicts.get(criterion.id)
-            # A missing verdict is not a pass: fail it if gating, warn otherwise.
             passed = bool(verdict.get("passed")) if verdict else False
             reason = verdict.get("reason", "") if verdict else "not answered by judge"
 

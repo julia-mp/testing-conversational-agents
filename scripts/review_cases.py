@@ -2,6 +2,7 @@ import argparse
 import json
 import sys
 import textwrap
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,8 +12,9 @@ if str(ROOT) not in sys.path:
 
 from agents.registry import AGENTS
 from core.loaders import list_agent_versions, load_agent_version, load_test_cases, load_prompt
+from core.storage import get_output_path, save_results
 from evaluators import EVALUATORS
-from models import Case, ToolCall
+from models import AgentVersion, Case, ExecutionResult, ToolCall
 
 SEP = "─" * 72
 SEP_THIN = "·" * 72
@@ -95,7 +97,7 @@ def _print_tool_calls(tool_calls: list[ToolCall]) -> None:
         return
 
     for i, call in enumerate(tool_calls, 1):
-        head = f"    {i:2}. {call.name}"
+        head = f"    {i:2}.{call.index} {call.name}"
         args = _fmt_args(call.arguments)
         if args:
             print(textwrap.fill(
@@ -202,18 +204,50 @@ def _print_reference(case: Case) -> None:
         print()
 
 
-def run_case(case: Case, version_name: str) -> bool:
-    version = load_agent_version(version_name)
-    system_prompt = load_prompt(version.agent, version.prompt)
+def run_case(
+    case: Case,
+    version: AgentVersion,
+    system_prompt: str,
+    experiment: str,
+    run_number: int = 1,
+    total_runs: int = 1,
+) -> tuple[bool, ExecutionResult]:
+    """Generate one response for `case` and print the review.
+
+    Returns the verdict alongside the `ExecutionResult` for the generation, so
+    the caller can persist it. The row is built even when the generation
+    errored: an errored run was still paid for, and it is evidence about the
+    version.
+    """
     agent = AGENTS[version.agent]
 
     _print_case_header(case)
+    if total_runs > 1:
+        print(f"  RUN {run_number}/{total_runs}")
+        print()
     _print_input(case)
 
     result = agent.generate(
         system_prompt=system_prompt,
         version=version,
         case=case,
+    )
+
+    execution = ExecutionResult(
+        experiment=experiment,
+        agent=version.agent,
+        version=version.name,
+        model=result.model,
+        prompt=version.prompt,
+        case_id=case.id,
+        run_number=run_number,
+        input=case.input,
+        response=result.response,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        error=result.error,
+        timestamp=datetime.now(),
+        tool_calls=result.tool_calls,
     )
 
     _print_tool_calls(result.tool_calls)
@@ -229,7 +263,7 @@ def run_case(case: Case, version_name: str) -> bool:
     if result.error:
         print("  >> OVERALL: ERROR (skipped evaluation)")
         print()
-        return False
+        return False, execution
 
     evaluator_checks: dict[str, dict[str, bool]] = {}
     judge_details: dict[str, Any] = {}
@@ -247,7 +281,8 @@ def run_case(case: Case, version_name: str) -> bool:
     # before the checks, so the OVERALL verdict stays the last line printed
     _print_judges(judge_details)
     _print_checks(evaluator_checks, case)
-    return all(v for checks in evaluator_checks.values() for v in checks.values())
+    passed = all(v for checks in evaluator_checks.values() for v in checks.values())
+    return passed, execution
 
 
 def list_versions() -> None:
@@ -292,8 +327,42 @@ def main() -> int:
     parser.add_argument("--agent", help="Agent name (e.g. code_generator) - required with --list-cases or when --version is omitted")
     parser.add_argument("--list-versions", action="store_true", help="List all available agent versions and exit")
     parser.add_argument("--list-cases", action="store_true", help="List all test cases for --agent and exit")
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=1,
+        help=(
+            "Repeat each case this many times (default 1). Tool-call counts and "
+            "check outcomes vary run to run, so a single run cannot separate a "
+            "version difference from sampling noise"
+        ),
+    )
+    parser.add_argument(
+        "--label",
+        default=None,
+        help=(
+            "Run id naming the raw file (default: a timestamp). Reusing a label "
+            "appends to the same file, which groups a session's runs - do that "
+            "only while the prompts under review are unchanged, since the rows "
+            "record the version name and not the prompt text"
+        ),
+    )
+    parser.add_argument(
+        "--experiment",
+        default=None,
+        help="Experiment name for the raw file (default: review_<agent>)",
+    )
+    parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Print only; do not write the generations to storage/raw",
+    )
 
     args = parser.parse_args()
+
+    if args.runs < 1:
+        print("Error: --runs must be at least 1", file=sys.stderr)
+        return 1
 
     if args.list_versions:
         print("Available versions:")
@@ -313,6 +382,7 @@ def main() -> int:
         return 1
 
     version = load_agent_version(args.version)
+    system_prompt = load_prompt(version.agent, version.prompt)
     cases = load_test_cases(version.agent)
 
     if args.case:
@@ -321,25 +391,51 @@ def main() -> int:
             print(f"Error: case '{args.case}' not found for agent '{version.agent}'", file=sys.stderr)
             return 1
 
+    # Same (experiment, run_id) naming as run_experiment.py, so a reviewed run
+    # lands in storage/raw as a normal generation file and can be scored or
+    # consolidated by the existing pipeline rather than only read off the
+    # terminal.
+    experiment = args.experiment or f"review_{version.agent}"
+    run_id = args.label or datetime.now().strftime("%Y%m%d_%H%M%S")
+    raw_path = get_output_path(experiment, run_id, processed=False) if not args.no_save else None
+
     print(f"Version:  {args.version}")
     print(f"Agent:    {version.agent}")
     print(f"Model:    {version.model}")
     print(f"Prompt:   {version.prompt}")
     print(f"Cases:    {len(cases)}")
+    print(f"Runs:     {args.runs} per case ({len(cases) * args.runs} generations)")
+    print(f"Raw:      {raw_path if raw_path else '(not saved: --no-save)'}")
 
     passed = 0
     failed = 0
     for case in cases:
-        ok = run_case(case, args.version)
-        if ok:
-            passed += 1
-        else:
-            failed += 1
+        for run_number in range(1, args.runs + 1):
+            ok, execution = run_case(
+                case,
+                version,
+                system_prompt,
+                experiment=experiment,
+                run_number=run_number,
+                total_runs=args.runs,
+            )
+            # saved per generation rather than at the end, so an interrupted or
+            # crashed review keeps the runs it already paid for
+            if not args.no_save:
+                save_results(experiment, execution, run_id)
+            if ok:
+                passed += 1
+            else:
+                failed += 1
 
-    if len(cases) > 1:
+    total = passed + failed
+    if total > 1:
         print(f"\n{SEP}")
-        print(f"  SUMMARY  {passed} passed / {failed} failed / {len(cases)} total")
+        print(f"  SUMMARY  {passed} passed / {failed} failed / {total} total")
         print(SEP)
+
+    if raw_path:
+        print(f"\n  raw_output={raw_path}")
 
     return 0 if failed == 0 else 1
 

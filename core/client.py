@@ -63,12 +63,8 @@ def _system_message(system_prompt: str, model: str) -> dict:
 
     This agent runs a tool-calling loop that re-sends the whole growing message
     history on every step, so the stable prefix (tool schemas + system prompt)
-    is re-billed on each round — the dominant input-token cost. A single
-    ``cache_control`` breakpoint on the system block caches that entire prefix:
-    because tools render *before* system, the breakpoint covers tools + system
-    together. Caching is a billing/latency optimization only — it does not
-    change the model's outputs, so it is invisible to the functional-regression
-    and behavioral-drift metrics.
+    is re-billed on each round. A single ``cache_control`` breakpoint on the
+    system block caches that entire prefix..
     """
     if not _is_anthropic(model):
         return {"role": "system", "content": system_prompt}
@@ -87,8 +83,7 @@ class LiteLLMClient:
     """
     LiteLLMClient is a thin wrapper around the litellm library, providing a structured interface
     for generating responses from a language model. It supports both single-shot and tool-calling
-    interactions, allowing for flexible experimentation with different model configurations.
-    All experimental variables (model, prompt) are explicit parameters
+    interactions. All experimental variables (model, prompt) are explicit parameters
     """
 
     def generate(
@@ -106,7 +101,7 @@ class LiteLLMClient:
         """
         Call the LLM and return a structured response model.
 
-        If `tools` (OpenAI/litellm-style function schemas) and a `tool_dispatcher`
+        If `tools` and a `tool_dispatcher`
         callable are provided, runs a tool-calling loop: each tool the model
         requests is dispatched via `tool_dispatcher(name, arguments) -> result`,
         the result is fed back, and every call is recorded in
@@ -134,7 +129,7 @@ class LiteLLMClient:
         model_name = model
 
         try:
-            for _ in range(max_tool_steps):
+            for i in range(max_tool_steps):
                 completion_kwargs: dict[str, Any] = {
                     "model": model,
                     "messages": messages,
@@ -142,10 +137,8 @@ class LiteLLMClient:
                     "num_retries": NUM_RETRIES,
                     "timeout": COMPLETION_TIMEOUT_S,
                 }
-                # temperature=None (the default) means the parameter is not sent
-                # at all, so every model samples at its own provider default.
-                # When one IS requested, models that removed the sampling
-                # parameters still get it omitted rather than 400-ing the call;
+                # if temperature is requested but the model does not support it
+                # the parameter is dropped before the call
                 if temperature is not None and _supports_custom_temperature(model):
                     completion_kwargs["temperature"] = temperature
                 if use_tools:
@@ -192,7 +185,7 @@ class LiteLLMClient:
                     except json.JSONDecodeError:
                         args = {}
                     result = tool_dispatcher(name, args)
-                    tool_calls.append(ToolCall(name=name, arguments=args, result=result))
+                    tool_calls.append(ToolCall(name=name, arguments=args, result=result, index=i))
                     messages.append(
                         {
                             "role": "tool",
@@ -203,10 +196,7 @@ class LiteLLMClient:
                     )
 
             # Tool budget exhausted mid-investigation: force a final text
-            # answer from the evidence gathered so far,
-            # so the run yields a scorable response instead of a wasted call.
-            # The trace still records every tool call, so the ToolCallEvaluator
-            # and drift metrics see the full (over-budget) behavior.
+            # answer from the evidence gathered so far
             if final_text is None and use_tools and messages[-1]["role"] == "tool":
                 final_messages = messages + [
                     {
@@ -235,9 +225,6 @@ class LiteLLMClient:
                     try:
                         response = litellm.completion(**completion_kwargs)
                     except Exception as e:
-                        # Recorded rather than swallowed: if both attempts fail
-                        # the run is lost, and the reason has to reach the raw
-                        # result or it is undebuggable after the fact.
                         final_answer_errors.append(f"{type(e).__name__}: {e}")
                         continue
                     model_name = response.model
@@ -249,10 +236,7 @@ class LiteLLMClient:
                     if final_text:
                         break
 
-            # Never hand downstream code a successful-looking result with no
-            # text. Reasoning models spend completion tokens on hidden
-            # reasoning first, so a tight max_tokens can be exhausted before
-            # any visible text is emitted (content=None, finish_reason=length).
+            # Never hand downstream code a successful-looking result with no text.
             error: str | None = None
             if not final_text:
                 error = (

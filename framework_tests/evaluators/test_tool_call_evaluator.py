@@ -13,7 +13,7 @@ def make_case(spec: dict | None) -> Case:
 
 
 def call(name: str, **arguments) -> ToolCall:
-    return ToolCall(name=name, arguments=arguments, result={"ok": True})
+    return ToolCall(name=name, arguments=arguments, result={"ok": True}, index=0)
 
 
 def evaluate(spec: dict, calls: list[ToolCall]):
