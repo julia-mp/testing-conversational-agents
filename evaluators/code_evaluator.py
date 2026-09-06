@@ -49,7 +49,7 @@ def run_unit_tests(
     code: str,
     unit_tests: list[UnitTest],
     timeout: int = 10,
-    fixture: str | None = None,
+    fixture_sql: str | None = None,
     support_path: str | None = None,
     code_context: str | None = None,
 ) -> dict[str, bool]:
@@ -73,7 +73,7 @@ def run_unit_tests(
     preamble = f"{code_context}\n\n" if code_context else ""
     results: dict[str, bool] = {}
     for test in unit_tests:
-        db_path = _seed_fixture(fixture) if fixture else None
+        db_path = _seed_fixture(fixture_sql) if fixture_sql else None
         if db_path:
             env["LEDGERCORE_DB"] = db_path
         try:
@@ -134,7 +134,7 @@ class CodeEvaluator(BaseEvaluator):
             run_unit_tests(
                 code,
                 test_case.unit_tests,
-                fixture=test_case.fixture,
+                fixture_sql=test_case.fixture_sql,
                 support_path=agent_support_path(test_case),
                 code_context=test_case.code_context,
             )

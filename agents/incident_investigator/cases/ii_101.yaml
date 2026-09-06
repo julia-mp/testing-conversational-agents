@@ -16,7 +16,7 @@ description: >-
 input: >-
   We're seeing elevated 5xx on the checkout service since around 2pm today.
   Can you investigate and tell me the most likely root cause?
-fixture: example_red_herring.yaml
+fixture_file: example_red_herring.yaml
 reference_response: |
   summary:
   Checkout began returning elevated 5xx errors at 14:05 on 2026-06-20.

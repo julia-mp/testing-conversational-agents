@@ -22,6 +22,7 @@ from evaluators.ast_utils import (
     own_decorator_names,
 )
 from evaluators.structural.sql import interpolates_sql
+from models import EXEMPTIBLE_CHECKS, StructuralCheck, StructuralExemption
 
 # annotations and docstrings
 
@@ -201,16 +202,16 @@ class Check:
 
     @classmethod
     def exemptible(cls, predicate: Callable[..., bool]) -> "Check":
-        """Like `equality`, but the value may instead be a mapping carrying an
-        exemption list - `{except: [_helper]}` - which is passed to the
-        predicate as the names excused from the requirement."""
+        """Like `equality`, but the value may instead be a `StructuralExemption`
+        - `{except: [_helper]}` - whose names are passed to the predicate as the
+        ones excused from the requirement."""
         return cls(predicate, "exemptible")
 
-    def run(self, tree: ast.AST, value: bool | dict) -> bool:
+    def run(self, tree: ast.AST, value: bool | StructuralExemption) -> bool:
         if self.mode == "negation":
             return not self.predicate(tree)
-        if self.mode == "exemptible" and isinstance(value, dict):
-            return self.predicate(tree, frozenset(value.get("except") or ()))
+        if isinstance(value, StructuralExemption):
+            return self.predicate(tree, frozenset(value.excepted))
         return self.predicate(tree) == value
 
 
@@ -226,3 +227,11 @@ CHECKS: dict[str, Check] = {
     "record_class_pattern": Check.equality(follows_record_pattern),
     "logging_style": Check.equality(logs_percent_style),
 }
+
+
+assert set(CHECKS) == {c.value for c in StructuralCheck}, (
+    "CHECKS and StructuralCheck have drifted apart"
+)
+assert {name for name, check in CHECKS.items() if check.mode == "exemptible"} == {
+    c.value for c in EXEMPTIBLE_CHECKS
+}, "CHECKS and EXEMPTIBLE_CHECKS have drifted apart"

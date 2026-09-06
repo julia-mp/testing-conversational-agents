@@ -28,7 +28,7 @@ def test_generate_substitutes_now_from_fixture():
             difficulty="medium",
             description="d",
             input="what happened?",
-            fixture=str(FIXTURE),
+            fixture_file=str(FIXTURE),
         ),
     )
 

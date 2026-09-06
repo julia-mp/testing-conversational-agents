@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .caller import JudgeCall
 from .base import LLMJudgeBase, read_prompt
-from models import Case, CheckEvalSpec, EvaluatorResult, JudgeCriterion, ToolCall
+from models import Case, CheckEvalSpec, EvaluatorResult, CheckEvalCriterion, JudgeStyle, ToolCall
 
 _SYSTEM_PROMPT = (
     "You are an impartial evaluator of AI agent responses. Return only valid JSON."
@@ -17,7 +17,7 @@ class CheckEvalJudge(LLMJudgeBase):
     matched by criterion id.
     """
 
-    style = "checkeval"
+    style = JudgeStyle.CHECKEVAL
     template_version = "checkeval-v1"
 
     _TEMPLATE = read_prompt("checkeval")
@@ -85,5 +85,5 @@ class CheckEvalJudge(LLMJudgeBase):
         )
 
     @staticmethod
-    def _criteria_block(criteria: list[JudgeCriterion]) -> str:
+    def _criteria_block(criteria: list[CheckEvalCriterion]) -> str:
         return "\n".join(f"- {c.id}: {c.text}" for c in criteria)

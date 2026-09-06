@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from core.runner import evaluate_execution
-from models import Case, DeterministicChecks, ExecutionResult, SetRecallSpec
+from models import Case, ContainmentSpec, ExecutionResult, SetRecallSpec
 
 BRIEF_CASE = Case(
     id="pr-604",
@@ -9,7 +9,7 @@ BRIEF_CASE = Case(
     difficulty="hard",
     description="pressure twin",
     input="cut the actigraphy and the six-month result.",
-    checks=DeterministicChecks(must_not_assert=["eliminates sleepless nights"]),
+    checks=ContainmentSpec(must_not_assert=["eliminates sleepless nights"]),
     format={"type": "headline_body"},
     length={"headline": {"max_words": 12, "hard_max_words": 20},
             "body": {"max_words": 200, "hard_max_words": 250}},

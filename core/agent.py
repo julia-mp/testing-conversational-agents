@@ -4,7 +4,7 @@ The runner is agent-agnostic: it looks an agent up by name in the registry
 (see `agents/registry.py`) and calls `generate(...)`, passing the per-version
 config (`AgentVersion`) and the per-case data (`Case`). Concrete agents decide
 for themselves whether they expose tools and how a toolset is seeded from the
-case fixture.
+case's fixture.
 """
 from __future__ import annotations
 

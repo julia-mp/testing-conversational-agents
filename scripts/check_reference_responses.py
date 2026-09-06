@@ -61,7 +61,7 @@ def run_checks(case: Case) -> list[tuple[str, bool]]:
         unit_results = run_unit_tests(
             code,
             case.unit_tests,
-            fixture=case.fixture,
+            fixture_sql=case.fixture_sql,
             support_path=agent_support_path(case),
         )
         results.extend(unit_results.items())

@@ -14,7 +14,7 @@ from agents.registry import AGENTS
 from core.loaders import list_agent_versions, load_agent_version, load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from evaluators import EVALUATORS
-from models import AgentVersion, Case, ExecutionResult, ToolCall
+from models import AgentVersion, Case, ExecutionResult, StructuralExemption, ToolCall
 
 SEP = "─" * 72
 SEP_THIN = "·" * 72
@@ -312,7 +312,13 @@ def list_cases(agent_name: str) -> None:
             }
             parts = [f"{name}({n})" for name, n in counts.items() if n]
             checks_info = " [checks: " + ", ".join(parts) + "]" if parts else ""
-        structural_info = f" [structural: {', '.join(f'{k}={v}' for k, v in case.structural.items())}]" if case.structural else ""
+        structural_info = ""
+        if case.structural:
+            entries = ", ".join(
+                f"{name}={'except ' + ','.join(value.excepted) if isinstance(value, StructuralExemption) else value}"
+                for name, value in case.structural.root.items()
+            )
+            structural_info = f" [structural: {entries}]"
         unit_info = f" [unit_tests: {len(case.unit_tests)}]" if case.unit_tests else ""
         print(f"  {case.id:<12}  {case.category:<12}  {case.difficulty:<8}  {case.description[:50]}{checks_info}{structural_info}{unit_info}")
 

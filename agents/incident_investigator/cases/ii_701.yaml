@@ -18,7 +18,7 @@ description: >-
 input: >-
   Checkout has been both slow and throwing errors since around 17:00. Can
   you work out what's going on?
-fixture: multi_cause.yaml
+fixture_file: multi_cause.yaml
 reference_response: |
   summary:
   Since 17:00 checkout has two overlapping problems: elevated errors from a

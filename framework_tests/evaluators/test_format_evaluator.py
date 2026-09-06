@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from evaluators import FormatEvaluator
 from evaluators.format_evaluator import deliverable_missing
 from models import Case
@@ -21,14 +24,33 @@ def evaluate(fmt: dict, response: str):
 def test_should_run_only_with_a_spec() -> None:
     ev = FormatEvaluator()
     assert ev.should_run(make_case(None)) is False
-    assert ev.should_run(make_case({})) is False
     assert ev.should_run(make_case({"type": "headline_body"})) is True
 
 
-def test_unknown_type_fails_loudly() -> None:
-    result = evaluate({"type": "no_such_shape"}, "anything")
-    assert result.passed is False
-    assert result.checks == {"format_unknown_type": False}
+# A spec that cannot check anything is a case-authoring bug, not a run-time
+# verdict, so each of these is refused when the case loads.
+
+def test_unknown_type_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="no_such_shape"):
+        make_case({"type": "no_such_shape"})
+
+
+def test_spec_with_nothing_to_check_is_rejected_at_load() -> None:
+    for fmt in ({}, {"keys": ["a"]}):
+        with pytest.raises(ValidationError):
+            make_case(fmt)
+
+
+def test_keys_outside_json_object_is_rejected_at_load() -> None:
+    # `keys` is read by the json_object validator alone; anywhere else it is a
+    # constraint the author wrote and no check would ever apply.
+    with pytest.raises(ValidationError, match="json_object"):
+        make_case({"type": "headline_body", "keys": ["a"]})
+
+
+def test_uncompilable_regex_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="invalid regex"):
+        make_case({"must_match": ["(unclosed"]})
 
 
 def test_must_match_and_must_not_match() -> None:

@@ -258,7 +258,7 @@ def test_min_required_out_of_range_rejected() -> None:
 
 
 def call_returning(name: str, result, **arguments) -> ToolCall:
-    return ToolCall(name=name, arguments=arguments, result=result)
+    return ToolCall(name=name, arguments=arguments, result=result, index=0)
 
 
 def test_result_not_empty_is_off_by_default() -> None:

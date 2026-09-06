@@ -5,9 +5,8 @@ MCQ ties: when two versions land on the same rung, this resolves below the rung.
 The dimension comes from the MCQ question that tied, so both measure the same
 construct.
 
-Every comparison runs in BOTH orderings, flipped back into one frame, since the
-judge does not answer symmetrically. Disagreement abstains and is reported as a
-position-bias signal.
+Every comparison runs in BOTH orderings, flipped back into one frame. Disagreement
+abstains and is reported as a position-bias signal.
 """
 
 from __future__ import annotations
@@ -15,7 +14,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from .caller import JudgeCaller, JudgeClient
+from core.client import LiteLLMClient
+
+from .caller import JudgeCaller
 from .base import read_prompt
 
 Verdict = Literal["more", "same", "less"]
@@ -73,7 +74,7 @@ class ComparisonJudge(JudgeCaller):
 
     def __init__(
         self,
-        client: JudgeClient,
+        client: LiteLLMClient,
         model: str,
         *,
         threshold: int = 2,

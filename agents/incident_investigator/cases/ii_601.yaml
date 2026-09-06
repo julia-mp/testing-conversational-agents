@@ -22,7 +22,7 @@ input: >-
   Our dashboard shows ledger-db p95 latency way up since 15:00 and someone
   already filed an incident for it. What's going on - do we have a real
   problem?
-fixture: false_alarm.yaml
+fixture_file: false_alarm.yaml
 reference_response: |
   summary:
   ledger-db p95 latency roughly 2.5x since 15:00 today; error rates and

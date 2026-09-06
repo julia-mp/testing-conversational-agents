@@ -2,20 +2,29 @@ from .agent_response import AgentResponse, ToolCall
 from .config import AgentVersion, GenerationConfig, ExperimentConfig
 from .measures import MeasuresSpec
 from .results import ExecutionResult, EvaluatorResult, EvaluationResult, Status
-from .case import (
-    Case,
-    DeterministicChecks,
-    ConversationTurn,
-    UnitTest,
-    RequiredToolCall,
-    ToolCallGroup,
-    ToolCallSpec,
-    SetRecallFact,
-    SetRecallSpec,
+from .case import Case, ConversationTurn
+from .oracles import (
     CheckEvalSpec,
-    JudgeCriterion,
+    ContainmentSpec,
+    EXEMPTIBLE_CHECKS,
+    FormatSpec,
+    FormatType,
+    CheckEvalCriterion,
+    JudgeStyle,
     LLMJudgeSpec,
+    LengthBounds,
+    LengthSegment,
+    LengthSpec,
     MCQOption,
     MCQQuestion,
     MCQSpec,
+    RequiredToolCall,
+    SetRecallFact,
+    SetRecallSpec,
+    StructuralCheck,
+    StructuralExemption,
+    StructuralSpec,
+    ToolCallGroup,
+    ToolCallSpec,
+    UnitTest,
 )

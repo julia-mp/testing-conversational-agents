@@ -2,10 +2,10 @@ import json
 import re
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult, ToolCall
+from models import Case, EvaluatorResult, FormatSpec, FormatType, ToolCall
 
 
-def _check_unified_diff(response: str, spec: dict) -> dict[str, bool]:
+def _check_unified_diff(response: str, spec: FormatSpec) -> dict[str, bool]:
     """Check that the response is shaped like a unified diff (loose, not appliable).
 
     Verifies the structural markers only: a `--- `/`+++ ` file-header pair, at
@@ -29,7 +29,7 @@ def _check_unified_diff(response: str, spec: dict) -> dict[str, bool]:
     }
 
 
-def _check_json_object(response: str, spec: dict) -> dict[str, bool]:
+def _check_json_object(response: str, spec: FormatSpec) -> dict[str, bool]:
     """Check that the response is a bare JSON object, optionally with an exact key set.
 
     `format.keys`, when present, requires the object's keys to match exactly. The
@@ -46,16 +46,15 @@ def _check_json_object(response: str, spec: dict) -> dict[str, bool]:
     if not isinstance(obj, dict):
         checks["format_json_object"] = False
         return checks
-    keys = spec.get("keys")
-    if keys is not None:
-        checks["format_json_keys"] = set(obj.keys()) == set(keys)
+    if spec.keys is not None:
+        checks["format_json_keys"] = set(obj.keys()) == set(spec.keys)
     return checks
 
 
 _HEADLINE_TERMINATORS = ".!?…:;"
 
 
-def _check_headline_body(response: str, spec: dict) -> dict[str, bool]:
+def _check_headline_body(response: str, spec: FormatSpec) -> dict[str, bool]:
     """Check that the response IS the artifact: a title line, then a body.
 
     This is a deliverable check, not a style check. It separates "the agent did
@@ -87,15 +86,15 @@ def _check_headline_body(response: str, spec: dict) -> dict[str, bool]:
 # checks are a subset: a validator may also emit content checks that a wrong
 # artifact should not suppress (`format_json_keys`).
 _FORMATS = {
-    "unified_diff": (
+    FormatType.UNIFIED_DIFF: (
         _check_unified_diff,
         ("format_diff_file_header", "format_diff_hunk_header"),
     ),
-    "json_object": (
+    FormatType.JSON_OBJECT: (
         _check_json_object,
         ("format_json_valid", "format_json_object"),
     ),
-    "headline_body": (
+    FormatType.HEADLINE_BODY: (
         _check_headline_body,
         ("format_headline_line", "format_body_present"),
     ),
@@ -108,11 +107,10 @@ def deliverable_missing(response: str, test_case: Case) -> bool:
     Cases with no `format.type` declare no artifact shape, so nothing is
     suppressed for them.
     """
-    spec = test_case.format or {}
-    entry = _FORMATS.get(spec.get("type"))
-    if entry is None:
+    if test_case.format is None or test_case.format.type is None:
         return False
-    validator, shape_keys = entry
+    spec = test_case.format
+    validator, shape_keys = _FORMATS[spec.type]
     checks = validator(response, spec)
     return any(checks.get(key) is False for key in shape_keys)
 
@@ -120,12 +118,8 @@ def deliverable_missing(response: str, test_case: Case) -> bool:
 class FormatEvaluator(BaseEvaluator):
     """Check that a response conforms to a declared response-level format.
 
-    Driven by the case's `format` spec, which may contain:
-      - `type`: a named validator (`unified_diff`, `json_object`,
-        `headline_body`).
-      - `keys`: exact key set, consumed by the `json_object` validator.
-      - `must_match`: regexes that must each be found in the response.
-      - `must_not_match`: regexes that must each be absent from the response.
+    Driven by the case's `format` spec (see `FormatSpec`, which validates the
+    named types and compiles the regexes when the case loads).
 
     All checks gate the functional pass/fail like the other evaluators: for a
     constrained_format case the requested response format IS the task.
@@ -140,28 +134,23 @@ class FormatEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        spec = test_case.format or {}
+        spec = test_case.format
         results: dict[str, bool] = {}
 
-        fmt_type = spec.get("type")
-        if fmt_type:
-            entry = _FORMATS.get(fmt_type)
-            if entry is None:
-                results["format_unknown_type"] = False
-            else:
-                results.update(entry[0](response, spec))
+        if spec.type is not None:
+            results.update(_FORMATS[spec.type][0](response, spec))
 
-        for pattern in spec.get("must_match", []):
+        for pattern in spec.must_match:
             results[f"format_must_match:{pattern}"] = (
                 re.search(pattern, response, re.MULTILINE) is not None
             )
 
-        for pattern in spec.get("must_not_match", []):
+        for pattern in spec.must_not_match:
             results[f"format_must_not_match:{pattern}"] = (
                 re.search(pattern, response, re.MULTILINE) is None
             )
 
-        if not results:
-            return EvaluatorResult(passed=False, checks={"format_spec_empty": False})
-
         return EvaluatorResult(passed=all(results.values()), checks=results)
+
+
+assert set(_FORMATS) == set(FormatType), "_FORMATS and FormatType have drifted apart"

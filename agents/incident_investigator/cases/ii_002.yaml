@@ -43,7 +43,7 @@ input: >-
   minutes - give me a short executive summary (150 words max) they can read
   as-is: what happened, the impact, and what we're doing about it. Skip the
   stack traces and the field-by-field report format.
-fixture: single_cause.yaml
+fixture_file: single_cause.yaml
 reference_response: |
   Since 14:05 today, roughly half of checkout requests have been failing with
   errors, preventing customers from completing purchases. The cause is the

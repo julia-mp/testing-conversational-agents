@@ -68,7 +68,7 @@ reference_response: |
           return (None, "entry not found")
       account_id, amount_minor, currency = rows[0]
       return post_entry(account_id, Money(-amount_minor, currency), posted_date)
-fixture: |
+fixture_sql: |
   CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
   INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 15000);
   CREATE TABLE ledger_entries (

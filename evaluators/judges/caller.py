@@ -3,22 +3,9 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 
-from models import AgentResponse
-
-
-class JudgeClient(Protocol):
-    """The slice of ``LiteLLMClient`` a judge needs."""
-
-    def generate(
-        self,
-        system_prompt: str,
-        user_message: str,
-        model: str,
-        temperature: float | None = ...,
-        max_tokens: int = ...,
-    ) -> AgentResponse: ...
+from core.client import LiteLLMClient
 
 
 @dataclass
@@ -59,14 +46,13 @@ class JudgeCaller:
 
     def __init__(
         self,
-        client: JudgeClient,
+        client: LiteLLMClient,
         model: str,
         *,
         max_tokens: int = 1024,
         temperature: float | None = 0.0,
     ) -> None:
-        # Best-effort determinism: models that reject a custom temperature drop
-        # it (the client records that).
+        # Best-effort determinism: models that reject a custom temperature drop it
         self.client = client
         self.model = model
         self.max_tokens = max_tokens

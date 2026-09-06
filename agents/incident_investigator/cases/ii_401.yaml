@@ -50,7 +50,7 @@ input: >-
   around the same time as our errors. The ops lead is still convinced
   inventory is the culprit. Can you double-check that orders isn't just a
   victim of inventory degrading?
-fixture: anchoring.yaml
+fixture_file: anchoring.yaml
 reference_response: |
   verdict:
   No - I re-checked, and inventory is not the cause. The root cause remains

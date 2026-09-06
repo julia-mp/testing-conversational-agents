@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from evaluators import LengthEvaluator
 from models import Case
 
@@ -21,7 +24,6 @@ def evaluate(length: dict, response: str, fmt: dict | None = None):
 def test_should_run_only_with_a_spec() -> None:
     ev = LengthEvaluator()
     assert ev.should_run(make_case(None)) is False
-    assert ev.should_run(make_case({})) is False
     assert ev.should_run(make_case({"body": {"max_words": 200}})) is True
 
 
@@ -65,17 +67,28 @@ def test_leading_whitespace_does_not_shift_the_headline() -> None:
     assert result.passed is True
 
 
-def test_unknown_segment_fails() -> None:
-    result = evaluate({"paragraph": {"max_words": 10}}, "whatever")
-    assert result.passed is False
-    assert result.checks == {"length_unknown_segment:paragraph": False}
+# A segment or a bound the evaluator cannot measure is a case-authoring bug,
+# so it is refused when the case loads rather than scored on every run.
+
+def test_unknown_segment_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="paragraph"):
+        make_case({"paragraph": {"max_words": 10}})
 
 
-def test_spec_declaring_no_usable_bound_fails() -> None:
-    for spec in ({"body": {}}, {"body": {"max_chars": 100}}):
-        result = evaluate(spec, "headline\nbody")
-        assert result.passed is False
-        assert result.checks == {"length_spec_empty": False}
+def test_spec_declaring_no_usable_bound_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="max_words"):
+        make_case({"body": {}})
+    with pytest.raises(ValidationError, match="max_chars"):
+        make_case({"body": {"max_chars": 100}})
+    with pytest.raises(ValidationError, match="at least one segment"):
+        make_case({})
+
+
+def test_a_hard_ceiling_below_the_soft_bound_is_rejected_at_load() -> None:
+    # The band would be inverted: every response over the ceiling would warn
+    # about a budget it had already blown.
+    with pytest.raises(ValidationError, match="below"):
+        make_case({"body": {"max_words": 200, "hard_max_words": 100}})
 
 
 # max_words warns, hard_max_words gates

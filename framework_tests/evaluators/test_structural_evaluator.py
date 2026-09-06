@@ -1,3 +1,6 @@
+import pytest
+from pydantic import ValidationError
+
 from evaluators import StructuralEvaluator
 from models import Case
 
@@ -21,14 +24,27 @@ def evaluate(structural: dict, code: str):
 def test_should_run_only_with_a_spec() -> None:
     ev = StructuralEvaluator()
     assert ev.should_run(make_case(None)) is False
-    assert ev.should_run(make_case({})) is False
     assert ev.should_run(make_case({"no_fstrings": True})) is True
 
 
-def test_unknown_key_fails_loudly() -> None:
-    result = evaluate({"no_such_check": True}, "x = 1")
-    assert result.passed is False
-    assert result.checks == {"structural_unknown_key:no_such_check": False}
+# A misspelled check name used to be discovered per run, as a failing check on
+# every response. It is a case-authoring bug, so it is now a load error.
+
+def test_unknown_key_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="no_such_check"):
+        make_case({"no_such_check": True})
+
+
+def test_empty_spec_is_rejected_at_load() -> None:
+    with pytest.raises(ValidationError, match="at least one check"):
+        make_case({})
+
+
+def test_exemption_on_a_non_exemptible_check_is_rejected_at_load() -> None:
+    # `no_print` is a negation check: it asserts absence whatever the value
+    # says, so an exemption list here would be accepted and silently ignored.
+    with pytest.raises(ValidationError, match="exemption mapping"):
+        make_case({"no_print": {"except": ["_helper"]}})
 
 
 # probe 6: no dataclass

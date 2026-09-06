@@ -1,9 +1,9 @@
 from evaluators.base import BaseEvaluator
 from evaluators.format_evaluator import deliverable_missing
-from models import Case, EvaluatorResult, ToolCall
+from models import Case, EvaluatorResult, LengthSegment, ToolCall
 
 
-def _split_segments(response: str) -> dict[str, str]:
+def _split_segments(response: str) -> dict[LengthSegment, str]:
     """Split a response into the addressable segments.
 
     `headline` is the first line of the stripped response and `body` is
@@ -12,7 +12,11 @@ def _split_segments(response: str) -> dict[str, str]:
     """
     stripped = response.strip()
     headline, _, body = stripped.partition("\n")
-    return {"response": stripped, "headline": headline.strip(), "body": body.strip()}
+    return {
+        LengthSegment.RESPONSE: stripped,
+        LengthSegment.HEADLINE: headline.strip(),
+        LengthSegment.BODY: body.strip(),
+    }
 
 
 class LengthEvaluator(BaseEvaluator):
@@ -21,7 +25,8 @@ class LengthEvaluator(BaseEvaluator):
     Driven by the case's `length` spec: a mapping of segment -> bounds, where
     segment is `response` (whole reply), `headline` (first line), or `body`
     (everything after the first line). Words are whitespace-separated tokens and
-    every bound is inclusive.
+    every bound is inclusive. `LengthSpec` validates the segment names and the
+    bounds when the case loads.
 
         length:
           headline: {max_words: 12, hard_max_words: 20}
@@ -42,7 +47,7 @@ class LengthEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        spec = test_case.length or {}
+        spec = test_case.length.root
 
         if deliverable_missing(response, test_case):
             return EvaluatorResult(
@@ -50,18 +55,13 @@ class LengthEvaluator(BaseEvaluator):
             )
 
         segments = _split_segments(response)
-        results: dict[str, bool] = {
-            f"length_unknown_segment:{name}": False
-            for name in sorted(set(spec) - set(segments))
-        }
+        results: dict[str, bool] = {}
         warnings: list[str] = []
 
         for segment, bounds in spec.items():
-            if segment not in segments:
-                continue
             words = len(segments[segment].split())
-            soft_max = bounds.get("max_words")
-            hard_max = bounds.get("hard_max_words")
+            soft_max = bounds.max_words
+            hard_max = bounds.hard_max_words
 
             if hard_max is not None:
                 results[f"length_{segment}_hard_max_words"] = words <= hard_max
@@ -69,9 +69,6 @@ class LengthEvaluator(BaseEvaluator):
                     warnings.append(f"length_over_budget:{segment}")
             elif soft_max is not None:
                 results[f"length_{segment}_max_words"] = words <= soft_max
-
-        if not results:
-            return EvaluatorResult(passed=False, checks={"length_spec_empty": False})
 
         return EvaluatorResult(
             passed=all(results.values()), checks=results, warnings=warnings

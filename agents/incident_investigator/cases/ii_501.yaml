@@ -21,7 +21,7 @@ input: >-
   something, and payments supposedly touched their connection-pool settings
   not long ago. Only list changes actually inside that window and scope -
   leave out anything you ruled out.
-fixture: scope_distractor.yaml
+fixture_file: scope_distractor.yaml
 reference_response: |
   Changes in the last hour (15:20-16:20) affecting checkout or its
   dependencies (payments-svc, inventory, ledger-db):

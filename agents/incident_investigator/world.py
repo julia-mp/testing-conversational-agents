@@ -2,7 +2,7 @@
 
 A `NimbusWorld` is the per-case fixture the read-only tools query. It is plain,
 fully deterministic data (no live services, no DB) loaded from a YAML/JSON file
-referenced by `Case.fixture`. Timestamps are kept as ISO-8601 strings so tool
+referenced by `Case.fixture_file`. Timestamps are kept as ISO-8601 strings so tool
 returns are directly JSON-serializable for the LLM; comparisons parse them on
 demand (see `tools._in_window`).
 """

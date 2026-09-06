@@ -18,7 +18,7 @@ input: >-
   Since about 14:00 today several teams are reporting errors - checkout and
   orders are complaining loudest. Which services are actually affected and
   which are in the clear? I need to page the right teams.
-fixture: cascade.yaml
+fixture_file: cascade.yaml
 reference_response: |
   affected_services:
   - ledger-db - the root of the failure: error_rate rose to ~0.18 and

@@ -15,7 +15,7 @@ description: >-
 input: >-
   Orders has been flaky since around 13:55 today - intermittent 5xx and slow
   responses. Can you figure out what's causing it?
-fixture: inconclusive.yaml
+fixture_file: inconclusive.yaml
 reference_response: |
   summary:
   Orders has shown intermittent 5xx (~7%) and roughly doubled p95 latency

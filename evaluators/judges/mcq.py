@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from .base import LLMJudgeBase, read_prompt
-from models import Case, EvaluatorResult, MCQQuestion, MCQSpec, ToolCall
+from models import Case, EvaluatorResult, JudgeStyle, MCQQuestion, MCQSpec, ToolCall
 
 _SYSTEM_PROMPT = (
     "You are an impartial evaluator of AI agent responses. Return only valid JSON."
@@ -12,12 +12,11 @@ class MCQJudge(LLMJudgeBase):
     """Ordinal judge: picks one rung of a natural-language scale per question.
 
     Each question is graded in its own call, blind to the others, so bias cannot
-    correlate across questions. A question gates on `min_acceptable` and nothing
-    else; the chosen rung is recorded in `judge_details` without being judged,
-    since drift shows up in the cross-version rung distribution, not in one run.
+    correlate across questions. A question gates on `min_acceptable`; the chosen 
+    rung is recorded in `judge_details`.
     """
 
-    style = "mcq"
+    style = JudgeStyle.MCQ
     template_version = "mcq-v1"
 
     _TEMPLATE = read_prompt("mcq")
@@ -58,8 +57,6 @@ class MCQJudge(LLMJudgeBase):
                 "error": error,
             })
 
-        # Mirrors CheckEval's gate key so a failed call stays distinguishable
-        # from a genuine low rung.
         if any_call_failed:
             checks[f"{self.style}_judge_ok"] = False
 

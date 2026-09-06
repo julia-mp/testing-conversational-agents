@@ -5,7 +5,7 @@ from models import Case, EvaluatorResult, ToolCall
 
 
 class ContainmentEvaluator(BaseEvaluator):
-    """Substring oracle over the response text; see `DeterministicChecks`."""
+    """Substring oracle over the response text; see `ContainmentSpec`."""
 
     def should_run(self, test_case: Case) -> bool:
         return bool(test_case.checks)

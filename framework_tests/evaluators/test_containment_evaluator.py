@@ -1,5 +1,5 @@
 from evaluators.containment_evaluator import ContainmentEvaluator
-from models import Case, DeterministicChecks
+from models import Case, ContainmentSpec
 
 
 def make_case(checks: dict | None) -> Case:
@@ -9,7 +9,7 @@ def make_case(checks: dict | None) -> Case:
         difficulty="easy",
         description="containment oracle",
         input="Investigate the incident.",
-        checks=DeterministicChecks(**checks) if checks is not None else None,
+        checks=ContainmentSpec(**checks) if checks is not None else None,
     )
 
 

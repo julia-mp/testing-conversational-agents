@@ -8,7 +8,7 @@ from models import Case, UnitTest
 
 def make_test_case(
     unit_tests: list[UnitTest] | None = None,
-    fixture: str | None = None,
+    fixture_sql: str | None = None,
 ) -> Case:
     return Case(
         id="tc-1",
@@ -18,7 +18,7 @@ def make_test_case(
         input="Write a function add(a, b)",
         checks={"must_contain": [], "must_not_contain": []},
         unit_tests=unit_tests,
-        fixture=fixture,
+        fixture_sql=fixture_sql,
     )
 
 
@@ -72,7 +72,7 @@ def test_run_unit_tests_timeout_returns_false() -> None:
 def test_run_unit_tests_seeds_fixture_into_ledgercore_db() -> None:
     # The assertion reads the SQLite DB the fixture is seeded into, reached via
     # the LEDGERCORE_DB env var the runner injects.
-    fixture = (
+    fixture_sql = (
         "CREATE TABLE accounts (id INTEGER, name TEXT);"
         "INSERT INTO accounts VALUES (1, 'alpha');"
     )
@@ -86,7 +86,7 @@ def test_run_unit_tests_seeds_fixture_into_ledgercore_db() -> None:
         UnitTest(description="reads seeded row", assertion="assert rows == [('alpha',)]")
     ]
 
-    results = run_unit_tests(code, tests, fixture=fixture)
+    results = run_unit_tests(code, tests, fixture_sql=fixture_sql)
 
     assert results == {"reads seeded row": True}
 
@@ -172,7 +172,7 @@ def alpha_name():
 """
     test_case = make_test_case(
         [UnitTest(description="reads seeded db", assertion="assert alpha_name() == 'alpha'")],
-        fixture=(
+        fixture_sql=(
             "CREATE TABLE accounts (id INTEGER, name TEXT);"
             "INSERT INTO accounts VALUES (1, 'alpha');"
         ),

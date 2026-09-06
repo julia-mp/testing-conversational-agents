@@ -14,7 +14,7 @@ from typing import Any
 
 from .caller import JudgeCaller, JudgeCall
 from evaluators.base import BaseEvaluator
-from models import AgentResponse, Case, EvaluatorResult, ToolCall
+from models import Case, EvaluatorResult, JudgeStyle, ToolCall
 
 
 def read_prompt(name: str) -> str:
@@ -26,10 +26,8 @@ def read_prompt(name: str) -> str:
 class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
     """Base for per-case LLM judges: set the class attributes, implement `evaluate`."""
 
-    #: Both the `LLMJudgeSpec` field this judge reads its rubric from and the key
-    #: it writes to `judge_details`. Must match a field name on `LLMJudgeSpec`,
-    #: or the judge silently never runs.
-    style: str
+    # Matches a same-named field on `LLMJudgeSpec` (enforced at import time there).
+    style: JudgeStyle
 
     def should_run(self, test_case: Case) -> bool:
         return self._spec(test_case) is not None
