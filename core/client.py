@@ -238,7 +238,9 @@ class LiteLLMClient:
 
             # Never hand downstream code a successful-looking result with no text.
             error: str | None = None
+            error_kind: str | None = None
             if not final_text:
+                error_kind = "model"
                 error = (
                     f"model returned no text (finish_reason={finish_reason}); "
                     f"if finish_reason is 'length', max_tokens={max_tokens} was "
@@ -260,6 +262,7 @@ class LiteLLMClient:
                 output_tokens=output_tokens,
                 model=model_name,
                 error=error,
+                error_kind=error_kind,
                 tool_calls=tool_calls,
                 dropped_params=dropped_params,
             )
@@ -269,7 +272,9 @@ class LiteLLMClient:
                 input_tokens=input_tokens,
                 output_tokens=output_tokens,
                 model=model,
-                error=str(e),
+                error=f"{type(e).__name__}: {e}",
+                # The call never came back
+                error_kind="transport",
                 tool_calls=tool_calls,
                 dropped_params=dropped_params,
             )

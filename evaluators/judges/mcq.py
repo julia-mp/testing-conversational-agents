@@ -32,11 +32,10 @@ class MCQJudge(LLMJudgeBase):
 
         checks: dict[str, bool] = {}
         details = []
-        any_call_failed = False
+        errors: list[str] = []
 
         for question in spec.questions:
             chosen, reason, error = self._ask(question, conversation, response)
-            any_call_failed = any_call_failed or error is not None
 
             option_ids = [option.id for option in question.options]
             ordinal = option_ids.index(chosen) if chosen is not None else None
@@ -45,24 +44,26 @@ class MCQJudge(LLMJudgeBase):
                 and ordinal >= option_ids.index(question.min_acceptable)
             )
 
-            checks[f"{self.style}:{question.id}"] = passed
+            if error is None:
+                checks[f"{self.style}:{question.id}"] = passed
+            else:
+                errors.append(f"{question.id}: {error}")
+
             details.append({
                 "id": question.id,
                 "chosen": chosen,
                 "ordinal": ordinal,
                 "n_options": len(option_ids),
                 "min_acceptable": question.min_acceptable,
-                "passed": passed,
+                "passed": passed if error is None else None,
                 "reason": reason,
                 "error": error,
             })
 
-        if any_call_failed:
-            checks[f"{self.style}_judge_ok"] = False
-
         return EvaluatorResult(
-            passed=all(checks.values()),
+            passed=bool(checks) and all(checks.values()) and not errors,
             checks=checks,
+            error="; ".join(errors) or None,
             judge_details={self.style: self._details(questions=details)},
         )
 

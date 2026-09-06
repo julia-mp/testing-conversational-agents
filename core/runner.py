@@ -8,7 +8,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.registry import AGENTS
-from models import Case, AgentVersion, ExperimentConfig, ExecutionResult, EvaluationResult
+from models import (
+    Case,
+    AgentVersion,
+    ExperimentConfig,
+    ExecutionResult,
+    EvaluationResult,
+)
 from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
 
@@ -72,6 +78,7 @@ def run_generation_phase(
                     input_tokens=result.input_tokens,
                     output_tokens=result.output_tokens,
                     error=result.error,
+                    error_kind=result.error_kind,
                     timestamp=datetime.now(),
                     tool_calls=result.tool_calls,
                 )
@@ -91,6 +98,7 @@ def evaluate_execution(
     merged_warnings: list[str] = []
     evaluator_checks: dict[str, dict[str, bool]] = {}
     merged_judge_details: dict[str, Any] = {}
+    evaluator_errors: list[str] = []
     for evaluator in evaluators:
         if evaluator.should_run(test_case):
             result = evaluator.evaluate(
@@ -101,15 +109,20 @@ def evaluate_execution(
             merged_checks.update(result.checks)
             merged_warnings.extend(result.warnings)
             evaluator_checks[type(evaluator).__name__] = result.checks
+            if result.error:
+                evaluator_errors.append(f"{type(evaluator).__name__}: {result.error}")
             # Judges key their details by style, so several judges merge without
             # collision; deterministic evaluators contribute nothing here.
             merged_judge_details.update(result.judge_details)
 
-    # Tri-state precedence: a gating check failure is a functional
-    # regression (fail); otherwise any warning is behavioral drift
-    # (warn); otherwise pass. warn still counts as passed functionally.
+    # Four-state precedence: a gating check failure is a functional regression
+    # (fail); otherwise an evaluator that could not produce a verdict leaves the
+    # run unscored (error); otherwise any warning is behavioral drift (warn);
+    # otherwise pass. warn still counts as passed functionally.
     if not all(merged_checks.values()):
         status = "fail"
+    elif evaluator_errors:
+        status = "error"
     elif merged_warnings:
         status = "warn"
     else:
@@ -124,11 +137,29 @@ def evaluate_execution(
         run_number=execution.run_number,
         response=execution.response,
         status=status,
-        passed=status != "fail",
+        passed=None if status == "error" else status != "fail",
         checks=merged_checks,
         warnings=merged_warnings,
         evaluator_checks=evaluator_checks,
         judge_details=merged_judge_details,
+        error="; ".join(evaluator_errors) or None,
+    )
+
+
+def no_response_result(execution: ExecutionResult) -> EvaluationResult:
+    """Record an execution that never produced a response."""
+    return EvaluationResult(
+        experiment=execution.experiment,
+        case_id=execution.case_id,
+        version=execution.version,
+        model=execution.model,
+        prompt=execution.prompt,
+        run_number=execution.run_number,
+        response=execution.response,
+        status="no_response",
+        passed=None,
+        checks={},
+        error=execution.error or "generation produced no response",
     )
 
 def run_evaluation_phase(
@@ -156,7 +187,7 @@ def run_evaluation_phase(
         )
 
     evaluated_count = 0
-    skipped_with_error = 0
+    no_response_count = 0
     skipped_invalid_case = 0
 
     with open(raw_path, "r", encoding="utf-8") as f:
@@ -166,20 +197,19 @@ def run_evaluation_phase(
                 continue
             execution = ExecutionResult.model_validate_json(line)
 
-            # response=None guards raw files written before the client learned
-            # to flag empty completions as errors
-            if execution.error or execution.response is None:
-                skipped_with_error += 1
-                continue
-
             test_case = test_cases_by_id.get(execution.case_id)
             if test_case is None:
                 skipped_invalid_case += 1
                 continue
 
-            evaluation_result = evaluate_execution(
-                execution, test_case, evaluators
-            )
+            if execution.error or execution.response is None:
+                evaluation_result = no_response_result(execution)
+                no_response_count += 1
+            else:
+                evaluation_result = evaluate_execution(
+                    execution, test_case, evaluators
+                )
+                evaluated_count += 1
             status = evaluation_result.status
 
             if status == "fail":
@@ -192,16 +222,21 @@ def run_evaluation_phase(
                     execution=execution,
                     warnings=evaluation_result.warnings,
                 )
+            elif status in ("error", "no_response"):
+                report.print_unscored(
+                    execution=execution,
+                    status=status,
+                    message=evaluation_result.error,
+                )
             row = evaluation_result.model_dump()
             row["category"] = test_case.category
             row["difficulty"] = test_case.difficulty
             evaluation_rows.append(row)
             save_results(experiment_name, evaluation_result, run_id, processed=True)
-            evaluated_count += 1
 
     report.print_evaluation_counts(
         evaluated=evaluated_count,
-        skipped_with_error=skipped_with_error,
+        no_responses=no_response_count,
         skipped_invalid_case=skipped_invalid_case,
     )
     report.print_summary(build_summary(evaluation_rows))

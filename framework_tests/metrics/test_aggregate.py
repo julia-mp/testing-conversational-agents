@@ -359,3 +359,117 @@ def test_breakdowns_splits_evaluator_stats_per_version() -> None:
     out = breakdowns(records, None)
     assert out["v1"]["by_evaluator"]["FormatEvaluator"]["pass_rate"] == 1.0
     assert out["v2"]["by_evaluator"]["FormatEvaluator"]["pass_rate"] == 0.0
+
+
+# unscored runs
+
+
+def unscored_run(status="error", response_words=100, **kwargs) -> dict:
+    """A run with no verdict. `status` says which half of the run failed to
+    happen: "no_response" generated nothing, "error" could not be scored."""
+    row = run(response_words=response_words, **kwargs)
+    row.update(
+        passed=None, status=status, checks={}, failed_check_names=[],
+        error="provider exploded",
+    )
+    return row
+
+
+def errored_run(**kwargs) -> dict:
+    return unscored_run("error", **kwargs)
+
+
+def test_a_cell_reports_both_denominators() -> None:
+    runs = [run(run_number=1), run(run_number=2, passed=False),
+            errored_run(run_number=3)]
+
+    cell = cell_metrics(runs, None)
+
+    # n is what the pass metrics divide by; n_runs is what was attempted.
+    assert cell["n_runs"] == 3
+    assert cell["n"] == 2
+    assert cell["n_errors"] == 1
+    assert cell["c"] == 1
+    assert cell["pass_rate"] == approx(0.5)
+    assert cell["error_rate"] == approx(1 / 3)
+    assert cell["pass_at_1"] == approx(0.5)
+    assert isnan(cell["pass_at_3"])
+
+
+def test_a_cell_counts_the_two_unscored_kinds_separately() -> None:
+    runs = [run(run_number=1),
+            unscored_run("no_response", run_number=2),
+            unscored_run("error", run_number=3)]
+
+    cell = cell_metrics(runs, None)
+
+    assert cell["n"] == 1
+    assert cell["n_no_response"] == 1
+    assert cell["n_errors"] == 1
+    assert cell["no_response_rate"] == approx(1 / 3)
+    assert cell["error_rate"] == approx(1 / 3)
+
+
+def test_a_cell_that_never_got_a_verdict_is_not_an_all_fail_cell() -> None:
+    cell = cell_metrics([errored_run(run_number=i) for i in (1, 2)], None)
+
+
+    assert cell["outcome_consistency"] == "no_verdict"
+    assert isnan(cell["pass_rate"])
+    assert cell["error_rate"] == 1.0
+
+
+def test_a_case_that_only_errored_is_not_flagged_as_a_broken_oracle() -> None:
+    records = [errored_run(version=v, run_number=1) for v in ("v1", "v2")]
+
+    case = case_table(records, cell_table(records, None))[0]
+
+    assert case["cells_no_verdict"] == 2
+    assert case["cells_all_fail"] == 0
+    assert case["fails_on_every_version"] is False
+
+
+def test_drift_measures_keep_a_run_whose_judge_failed() -> None:
+    runs = [run(run_number=1, response_words=100),
+            errored_run(run_number=2, response_words=300)]
+
+    cell = cell_metrics(runs, None)
+
+    assert cell["response_words_mean"] == approx(200)
+
+
+def test_drift_measures_drop_a_run_that_generated_nothing() -> None:
+    runs = [run(run_number=1, response_words=100),
+            unscored_run("no_response", run_number=2, response_words=0)]
+
+    cell = cell_metrics(runs, None)
+
+    assert cell["response_words_mean"] == approx(100)
+
+
+def test_a_config_reports_its_unscored_rates_beside_its_pass_rate() -> None:
+    records = [run(case_id="c1", run_number=1), run(case_id="c1", run_number=2),
+               unscored_run("no_response", case_id="c2", run_number=1),
+               unscored_run("error", case_id="c2", run_number=2)]
+
+    config = config_table(records, cell_table(records, None))[0]
+
+    assert config["n_runs"] == 4
+    assert config["n_scored"] == 2
+    assert config["n_no_response"] == 1
+    assert config["n_errors"] == 1
+    assert config["pass_rate"] == approx(1.0)
+    assert config["no_response_rate"] == approx(0.25)
+    assert config["error_rate"] == approx(0.25)
+    assert config["cells_no_verdict"] == 1
+
+
+def test_an_evaluator_that_never_answered_is_not_credited_with_a_pass() -> None:
+    records = [
+        run(run_number=1, evaluator_checks={"CheckEvalJudge": {"c1": True}}),
+        errored_run(run_number=2, evaluator_checks={"CheckEvalJudge": {}}),
+    ]
+
+    stats = evaluator_stats(records)
+
+    assert stats["CheckEvalJudge"] == {"total": 1, "passed": 1, "pass_rate": 1.0}

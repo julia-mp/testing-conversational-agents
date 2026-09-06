@@ -1,6 +1,13 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
+
+#: Where a failed generation failed
+#: ``model``     the provider answered and the answer was unusable: no text,
+#:               output truncated at max_tokens, tool budget exhausted.
+#: ``transport`` the call never came back: timeout, rate limit, 5xx, or a
+#:               request the provider rejected outright.
+AgentErrorKind = Literal["model", "transport"]
 
 
 class ToolCall(BaseModel):
@@ -22,6 +29,8 @@ class AgentResponse(BaseModel):
     output_tokens: float | None = None
     model: str | None = None
     error: str | None = None
+    # Set whenever `error` is
+    error_kind: AgentErrorKind | None = None
     tool_calls: list[ToolCall] = []
     # Requested generation params the client did NOT apply because the target
     # model rejects them

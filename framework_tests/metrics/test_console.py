@@ -27,7 +27,7 @@ def _row(version: str, case_id: str, run: int, status: str) -> dict:
         "run_number": run,
         "model": "m",
         "prompt": "baseline",
-        "passed": status != "fail",
+        "passed": None if status in ("error", "no_response") else status != "fail",
         "status": status,
         "checks": {},
     }
@@ -71,8 +71,31 @@ def test_matrix_splits_counts_per_version_and_case() -> None:
     matrix = case_version_matrix(rows)
 
     # warn counts as passed, so v1/c1 is 2 passed of 3 with 1 of them drifted.
-    assert matrix["v1"]["c1"] == {"total": 3, "passed": 2, "warned": 1, "failed": 1}
-    assert matrix["v2"]["c1"] == {"total": 1, "passed": 0, "warned": 0, "failed": 1}
+    assert matrix["v1"]["c1"] == {
+        "total": 3, "scored": 3, "passed": 2, "warned": 1, "failed": 1,
+        "no_response": 0, "errored": 0,
+    }
+    assert matrix["v2"]["c1"] == {
+        "total": 1, "scored": 1, "passed": 0, "warned": 0, "failed": 1,
+        "no_response": 0, "errored": 0,
+    }
+
+
+def test_an_unscored_run_is_neither_passed_nor_failed_in_a_cell() -> None:
+    """The two unscored kinds stay in separate columns."""
+    rows = [
+        _row("v1", "c1", 1, "pass"),
+        _row("v1", "c1", 2, "fail"),
+        _row("v1", "c1", 3, "error"),
+        _row("v1", "c1", 4, "no_response"),
+    ]
+
+    cell = case_version_matrix(rows)["v1"]["c1"]
+
+    assert cell == {
+        "total": 4, "scored": 2, "passed": 1, "warned": 0, "failed": 1,
+        "no_response": 1, "errored": 1,
+    }
 
 
 def test_matrix_keeps_both_axes_separate() -> None:

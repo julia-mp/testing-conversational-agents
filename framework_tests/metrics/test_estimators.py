@@ -4,8 +4,12 @@ from pytest import approx
 
 from metrics.estimators import (
     _cell_key,
+    calculate_error_rate,
+    calculate_no_response_rate,
     calculate_pass_at_k,
     calculate_pass_rate,
+    calculate_warn_rate,
+    is_scored,
     pass_at_k_estimate,
     pass_at_k_support,
 )
@@ -101,3 +105,89 @@ def test_pooled_pass_rate_and_pass_at_1_diverge_on_unequal_cells() -> None:
     rows = make_rows({"lc_001": [False] * 5, "lc_002": [True]})
     assert calculate_pass_rate(rows) == 1 / 6
     assert calculate_pass_at_k(rows, 1) == 0.5
+
+
+# unscored runs are not outcomes
+
+
+def unscored_row(status="error", case_id="lc_001", run_number=99) -> dict:
+    """A run with no verdict, so `passed` is None. `status` picks which half of
+    the run failed to happen: "no_response" or "error"."""
+    return {
+        "case_id": case_id,
+        "model": "m",
+        "prompt": "baseline",
+        "version": "v",
+        "run_number": run_number,
+        "passed": None,
+        "status": status,
+        "checks": {},
+    }
+
+
+def errored_row(case_id="lc_001", run_number=99) -> dict:
+    return unscored_row("error", case_id, run_number)
+
+
+def test_an_errored_run_leaves_the_pass_rate_untouched() -> None:
+    rows = make_rows({"lc_001": [True, False]})
+    assert calculate_pass_rate(rows) == approx(0.5)
+    assert calculate_pass_rate(rows + [errored_row()]) == approx(0.5)
+
+
+def test_both_unscored_statuses_leave_the_pass_rate_untouched() -> None:
+    rows = make_rows({"lc_001": [True, False]})
+    both = rows + [unscored_row("error", run_number=98),
+                   unscored_row("no_response", run_number=99)]
+    assert calculate_pass_rate(both) == approx(0.5)
+
+
+def test_the_unscored_rates_are_reported_over_every_attempted_run() -> None:
+    rows = make_rows({"lc_001": [True, False]}) + [errored_row()]
+    assert calculate_error_rate(rows) == approx(1 / 3)
+    assert calculate_error_rate(make_rows({"lc_001": [True]})) == 0.0
+
+
+def test_the_two_unscored_rates_are_kept_apart() -> None:
+    rows = make_rows({"lc_001": [True, False]})
+    rows += [unscored_row("no_response", run_number=3),
+             unscored_row("no_response", run_number=4),
+             unscored_row("error", run_number=5)]
+
+    assert calculate_no_response_rate(rows) == approx(0.4)
+    assert calculate_error_rate(rows) == approx(0.2)
+    assert calculate_pass_rate(rows) == approx(0.5)
+
+
+def test_the_warn_rate_shares_the_pass_rate_denominator() -> None:
+    rows = make_rows({"lc_001": [True, True]})
+    rows[0]["status"] = "warn"
+    assert calculate_warn_rate(rows) == approx(0.5)
+    assert calculate_warn_rate(rows + [errored_row()]) == approx(0.5)
+
+
+def test_errors_shrink_a_cell_rather_than_failing_it() -> None:
+    rows = make_rows({"lc_001": [True] * 5})
+    for row in rows[3:]:
+        row.update(passed=None, status="error")
+
+    assert calculate_pass_at_k(rows, 3) == approx(1.0)
+    assert isnan(calculate_pass_at_k(rows, 5))
+    assert pass_at_k_support(rows, 5) == (0, 1)
+
+
+def test_a_wholly_errored_cell_contributes_no_estimate() -> None:
+    rows = make_rows({"lc_001": [True] * 3, "lc_002": [True] * 3})
+    for row in rows[3:]:
+        row.update(passed=None, status="error")
+
+    # lc_002 vanishes from the cell set entirely rather than scoring 0.
+    assert pass_at_k_support(rows, 1) == (1, 1)
+    assert calculate_pass_at_k(rows, 1) == approx(1.0)
+
+
+def test_rows_written_before_these_statuses_still_count_as_scored() -> None:
+    row = {"case_id": "lc_001", "model": "m", "prompt": "p", "version": "v",
+           "run_number": 1, "passed": True, "checks": {}}
+    assert is_scored(row) is True
+    assert calculate_pass_rate([row]) == approx(1.0)

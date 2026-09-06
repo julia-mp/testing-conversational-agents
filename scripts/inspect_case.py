@@ -136,26 +136,30 @@ def print_matrix(rows: list[dict]) -> None:
 
     print(f"\n{SEP}")
     print(f"  PASS MATRIX   runs {min(runs)}..{max(runs)}   "
-          f"(✓ pass  ✗ fail  ! error/empty  · missing)")
+          f"(✓ pass  ✗ fail  ! unscored/empty  · missing)")
     print(SEP)
     for version in versions:
-        cells, n_pass, n_have = [], 0, 0
+        cells, n_pass, n_scored = [], 0, 0
         for run in runs:
             row = by_key.get((version, run))
             if row is None:
                 cells.append("·")
                 continue
-            n_have += 1
-            if not (row.get("response") or "").strip():
+            if row.get("status") in ("no_response", "error") \
+                    or not (row.get("response") or "").strip():
                 cells.append("!")
-            elif row.get("passed"):
+                continue
+            n_scored += 1
+            if row.get("passed"):
                 cells.append("✓")
                 n_pass += 1
             else:
                 cells.append("✗")
-        print(f"  {version:<{width}}   {' '.join(cells)}   {n_pass}/{n_have}")
+        print(f"  {version:<{width}}   {' '.join(cells)}   {n_pass}/{n_scored}")
     total_pass = sum(1 for r in rows if r.get("passed"))
-    print(f"  {'':<{width}}   {'overall':>{2 * len(runs) - 1}}   {total_pass}/{len(rows)}")
+    total_scored = sum(1 for r in rows if r.get("status") not in ("no_response", "error"))
+    print(f"  {'':<{width}}   {'overall':>{2 * len(runs) - 1}}   "
+          f"{total_pass}/{total_scored}")
 
 
 def short_labels(versions: list[str]) -> dict[str, str]:
@@ -235,7 +239,13 @@ def print_run(row: dict, generation: dict | None, args) -> None:
     failed = [(ev, check)
               for ev, checks in row.get("evaluator_checks", {}).items()
               for check, passed in checks.items() if not passed]
-    verdict = "PASS" if row.get("passed") else "FAIL"
+    status = row.get("status")
+    if status == "no_response":
+        verdict = "NONE"
+    elif status == "error":
+        verdict = "ERR "
+    else:
+        verdict = "PASS" if row.get("passed") else "FAIL"
 
     print(f"\n{SEP}")
     tokens = ""
@@ -245,6 +255,8 @@ def print_run(row: dict, generation: dict | None, args) -> None:
           f"   model={row.get('model')}{tokens}")
     print(SEP)
 
+    if status in ("no_response", "error"):
+        print(f"  [UNSCORED / {status}] {row.get('error')}")
     if generation and generation.get("error"):
         print(f"  [GENERATION ERROR] {generation['error']}")
 
@@ -303,6 +315,9 @@ def main() -> int:
                         help="Only these run numbers (repeatable)")
     parser.add_argument("--failed-only", action="store_true",
                         help="Show detail only for runs that failed")
+    parser.add_argument("--unscored-only", dest="errored_only", action="store_true",
+                        help="Only runs with no verdict (no response, or the "
+                             "evaluator could not score it)")
     parser.add_argument("--passed-only", action="store_true",
                         help="Show detail only for runs that passed (to see what "
                              "a passing response looks like)")
@@ -385,9 +400,11 @@ def main() -> int:
     if args.run:
         detail = [r for r in detail if r["run_number"] in args.run]
     if args.failed_only:
-        detail = [r for r in detail if not r.get("passed")]
+        detail = [r for r in detail if r.get("passed") is False]
     if args.passed_only:
         detail = [r for r in detail if r.get("passed")]
+    if args.errored_only:
+        detail = [r for r in detail if r.get("status") in ("no_response", "error")]
 
     print(f"\n{SEP}")
     print(f"  RUN DETAIL   {len(detail)} of {len(rows)} runs")

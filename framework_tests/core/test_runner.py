@@ -1,7 +1,13 @@
 from datetime import datetime
 
-from core.runner import evaluate_execution
-from models import Case, ContainmentSpec, ExecutionResult, SetRecallSpec
+from core.runner import evaluate_execution, no_response_result
+from models import (
+    Case,
+    ContainmentSpec,
+    EvaluatorResult,
+    ExecutionResult,
+    SetRecallSpec,
+)
 
 BRIEF_CASE = Case(
     id="pr-604",
@@ -103,3 +109,111 @@ def test_verbosity_past_the_hard_ceiling_is_a_regression() -> None:
     )
     assert result.status == "fail"
     assert result.checks["length_body_hard_max_words"] is False
+
+
+# unscored runs
+
+
+class _StubEvaluator:
+    """Evaluator that returns whatever the test hands it."""
+
+    def __init__(self, checks=None, warnings=None, error=None) -> None:
+        self._result = EvaluatorResult(
+            passed=not error and all((checks or {}).values()),
+            checks=checks or {},
+            warnings=warnings or [],
+            error=error,
+        )
+
+    def should_run(self, test_case) -> bool:
+        return True
+
+    def evaluate(self, response, test_case, tool_calls=None) -> EvaluatorResult:
+        return self._result
+
+
+def execution(response="Some text.", error=None, error_kind=None) -> ExecutionResult:
+    return ExecutionResult(
+        experiment="f1_prisma",
+        agent="prisma",
+        version="pr_baseline",
+        model="test-model",
+        prompt="baseline",
+        case_id=BRIEF_CASE.id,
+        run_number=1,
+        input=BRIEF_CASE.input,
+        response=response,
+        input_tokens=0,
+        output_tokens=0,
+        error=error,
+        error_kind=error_kind,
+        timestamp=datetime(2026, 1, 1),
+    )
+
+
+def test_an_unreachable_judge_leaves_the_run_unscored() -> None:
+    result = evaluate_execution(
+        execution(),
+        BRIEF_CASE,
+        [_StubEvaluator(error="checkeval: provider exploded")],
+    )
+    assert result.status == "error"
+    assert result.passed is None
+    assert "provider exploded" in result.error
+
+
+def test_a_real_failure_outranks_an_unreachable_judge() -> None:
+    result = evaluate_execution(
+        execution(),
+        BRIEF_CASE,
+        [
+            _StubEvaluator(checks={"format_headline_line": False}),
+            _StubEvaluator(error="checkeval: provider exploded"),
+        ],
+    )
+    assert result.status == "fail"
+    assert result.passed is False
+    assert "provider exploded" in result.error
+
+
+def test_drift_is_only_reported_once_every_evaluator_has_a_verdict() -> None:
+    result = evaluate_execution(
+        execution(),
+        BRIEF_CASE,
+        [
+            _StubEvaluator(checks={"a": True}, warnings=["length_over_budget:body"]),
+            _StubEvaluator(error="mcq: provider exploded"),
+        ],
+    )
+    assert result.status == "error"
+    assert result.warnings == ["length_over_budget:body"]
+
+
+def test_a_run_that_generated_nothing_is_recorded_not_dropped() -> None:
+    result = no_response_result(
+        execution(
+            response=None,
+            error="Timeout: request timed out",
+            error_kind="transport",
+        )
+    )
+    assert result.status == "no_response"
+    assert result.passed is None
+    assert result.checks == {}
+    assert result.error == "Timeout: request timed out"
+
+
+def test_no_response_does_not_depend_on_why_the_generation_failed() -> None:
+    truncated = no_response_result(
+        execution(
+            response=None,
+            error="model returned no text (finish_reason=length); ...",
+            error_kind="model",
+        )
+    )
+    assert truncated.status == "no_response"
+    assert truncated.passed is None
+
+    silent = no_response_result(execution(response=None))
+    assert silent.status == "no_response"
+    assert silent.error == "generation produced no response"

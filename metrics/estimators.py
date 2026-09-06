@@ -3,14 +3,18 @@
 The bottom layer of the metrics package: the pass@k estimator, the pooled rates,
 and the two mean/spread helpers that tolerate missing values.
 
-Two conventions hold throughout:
+Three conventions hold throughout:
 
 * NaN means "not measurable here", never zero. A cell with fewer runs than k
   carries no information about pass@k, so it is dropped from an aggregate rather
   than scored.
 * Pooled rates and per-cell rates are kept distinct. `calculate_pass_rate` pools
   runs; `calculate_pass_at_k(records, 1)` averages per-cell rates. They coincide
-  only when every cell has the same number of runs.
+  only when every cell has the same number of scored runs.
+* Unscored runs (see `models.results.Status`) leave both sides of every pass
+  metric here. The cost of that lands on the pass rate: it becomes conditional
+  on the agent having answered, and a configuration that answers 70% of the
+  time is scored only on the 70% it survived.
 """
 
 import statistics
@@ -18,6 +22,30 @@ from collections import defaultdict
 from math import comb, isnan, nan
 
 K_VALUES = (1, 3, 5)
+
+
+# scored vs unscored runs
+
+
+UNSCORED_STATUSES = frozenset({"no_response", "error"})
+
+
+def is_scored(result) -> bool:
+    """True when the run carries a verdict about the agent."""
+    return result.get("status") not in UNSCORED_STATUSES
+
+
+def scored(results) -> list:
+    """Only the runs that carry a verdict; the denominator of every pass metric."""
+    return [result for result in results if is_scored(result)]
+
+
+def _rate_of_status(results, status: str) -> float:
+    """Fraction of attempted runs with this status."""
+    total = len(results)
+    if total == 0:
+        return 0.0
+    return sum(1 for r in results if r.get("status") == status) / total
 
 
 # spread helpers
@@ -63,7 +91,7 @@ def _cell_pass_estimates(results, k: int) -> list[float]:
     can distinguish "no cell supports k" from "no cells at all".
     """
     grouped = defaultdict(list)
-    for result in results:
+    for result in scored(results):
         grouped[_cell_key(result)].append(result["passed"])
     return [
         pass_at_k_estimate(len(runs), sum(runs), k)
@@ -74,10 +102,10 @@ def _cell_pass_estimates(results, k: int) -> list[float]:
 def pass_at_k_support(results, k: int) -> tuple[int, int]:
     """(cells that can support pass@k, total cells).
 
-    Partial coverage means some cell has fewer than k runs - normally because
-    errored generations were dropped before evaluation. That is an integrity
-    problem, not a result, so it is surfaced alongside the metric rather than
-    averaged away.
+    Partial coverage means some cell has fewer than k scored runs - normally
+    because generations or judge calls errored out and left the cell short.
+    That is an integrity problem, not a result, so it is surfaced alongside the
+    metric rather than averaged away.
     """
     estimates = _cell_pass_estimates(results, k)
     return sum(1 for est in estimates if not isnan(est)), len(estimates)
@@ -101,20 +129,30 @@ def calculate_pass_at_k(results, k: int) -> float:
 
 
 def calculate_pass_rate(results) -> float:
-    """Passes over runs, pooled across whatever scope `results` covers.
+    """Passes over scored runs, pooled across whatever scope `results` covers.
 
     Pooling is what distinguishes this from pass@1: an unequal grid weights the
     cells with more runs more heavily. See the module docstring.
     """
-    total = len(results)
-    if total == 0:
+    usable = scored(results)
+    if not usable:
         return 0.0
-    return sum(r["passed"] for r in results) / total
+    return sum(r["passed"] for r in usable) / len(usable)
 
 
 def calculate_warn_rate(results) -> float:
-    """Fraction of runs that passed but drifted."""
-    total = len(results)
-    if total == 0:
+    """Fraction of scored runs that passed but drifted."""
+    usable = scored(results)
+    if not usable:
         return 0.0
-    return sum(1 for r in results if r.get("status") == "warn") / total
+    return sum(1 for r in usable if r.get("status") == "warn") / len(usable)
+
+
+def calculate_no_response_rate(results) -> float:
+    """Fraction of attempted runs the agent did not answer."""
+    return _rate_of_status(results, "no_response")
+
+
+def calculate_error_rate(results) -> float:
+    """Fraction of attempted runs the evaluator could not score. """
+    return _rate_of_status(results, "error")

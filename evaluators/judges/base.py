@@ -56,13 +56,14 @@ class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
         return getattr(test_case.llm_judges, self.style, None)
 
     def _error_result(self, call: JudgeCall) -> EvaluatorResult:
-        """Fail-visible result for a failed judge call.
+        """Unscored result for a failed judge call.
 
-        Emits a failing gate check rather than a silent drop, so infrastructure
-        failures stay filterable in analysis instead of counting as passes.
+        Emits no checks at all: the judge is the instrument, so its outage is
+        the absence of a verdict, not a verdict against the response.
         """
         return EvaluatorResult(
             passed=False,
-            checks={f"{self.style}_judge_ok": False},
+            checks={},
+            error=call.error or "judge call failed",
             judge_details={self.style: self._details(error=call.error, raw=call.raw)},
         )

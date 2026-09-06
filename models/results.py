@@ -4,13 +4,27 @@ from pydantic import BaseModel
 
 from .agent_response import ToolCall
 
-Status = Literal["pass", "fail", "warn"]
+#: Outcome of one evaluated run.
+#:
+#: `pass` / `warn` / `fail` are verdicts about the agent: the run was scored and
+#: this is what the oracle found.
+#:
+#: The other two are the absence of a verdict, split by which half of the run
+#: failed to happen:
+#:
+#: * `no_response` - generation produced nothing to judge (provider timeout,
+#:   rate limit, empty completion, output truncated at max_tokens).
+#: * `error` - there was a response, but the evaluator could not score it (a
+#:   judge call that failed or returned unusable JSON).
+Status = Literal["pass", "fail", "warn", "error", "no_response"]
 
 class EvaluatorResult(BaseModel):
     passed: bool
     checks: dict[str, bool]
     warnings: list[str] = []
     judge_details: dict[str, Any] = {}
+    # Set when the evaluator itself could not produce a verdict
+    error: str | None = None
 
 class ExecutionResult(BaseModel):
     experiment: str
@@ -25,6 +39,8 @@ class ExecutionResult(BaseModel):
     input_tokens: int
     output_tokens: int
     error: str | None
+    # "model" or "transport"; Purely diagnostic, nothing branches on it
+    error_kind: str | None = None
     timestamp: datetime.datetime
     tool_calls: list[ToolCall] = []
 
@@ -37,9 +53,11 @@ class EvaluationResult(BaseModel):
     run_number: int
     response: str | None = None
     status: Status = "pass"
-    passed: bool
+    # None for `error` and `no_response`
+    passed: bool | None = None
     checks: dict[str, bool]
     warnings: list[str] = []
     evaluator_checks: dict[str, dict[str, bool]] = {}
     # Merged judge_details from every judge that ran on this execution, keyed by judge style
     judge_details: dict[str, Any] = {}
+    error: str | None = None

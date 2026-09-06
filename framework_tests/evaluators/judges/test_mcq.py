@@ -93,32 +93,35 @@ def test_each_question_is_graded_in_its_own_blind_call(judge_client) -> None:
     assert result.checks == {"mcq:hedging": True, "mcq:tone": True}
 
 
-def test_an_out_of_range_choice_fails_that_question_alone(judge_client) -> None:
+def test_an_out_of_range_choice_unscores_that_question_alone(judge_client) -> None:
     client = judge_client(json.dumps({"choice": "excellent"}), reply("hedged"))
     result = evaluate(client, make_case(("hedging", "soft"), ("tone", "soft")))
-    assert result.checks["mcq:hedging"] is False
+    assert "mcq:hedging" not in result.checks
     assert result.checks["mcq:tone"] is True
+    assert result.error == "hedging: judge chose 'excellent', not one of its options"
 
     bad = result.judge_details["mcq"]["questions"][0]
     assert bad["chosen"] is None
     assert bad["ordinal"] is None
+    assert bad["passed"] is None
     assert bad["error"] == "judge chose 'excellent', not one of its options"
 
 
 def test_a_failed_call_is_distinguishable_from_a_genuine_low_rung(judge_client) -> None:
     failed = evaluate(judge_client(None), make_case(("hedging", "soft")))
-    assert failed.passed is False
-    assert failed.checks == {"mcq:hedging": False, "mcq_judge_ok": False}
+    assert failed.checks == {}
+    assert failed.error == "hedging: provider exploded"
     assert failed.judge_details["mcq"]["questions"][0]["error"] == "provider exploded"
 
     low = evaluate(judge_client(reply("bare")), make_case(("hedging", "soft")))
-    assert low.checks == {"mcq:hedging": False}  # no judge_ok key: the call worked
+    assert low.checks == {"mcq:hedging": False}  # a real verdict, and it failed
+    assert low.error is None
 
 
-def test_the_judge_ok_gate_is_absent_when_every_call_succeeds(judge_client) -> None:
+def test_no_error_is_reported_when_every_call_succeeds(judge_client) -> None:
     client = judge_client(reply("bare"), reply("hedged"))
     result = evaluate(client, make_case(("hedging", "soft"), ("tone", "soft")))
-    assert "mcq_judge_ok" not in result.checks
+    assert result.error is None
 
 
 def test_the_options_are_offered_in_spec_order(judge_client) -> None:

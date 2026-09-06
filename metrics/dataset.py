@@ -35,6 +35,7 @@ if str(ROOT) not in sys.path:
 
 from core.loaders import load_test_cases
 from metrics.config import MetricsConfig
+from metrics.estimators import is_scored
 
 # Fields carried from each side of the join. `response` is deliberately taken
 # from the raw side: it is the generation of record, and comparing it to the
@@ -46,6 +47,7 @@ _RAW_FIELDS = (
 )
 _PROCESSED_FIELDS = (
     "status", "passed", "checks", "warnings", "evaluator_checks", "judge_details",
+    "error",
 )
 
 _MAX_REPORTED = 10
@@ -107,6 +109,28 @@ def _check_cells_complete(records: list[dict], runs_per_cell: int) -> list[str]:
     return [_summarize(f"cells without exactly {runs_per_cell} runs", short)]
 
 
+def _check_cells_scored(records: list[dict], runs_per_cell: int) -> list[str]:
+    """Catch a cell that is full but under-measured."""
+    counts: Counter = Counter()
+    for record in records:
+        if is_scored(record):
+            counts[(record["version"], record["case_id"])] += 1
+    cells = {(r["version"], r["case_id"]) for r in records}
+    short = [
+        f"{v}/{c}={counts[(v, c)]}"
+        for (v, c) in cells
+        if counts[(v, c)] != runs_per_cell
+    ]
+    if not short:
+        return []
+    return [
+        _summarize(
+            f"cells with fewer than {runs_per_cell} scored runs (unscored excluded)",
+            short,
+        )
+    ]
+
+
 def _check_cells_present(records: list[dict]) -> list[str]:
     """Catch a (version, case) cell that is absent rather than short."""
     present = {(r["version"], r["case_id"]) for r in records}
@@ -144,10 +168,10 @@ def _check_case_coverage(records: list[dict], cases_by_id: dict) -> list[str]:
 def _check_rate_consistency(records: list[dict]) -> list[str]:
     """Backstop on the cell-completeness gate.
 
-    The pooled pass rate weights every run equally; pass@1 averages per-cell
-    rates. Equal run counts
-    make the two identical, so a divergence means a cell is short in a way the
-    count-based gate somehow missed. One direction only: unequal cells can still
+    The pooled pass rate weights every scored run equally; pass@1 averages
+    per-cell rates. Equal scored-run counts make the two identical, so a
+    divergence means a cell is short in a way the count-based gates somehow
+    missed. One direction only: unequal cells can still
     agree by coincidence (an all-pass grid gives 1.0 either way), so this catches
     a missed short cell without ever proving there isn't one.
 
@@ -213,6 +237,7 @@ def load_run_records(
         _check_join(raw_by_key, processed_by_key)
         + _check_cells_present(records)
         + _check_cells_complete(records, config.runs_per_cell)
+        + _check_cells_scored(records, config.runs_per_cell)
         + _check_rate_consistency(records)
     )
     consistency = (

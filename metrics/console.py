@@ -11,10 +11,13 @@ from metrics.aggregate import evaluator_stats
 from metrics.estimators import (
     K_VALUES,
     _cell_pass_estimates,
+    calculate_error_rate,
+    calculate_no_response_rate,
     calculate_pass_at_k,
     calculate_pass_rate,
     calculate_warn_rate,
     pass_at_k_support,
+    scored,
 )
 
 
@@ -27,6 +30,14 @@ def _pass_at_k_block(group) -> dict:
         "cells": len(_cell_pass_estimates(group, K_VALUES[0])),
     }
 
+def _unscored_counts(group) -> dict:
+    """The two unscored statuses, counted separately."""
+    return {
+        "no_response": sum(1 for r in group if r.get("status") == "no_response"),
+        "errored": sum(1 for r in group if r.get("status") == "error"),
+    }
+
+
 def _aggregate_by(results, key, agg):
     grouped = defaultdict(list)
     for result in results:
@@ -38,15 +49,23 @@ def _aggregate_by(results, key, agg):
 def _group_stats(group) -> dict:
     """Per-group counts + derived rates + pass@k. Superset aggregate that
     feeds every section of the console summary (the raw passed/total/warned
-    counts for the `BY X` tables and the pass@k fields for the pass@k views)."""
-    total = len(group)
-    passed = sum(1 for r in group if r["passed"])
-    warned = sum(1 for r in group if r.get("status") == "warn")
+    counts for the `BY X` tables and the pass@k fields for the pass@k views).
+
+    `total` counts runs attempted, `scored` the ones with a verdict. Both are
+    carried because every rate here divides by the second.
+    """
+    usable = scored(group)
+    passed = sum(1 for r in usable if r["passed"])
+    warned = sum(1 for r in usable if r.get("status") == "warn")
     return {
-        "total": total,
+        "total": len(group),
+        "scored": len(usable),
         "passed": passed,
         "warned": warned,
-        "pass_rate": passed / total if total else 0.0,
+        **_unscored_counts(group),
+        "pass_rate": passed / len(usable) if usable else 0.0,
+        "no_response_rate": calculate_no_response_rate(group),
+        "error_rate": calculate_error_rate(group),
         **_pass_at_k_block(group),
     }
 
@@ -54,11 +73,14 @@ def _cell_counts(group) -> dict:
     """Counts for one (version, case) cell. Deliberately not `_group_stats`:
     pass@k over a single cell is just that cell's estimate repeated, and the
     matrix is read as raw outcomes, not as a rate."""
+    usable = scored(group)
     return {
         "total": len(group),
-        "passed": sum(1 for r in group if r["passed"]),
-        "warned": sum(1 for r in group if r.get("status") == "warn"),
-        "failed": sum(1 for r in group if not r["passed"]),
+        "scored": len(usable),
+        "passed": sum(1 for r in usable if r["passed"]),
+        "warned": sum(1 for r in usable if r.get("status") == "warn"),
+        "failed": sum(1 for r in usable if not r["passed"]),
+        **_unscored_counts(group),
     }
 
 
@@ -81,16 +103,20 @@ def build_summary(results) -> dict:
     """Single computation entry point for the run-level summary the runner
     prints. Pure: takes evaluation rows, returns a structured dict. Rendering
     lives in core.report.print_summary."""
-    total = len(results)
-    passed = sum(1 for r in results if r["passed"])
+    usable = scored(results)
+    passed = sum(1 for r in usable if r["passed"])
     return {
         "overall": {
-            "total": total,
+            "total": len(results),
+            "scored": len(usable),
             "passed": passed,
-            "failed": total - passed,
-            "warned": sum(1 for r in results if r.get("status") == "warn"),
+            "failed": len(usable) - passed,
+            "warned": sum(1 for r in usable if r.get("status") == "warn"),
+            **_unscored_counts(results),
             "pass_rate": calculate_pass_rate(results),
             "warn_rate": calculate_warn_rate(results),
+            "no_response_rate": calculate_no_response_rate(results),
+            "error_rate": calculate_error_rate(results),
             **_pass_at_k_block(results),
         },
         "by_evaluator": evaluator_stats(results),

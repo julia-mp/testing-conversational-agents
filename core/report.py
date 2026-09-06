@@ -67,14 +67,29 @@ def print_evaluation_failure(
     # print(_truncate_text(execution.response))
 
 
+def print_unscored(
+    execution: ExecutionResult,
+    status: str,
+    message: str | None,
+) -> None:
+    """A run with no verdict: nothing was generated, or nothing could score it."""
+    print(
+        f"[{status}] case_id={execution.case_id} "
+        f"run={execution.run_number} "
+        f"version={execution.version} "
+        f"model={execution.model}"
+    )
+    print(f"[{status}] {_truncate_text(message or '', 300)}")
+
+
 def print_evaluation_counts(
     evaluated: int,
-    skipped_with_error: int,
+    no_responses: int,
     skipped_invalid_case: int,
 ) -> None:
     print(
         f"[evaluate] evaluated={evaluated} "
-        f"skipped_with_error={skipped_with_error} "
+        f"no_responses={no_responses} "
         f"skipped_invalid_case={skipped_invalid_case}"
     )
 
@@ -86,20 +101,27 @@ def _print_stats_section(title: str, store: dict, sort_key=None) -> None:
     print("-" * 60)
     items = sorted(store.items(), key=sort_key) if sort_key else sorted(store.items())
     for key, stats in items:
+        scored = stats.get("scored", stats["total"])
+        unscored = ""
+        if stats.get("no_response"):
+            unscored += f"  noresp={stats['no_response']}"
+        if stats.get("errored"):
+            unscored += f"  err={stats['errored']}"
         print(
             f"{key:<30}"
-            f"{stats['passed']:>4}/{stats['total']:<4}"
+            f"{stats['passed']:>4}/{scored:<4}"
             f"({stats['pass_rate'] * 100:.1f}%)"
             f"  warn={stats.get('warned', 0)}"
+            + unscored
         )
 
 
 def _format_pass_at_k(stats: dict, k: int) -> str:
     """Render one pass@k value, flagging cells that could not support it.
 
-    pass@k is NaN when no cell has k runs, and averaged over a partial set of
-    cells when only some do. Both cases are integrity signals (a cell loses runs
-    when generations error out), so neither is printed as a bare percentage.
+    pass@k is NaN when no cell has k scored runs, and averaged over a partial
+    set of cells when only some do. Both are integrity signals, so neither is
+    printed as a bare percentage.
     """
     value = stats[f"pass_at_{k}"]
     text = "n/a" if value != value else f"{value * 100:.1f}%"
@@ -135,14 +157,20 @@ def _common_prefix(names: list[str]) -> str:
 
 
 def _matrix_cell(counts: dict | None) -> str:
-    """One cell: passed/total, with `+N` marking how many of those passes
-    carried a drift warning. A cell with no runs reads as `-` rather than 0/0,
+    """One cell: passed/scored, with `+N` marking how many of those passes
+    carried a drift warning, `?N` how many runs produced nothing and `!N` how
+    many could not be scored. A cell with no runs reads as `-` rather than 0/0,
     which would look like a failure."""
     if not counts or not counts["total"]:
         return "-"
-    text = f"{counts['passed']}/{counts['total']}"
+    scored = counts.get("scored", counts["total"])
+    text = f"{counts['passed']}/{scored}" if scored else "0/0"
     if counts["warned"]:
         text += f"+{counts['warned']}"
+    if counts.get("no_response"):
+        text += f"?{counts['no_response']}"
+    if counts.get("errored"):
+        text += f"!{counts['errored']}"
     return text
 
 
@@ -172,7 +200,11 @@ def print_case_version_matrix(matrix: dict, max_width: int = 100) -> None:
 
     print("\nBY VERSION x CASE")
     print("-" * 60)
-    print("  cell = passed/runs, +N = N of those passed with warnings (drift)")
+    print(
+        "  cell = passed/scored runs, +N = N of those passed with warnings "
+        "(drift), ?N = N runs with no response, !N = N runs the evaluator "
+        "could not score"
+    )
     if prefix:
         print(f"  version prefix '{prefix}' omitted")
 
@@ -196,11 +228,16 @@ def print_summary(summary: dict) -> None:
     print("EXPERIMENT SUMMARY")
     print("=" * 60)
     print(f"Total evaluations : {overall['total']}")
+    print(f"Scored            : {overall['scored']}  (runs with a verdict)")
     print(f"Passed            : {overall['passed']}")
     print(f"Failed            : {overall['failed']}")
     print(f"Warned            : {overall['warned']}  (passed-but-drifted)")
-    print(f"Pass Rate         : {overall['pass_rate'] * 100:.1f}%")
-    print(f"Warn Rate         : {overall['warn_rate'] * 100:.1f}%")
+    print(f"No response       : {overall['no_response']}  (unscored: agent generated nothing)")
+    print(f"Errored           : {overall['errored']}  (unscored: evaluator could not score it)")
+    print(f"Pass Rate         : {overall['pass_rate'] * 100:.1f}%  (of scored)")
+    print(f"Warn Rate         : {overall['warn_rate'] * 100:.1f}%  (of scored)")
+    print(f"No-response Rate  : {overall['no_response_rate'] * 100:.1f}%  (of attempted)")
+    print(f"Error Rate        : {overall['error_rate'] * 100:.1f}%  (of attempted)")
 
     print("\nPASS@K")
     print("-" * 60)
@@ -256,6 +293,8 @@ def _plural(count: int, noun: str) -> str:
 # (header, config-row key, formatter)
 _CONFIG_COLUMNS = (
     ("pass", "pass_rate", _pct),
+    ("noresp", "no_response_rate", _pct),
+    ("err", "error_rate", _pct),
     ("p@1", "pass_at_1", _pct),
     ("p@5", "pass_at_5", _pct),
     ("flak", "flakiness_gap", _fixed(3)),

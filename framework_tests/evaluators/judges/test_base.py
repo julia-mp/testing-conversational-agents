@@ -69,10 +69,10 @@ def test_details_are_stamped_with_judge_model_and_template_version(judge_client)
     assert details["template_version"] == "stub-v1"
 
 
-def test_unparseable_reply_is_a_visible_failure(judge_client) -> None:
+def test_unparseable_reply_leaves_the_run_unscored(judge_client) -> None:
     result = judge(judge_client("not json at all")).evaluate("r", make_case())
-    assert result.passed is False
-    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.checks == {}
+    assert "JSON parse failed" in result.error
     details = result.judge_details["checkeval"]
     assert "JSON parse failed" in details["error"]
     # the raw text survives for calibration and debugging
@@ -81,21 +81,22 @@ def test_unparseable_reply_is_a_visible_failure(judge_client) -> None:
 
 def test_json_array_is_rejected_as_not_an_object(judge_client) -> None:
     result = judge(judge_client("[1, 2]")).evaluate("r", make_case())
-    assert result.passed is False
+    assert result.error == "judge JSON was not an object"
     assert result.judge_details["checkeval"]["error"] == "judge JSON was not an object"
 
 
-def test_provider_error_is_a_visible_failure(judge_client) -> None:
+def test_provider_error_leaves_the_run_unscored(judge_client) -> None:
     result = judge(judge_client(None)).evaluate("r", make_case())
-    assert result.passed is False
-    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.checks == {}
+    assert result.error == "provider exploded"
     assert result.judge_details["checkeval"]["error"] == "provider exploded"
 
 
 def test_transport_exception_does_not_escape(judge_client) -> None:
     result = judge(judge_client(TimeoutError("read timed out"))).evaluate("r", make_case())
-    assert result.passed is False
+    assert result.error == "TimeoutError: read timed out"
     assert result.judge_details["checkeval"]["error"] == "TimeoutError: read timed out"
+
 
 
 def test_conversation_is_formatted_with_the_input_as_the_last_turn() -> None:

@@ -10,6 +10,14 @@ NaN means "not measurable here" and is never averaged into anything: a cell
 with fewer runs than k contributes no pass@k, a cell that called no tools
 contributes no trace stability. Any mean that dropped values reports how many
 it kept.
+
+Two subsets of a cell's runs are used, and the difference matters:
+
+* scored runs (`estimators.is_scored`) - everything about *outcomes*: pass
+  rate, pass@k, check agreement, outcome consistency.
+* generated runs (`_generated`) - everything about *behaviour*: length, format,
+  tool traces, enums. The sets are not nested: a run whose judge failed has
+  behaviour but no outcome.
 """
 
 import sys
@@ -23,18 +31,26 @@ if str(ROOT) not in sys.path:
 
 from metrics.estimators import (
     K_VALUES,
+    calculate_error_rate,
+    calculate_no_response_rate,
     calculate_pass_at_k,
     calculate_pass_rate,
     calculate_warn_rate,
     nanmean,
     pass_at_k_estimate,
     pass_at_k_support,
+    scored,
     sd,
 )
 from models import MeasuresSpec
 
 # Identity and bookkeeping columns that are not measures.
 _NOT_A_MEASURE = {"run_number"}
+
+
+def _generated(runs: list[dict]) -> list[dict]:
+    """Runs that produced a response"""
+    return [run for run in runs if run.get("status") != "no_response"]
 
 # Sentinel for "this evaluator did not emit this check on this run".
 _ABSENT = object()
@@ -153,7 +169,10 @@ def _pairwise_trace_stability(runs: list[dict], similarity) -> float:
 
 
 def _outcome_consistency(runs: list[dict]) -> str:
+    """Whether the cell's scored runs agree. `runs` must already be scored."""
     passed = [bool(run["passed"]) for run in runs]
+    if not passed:
+        return "no_verdict"
     if all(passed):
         return "all_pass"
     if not any(passed):
@@ -176,8 +195,10 @@ def cell_metrics(
     stability contributes no columns at all when the experiment does not declare it.
     """
     first = runs[0]
-    n = len(runs)
-    c = sum(1 for run in runs if run["passed"])
+    scored_runs = scored(runs)
+    generated = _generated(runs)
+    n = len(scored_runs)
+    c = sum(1 for run in scored_runs if run["passed"])
 
     metrics = {
         "version": first["version"],
@@ -186,14 +207,20 @@ def cell_metrics(
         "prompt": first["prompt"],
         "category": first.get("category"),
         "difficulty": first.get("difficulty"),
+        # n is the pass metrics' denominator; n_runs is what was attempted.
+        "n_runs": len(runs),
         "n": n,
+        "n_no_response": len(runs) - len(generated),
+        "n_errors": len(generated) - n,
         "c": c,
-        "pass_rate": c / n,
+        "pass_rate": c / n if n else nan,
+        "no_response_rate": calculate_no_response_rate(runs),
+        "error_rate": calculate_error_rate(runs),
         "warn_rate": calculate_warn_rate(runs),
-        "outcome_consistency": _outcome_consistency(runs),
-        "check_agreement": check_agreement(runs),
-        "tool_trace_stability_jaccard": _pairwise_trace_stability(runs, _multiset_jaccard),
-        "tool_trace_stability_lcs": _pairwise_trace_stability(runs, _normalized_lcs),
+        "outcome_consistency": _outcome_consistency(scored_runs),
+        "check_agreement": check_agreement(scored_runs),
+        "tool_trace_stability_jaccard": _pairwise_trace_stability(generated, _multiset_jaccard),
+        "tool_trace_stability_lcs": _pairwise_trace_stability(generated, _normalized_lcs),
         "response_semantic_stability": semantic_stability,
     }
 
@@ -203,8 +230,8 @@ def cell_metrics(
     for k in K_VALUES:
         metrics[f"pass_at_{k}"] = pass_at_k_estimate(n, c, k)
 
-    for key in _numeric_keys(runs):
-        values = [run[key] for run in runs]
+    for key in _numeric_keys(generated):
+        values = [run[key] for run in generated]
         mean = nanmean(values)
         spread = sd(values)
         metrics[f"{key}_mean"] = mean
@@ -214,9 +241,9 @@ def cell_metrics(
         metrics[f"{key}_max"] = max(values)
 
     if spec is not None:
-        metrics["field_presence_agreement"] = field_presence_agreement(runs, spec)
+        metrics["field_presence_agreement"] = field_presence_agreement(generated, spec)
         for field in spec.enums:
-            values = [run.get(f"enum_{field}") for run in runs]
+            values = [run.get(f"enum_{field}") for run in generated]
             counts = Counter(v for v in values if v is not None)
             metrics[f"enum_{field}_mode"] = counts.most_common(1)[0][0] if counts else None
             metrics[f"enum_{field}_distinct"] = len(counts)
@@ -281,9 +308,14 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
         "model": first["model"],
         "prompt": first["prompt"],
         "n_runs": len(records),
+        "n_scored": len(scored(records)),
+        "n_no_response": len(records) - len(_generated(records)),
+        "n_errors": len(_generated(records)) - len(scored(records)),
         "n_cells": len(cells),
         "pass_rate": calculate_pass_rate(records),
         "warn_rate": calculate_warn_rate(records),
+        "no_response_rate": calculate_no_response_rate(records),
+        "error_rate": calculate_error_rate(records),
     }
 
     for k in K_VALUES:
@@ -297,7 +329,7 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     metrics["flakiness_gap"] = metrics[f"pass_at_{K_VALUES[-1]}"] - metrics["pass_at_1"]
 
     consistency = Counter(cell["outcome_consistency"] for cell in cells)
-    for label in ("all_pass", "all_fail", "mixed"):
+    for label in ("all_pass", "all_fail", "mixed", "no_verdict"):
         metrics[f"cells_{label}"] = consistency.get(label, 0)
 
     # Stability measures average over cells, skipping cells where they are
@@ -316,7 +348,7 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     # Within-cell sd is run-to-run noise for a fixed task; between-cell sd is
     # how much the cases differ. Collapsing them into one number would hide
     # which of the two a configuration is actually varying in.
-    for key in _numeric_keys(records):
+    for key in _numeric_keys(_generated(records)):
         cell_means = [cell[f"{key}_mean"] for cell in cells if f"{key}_mean" in cell]
         # Mean of cell means, not of runs
         metrics[f"{key}_mean"] = nanmean(cell_means)
@@ -325,6 +357,7 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
         )
         metrics[f"{key}_between_cell_sd"] = sd(cell_means)
 
+    # Unscored runs still burned tokens, so cost covers every attempt.
     costs = [record["cost_usd"] for record in records if "cost_usd" in record]
     if costs and len(costs) == len(records):
         metrics["cost_usd_total"] = sum(costs)
@@ -361,17 +394,22 @@ def case_metrics(records: list[dict], cells: list[dict]) -> dict:
         "category": first.get("category"),
         "difficulty": first.get("difficulty"),
         "n_runs": len(records),
+        "n_scored": len(scored(records)),
         "n_versions": len({record["version"] for record in records}),
         "n_cells": len(cells),
         "pass_rate": calculate_pass_rate(records),
         "warn_rate": calculate_warn_rate(records),
+        "no_response_rate": calculate_no_response_rate(records),
+        "error_rate": calculate_error_rate(records),
         "pass_at_1": calculate_pass_at_k(records, 1),
         "cells_all_pass": consistency.get("all_pass", 0),
         "cells_all_fail": consistency.get("all_fail", 0),
         "cells_mixed": consistency.get("mixed", 0),
+        "cells_no_verdict": consistency.get("no_verdict", 0),
     }
+    verdict_cells = metrics["n_cells"] - metrics["cells_no_verdict"]
     metrics["fails_on_every_version"] = bool(
-        cells and metrics["cells_all_fail"] == metrics["n_cells"]
+        verdict_cells and metrics["cells_all_fail"] == verdict_cells
     )
     top = Counter(
         name for record in records for name in (record.get("failed_check_names") or [])
@@ -399,9 +437,10 @@ def case_table(records: list[dict], cells: list[dict]) -> list[dict]:
 def evaluator_stats(records: list[dict]) -> dict:
     """Pass/total per evaluator. An evaluator passes a run when all of its
     own checks pass, independent of the other evaluators' verdicts.
+    Unscored runs are skipped.
     """
     stats: dict[str, dict] = defaultdict(lambda: {"total": 0, "passed": 0})
-    for record in records:
+    for record in scored(records):
         for evaluator, checks in (record.get("evaluator_checks") or {}).items():
             stats[evaluator]["total"] += 1
             if all(checks.values()):
@@ -485,8 +524,11 @@ def _rate_by(records: list[dict], key: str) -> dict:
     return {
         value: {
             "n_runs": len(rows),
+            "n_scored": len(scored(rows)),
             "pass_rate": calculate_pass_rate(rows),
             "warn_rate": calculate_warn_rate(rows),
+            "no_response_rate": calculate_no_response_rate(rows),
+            "error_rate": calculate_error_rate(rows),
         }
         for value, rows in sorted(grouped.items())
     }

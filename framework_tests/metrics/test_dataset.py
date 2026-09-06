@@ -249,3 +249,44 @@ def test_cells_groups_by_version_and_case(tmp_path, monkeypatch) -> None:
     grouped = cells(load_run_records(config))
     assert set(grouped) == {("v1", "c1"), ("v1", "c2"), ("v2", "c1"), ("v2", "c2")}
     assert all(len(runs) == 2 for runs in grouped.values())
+
+
+def unscored_processed_row(
+    version: str, case_id: str, run: int, status: str = "no_response"
+) -> dict:
+    """A run that was recorded but never scored."""
+    row = processed_row(version, case_id, run)
+    row.update(
+        status=status, passed=None, checks={},
+        error="Timeout: request timed out",
+    )
+    return row
+
+
+def test_a_full_but_under_measured_cell_is_reported(tmp_path, monkeypatch) -> None:
+    raw = [raw_row("v1", c, r) for c in ("c1", "c2") for r in (1, 2)]
+    processed = [processed_row("v1", "c1", 1), unscored_processed_row("v1", "c1", 2)]
+    processed += [processed_row("v1", "c2", r) for r in (1, 2)]
+    config = build(tmp_path, monkeypatch, raw, processed)
+
+    with pytest.raises(IntegrityError) as excinfo:
+        load_run_records(config)
+
+    message = str(excinfo.value)
+    assert "fewer than 2 scored runs" in message
+    assert "v1/c1=1" in message
+    assert "v1/c2" not in message
+    # the grid itself is complete, so the run-count gate stays quiet
+    assert "cells without exactly 2 runs" not in message
+
+
+def test_the_unscored_fields_survive_the_join(tmp_path, monkeypatch) -> None:
+    raw = [raw_row("v1", c, r) for c in ("c1", "c2") for r in (1, 2)]
+    processed = [processed_row("v1", c, r) for c in ("c1", "c2") for r in (1, 2)]
+    processed[0] = unscored_processed_row("v1", "c1", 1)
+    config = build(tmp_path, monkeypatch, raw, processed)
+
+    records = load_run_records(config, allow_incomplete=True)
+
+    unscored = [r for r in records if r["status"] == "no_response"][0]
+    assert unscored["error"] == "Timeout: request timed out"

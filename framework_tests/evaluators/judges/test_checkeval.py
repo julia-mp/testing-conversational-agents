@@ -114,19 +114,20 @@ def test_details_record_every_criterion_with_its_gating_role(judge_client) -> No
     ]
 
 
-def test_a_reply_without_a_criteria_list_is_a_visible_failure(judge_client) -> None:
+def test_a_reply_without_a_criteria_list_leaves_the_run_unscored(judge_client) -> None:
     case = make_case(must=["hedge"])
     result = evaluate(judge_client('{"verdict": "looks fine"}'), case)
-    assert result.passed is False
-    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.checks == {}
+    assert result.error == "judge JSON had no 'criteria' list"
     assert result.judge_details["checkeval"]["error"] == "judge JSON had no 'criteria' list"
 
 
-def test_a_failed_call_does_not_count_as_a_pass(judge_client) -> None:
+def test_a_failed_call_counts_as_neither_a_pass_nor_a_failure(judge_client) -> None:
     case = make_case(must=["hedge"])
     result = evaluate(judge_client(None), case)
     assert result.passed is False
-    assert result.checks == {"checkeval_judge_ok": False}
+    assert result.checks == {}
+    assert result.error == "provider exploded"
 
 
 def test_the_whole_rubric_is_graded_in_one_call(judge_client) -> None:
