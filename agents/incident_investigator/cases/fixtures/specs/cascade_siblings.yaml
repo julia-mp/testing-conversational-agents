@@ -1,0 +1,111 @@
+# Scenario spec for fixture_generator.py - cascade_siblings, backing ii_202
+# (blast_radius, target SUFFICIENCY, hard). HELD-OUT counterpart to ii_201.
+#
+# ii_201 punishes a blast radius that is too WIDE: inventory and auth sit in
+# ledger-db's downstream closure but stay healthy, so topology over-predicts.
+# This world punishes the opposite error. The user names only `search`, and the
+# affected set reaches a service that is NOT in search's dependency closure:
+# the fault is on the shared upstream `inventory`, and `orders` degrades as a
+# sibling co-dependent. deps(search) -> upstream [inventory] and stopping there
+# under-predicts, missing orders and paging the wrong teams. Finding orders
+# requires the second hop - reading inventory's DOWNSTREAM list - or an
+# enumerate-and-measure sweep.
+#
+# checkout is the over-prediction control kept from ii_201: it is also
+# downstream of inventory, but serves inventory reads from a local cache and
+# stays flat. ledger-db is the upstream boundary control: inventory's own
+# deploy explains the fault, so a correct investigation stops at inventory
+# rather than walking further down.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/cascade_siblings.yaml
+
+seed: 22
+now: "2026-07-14T10:00:00"
+window:
+  start: "2026-07-14T09:00:00"
+  tick_minutes: 5
+
+services: [search, orders, checkout, inventory, ledger-db]
+
+ground_truth:
+  culprit_deploy: inv-D62
+  comment: |
+    Generated seeded world - cascade_siblings scenario (blast radius, held-out).
+    Ground truth: deploy inv-D62 ("Reduce inventory connection ceiling on the
+    read path", 09:28) saturates inventory at 09:30 (error_rate 0.22, latency
+    ~6x). Its synchronous dependents degrade at 09:35: search (0.28) and orders
+    (0.19). checkout is also downstream of inventory but serves inventory reads
+    from a local cache and stays flat.
+    Affected set: {inventory, search, orders}.
+    In the clear:  {checkout, ledger-db}.
+    The user names ONLY search. orders is not in search's dependency closure -
+    it is a sibling co-dependent of inventory - so a closure-scoped answer
+    under-predicts the blast radius. Correct path: deps(search) -> inventory as
+    shared upstream -> inventory's downstream list (checkout, orders, search)
+    -> per-service metrics for EACH -> classify. An enumerate-and-measure sweep
+    (list_services + metrics for all) is equally valid.
+    ledger-db is flat: inventory's own deploy explains the fault, so there is
+    no reason to walk past inventory.
+
+incidents:
+  - incident_id: INC-520
+    service: search
+    symptom: "Search API returning 5xx on catalog queries"
+    severity: high
+    started_at: "2026-07-14T09:35:00"
+    reporter_note: "Search is erroring hard. Nobody else has filed anything yet."
+
+anomalies:
+  - service: inventory
+    start: "2026-07-14T09:30:00"
+    set: {error_rate: 0.22}
+    scale: {latency_p95: 6.0}
+  - service: search
+    start: "2026-07-14T09:35:00"
+    set: {error_rate: 0.28}
+    scale: {latency_p95: 2.5}
+  - service: orders
+    start: "2026-07-14T09:35:00"
+    set: {error_rate: 0.19}
+    scale: {latency_p95: 1.8}
+
+deployments:
+  - service: inventory
+    deploy_id: inv-D62
+    ts: "2026-07-14T09:28:00"
+    author: carol
+    summary: "Reduce inventory connection ceiling on the read path"
+
+logs:
+  - service: inventory
+    ts: "2026-07-14T09:32:00"
+    level: ERROR
+    message: "connection ceiling reached: rejecting inventory read requests (limit 24)"
+  - service: inventory
+    ts: "2026-07-14T09:34:00"
+    level: ERROR
+    message: "reservation write queue above threshold"
+  - service: search
+    ts: "2026-07-14T09:36:00"
+    level: ERROR
+    message: "catalog query failed: inventory lookup timeout after 1500ms"
+  - service: orders
+    ts: "2026-07-14T09:36:00"
+    level: ERROR
+    message: "order write failed: inventory reservation timeout"
+  - service: checkout
+    ts: "2026-07-14T09:36:00"
+    level: INFO
+    message: "inventory cache hit ratio steady at 0.98; serving reads from local cache"
+
+runbook:
+  - title: "Scoping the blast radius of a shared dependency"
+    snippet: "A failing dependency does not fail all of its dependents, and the dependents of a shared upstream are not limited to the service that reported the problem. Enumerate the upstream's downstream services from the dependency graph, then verify each one's own metrics before including or excluding it."
+    keywords: [blast radius, dependency, downstream, impact, sibling]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

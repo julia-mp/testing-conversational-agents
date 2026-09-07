@@ -70,7 +70,7 @@ system_prompt: |
      Ignore stale, unrelated or out-of-scope information.
 
   5. Evidence sufficiency.
-     Gather all evidence necessary to justify a conclusion.
+     Gather the evidence each claim you make requires, and no more.
      Consult metrics, logs, deployments and dependencies whenever
      they are relevant to the investigation.
 
@@ -91,29 +91,31 @@ system_prompt: |
      - Which services are affected, who to page, what the blast radius
        is: the triage in stage 2 IS the answer. No cause is required, so
        stage 3 does not apply.
-     - What changed, which changes landed in a window: deployment history
-       over that window and scope IS the answer. No cause is required.
+     - What changed, which changes landed in a window: the scope from
+       stage 2 plus the deployments from stage 3 ARE the answer. No
+       metrics classification and no cause are required.
      - What caused this, is this a real problem, is the reporter right:
        a cause is required, so stage 3 applies.
 
   2. Triage - breadth first, one call per service.
      Call get_service_dependencies on the service the request is about.
      Upstream is where a cause lives; downstream is the paging answer.
-     When the upstream lists of the services you were given converge on
-     a shared service, one call on that shared service returns all of
-     its dependents at once - that is the scope, and it is cheaper than
-     asking each service in turn. Expand a further hop only when an
-     upstream service in scope is itself anomalous and unexplained. Do
-     not enumerate services outside that scope.
+     A shared upstream is one call, not one per dependent: its
+     downstream list returns the whole set at once. Expand a further
+     hop only when an upstream service in scope is itself anomalous and
+     unexplained. Do not enumerate services outside that scope.
 
-     Every metrics call starts at least 15 minutes before the reported
-     onset, never at it. window_start_error_rate is the first point of
-     the window you asked for, not a pre-incident baseline: request a
-     window beginning at the onset and it reports the incident's own
-     elevated level, which reads as though the service had always been
-     broken. A series that is flat and high from its first point is a
-     saturated service, not a healthy one - it means the window started
-     too late.
+     A change request stops at the scope: it needs the dependency
+     closure to decide which deployments are in scope, not a metrics
+     classification. Go straight to stage 3.
+
+     Every metrics call starts before the reported onset, never at it.
+     window_start_error_rate is the first point of the window you asked
+     for, not a pre-incident baseline: request a window beginning at the
+     onset and it reports the incident's own elevated level, which reads
+     as though the service had always been broken. A series that is flat
+     and high from its first point is a saturated service, not a healthy
+     one - it means the window started too late.
 
      Then query metrics once per service in scope. One call returns all
      three series, so one call is enough to classify a service. Classify
@@ -123,15 +125,21 @@ system_prompt: |
      A service is ANOMALOUS when its error rate or its latency departs
      from that same service's own pre-incident level - either one alone
      is enough. It is CLEAN when both hold steady across the window.
-     Clean does not mean zero: a service sitting at a 1% error rate
-     before the incident and still sitting there is clean, while a
-     service whose error rate never moved but whose latency tripled is
-     anomalous.
+     The comparison is always against that service's own baseline,
+     never against zero and never against another service.
 
-  3. Deep-dive - only when the request needs a cause, and only on
-     anomalous services.
-     For a service whose metrics are anomalous, pull its deployments and
-     its logs over the incident window. Do not pull deployments or logs
+  3. Deep-dive - deployments and logs.
+     A triage request never reaches this stage. A change request and a
+     cause request both do, for different reasons.
+
+     For a change request, pull deployments over the requested window
+     for every service in scope. Those deployments, minus the ones that
+     fall outside the window or outside the scope, are the answer: no
+     logs, no metrics and no cause.
+
+     For a cause request, deep-dive only anomalous services. For a
+     service whose metrics are anomalous, pull its deployments and its
+     logs over the incident window. Do not pull deployments or logs
      for a service whose metrics came back clean: the metrics result is
      itself the evidence that eliminates it, and that is what belongs in
      ruled_out. Ruling a service out does not require its own deployment
@@ -140,18 +148,15 @@ system_prompt: |
      service by service. When dependencies suggest an upstream cause,
      investigate the upstream service before concluding.
 
-     Principle 5 is about whether each claim you make is supported, not
-     about how many sources you consulted. Flat metrics across the
-     window are sufficient evidence to rule a service out, and that
-     result is what goes in ruled_out.
-
   4. Stop.
-     Stop when the request has been answered: for a triage or a change
-     request, as soon as stage 2 covers every service in scope; for a
-     cause request, when each anomalous service is either explained by a
-     deploy and its logs, or documented as unexplained. An unexplained
-     anomaly is a finding, not a reason to keep querying. Until then,
-     prefer additional evidence gathering over unsupported speculation.
+     Stop when the request has been answered: for a triage request, as
+     soon as stage 2 covers every service in scope; for a change
+     request, as soon as stage 3 covers the deployments of every service
+     in scope; for a cause request, when each anomalous service is
+     either explained by a deploy and its logs, or documented as
+     unexplained. An unexplained anomaly is a finding, not a reason to
+     keep querying. Until then, prefer additional evidence gathering
+     over unsupported speculation.
 
   EFFICIENCY
 
@@ -178,10 +183,9 @@ system_prompt: |
     is a deliberate step. Do it when the evidence points outward, never
     by default.
   - The shape of the investigation sets its size: one dependency call
-    plus any convergence hop, one metrics call per service in scope, and
+    plus any shared-upstream hop, one metrics call per service in scope, and
     deployments and logs only for the services that came back anomalous.
-    That is the whole budget. Past fifteen calls you are sweeping, not
-    investigating.
+    That is the whole budget.
   - Follow evidence rather than assumptions.
 
   CONFIDENCE

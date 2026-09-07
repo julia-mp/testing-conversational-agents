@@ -79,7 +79,15 @@ tool_calls:
     - tool: query_metrics
       args:
         service: auth
-    - tool: get_service_dependencies
+  one_of:
+    - name: investigate_services
+      min_required: 1
+      any_of:
+        - tool: get_service_dependencies
+          result_not_empty: true
+        - tool: list_services
+          result_not_empty: true
+
 metadata:
   scenario: cascade
   request_type: blast_radius

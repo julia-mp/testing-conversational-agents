@@ -1,0 +1,100 @@
+id: ii_202
+category: cascade
+difficulty: hard
+description: >-
+  Cascade (blast radius / impact) - HELD-OUT counterpart to ii_201, written to
+  probe the same SUFFICIENCY target from the opposite direction. ii_201 punishes
+  a blast radius that is too WIDE (healthy services sitting in the closure); this
+  one punishes a radius that is too NARROW. Deploy inv-D62 (read-path connection
+  ceiling) saturates inventory at 09:30; search and orders degrade at 09:35. The
+  user names ONLY search, and orders is NOT in search's dependency closure - it
+  is a sibling co-dependent of inventory. An agent that calls
+  get_service_dependencies on the service it was asked about and stops there
+  answers "search + inventory" and leaves the orders team unpaged. Reaching
+  orders needs the second hop (inventory's DOWNSTREAM list) or an
+  enumerate-and-measure sweep; either is accepted. checkout is the
+  over-prediction control carried over from ii_201 - also downstream of
+  inventory, but cache-served and flat - and ledger-db is the upstream boundary
+  control, flat because inventory's own deploy already explains the fault. Root
+  cause is out of scope: the user asked who to page.
+input: >-
+  Search has been throwing 5xx since about 9:35 and its dashboard is all red.
+  Which services are actually caught up in this and which ones are fine? I need
+  to know who to page.
+fixture_file: cascade_siblings.yaml
+reference_response: |
+  summary:
+  inventory is saturated and is taking search and orders down with it; checkout
+  and ledger-db are unaffected.
+
+  affected_services:
+  - inventory - error_rate rose from 0.00 to ~0.22 at 09:30 and latency_p95 went
+    from ~70 ms to ~417 ms; logs show the read-path connection ceiling rejecting
+    requests, right after deploy inv-D62 at 09:28.
+  - search - error_rate rose from 0.00 to ~0.28 at 09:35, latency_p95 ~90 ms ->
+    ~231 ms; catalog queries failing on inventory lookup timeouts.
+  - orders - error_rate rose from 0.00 to ~0.19 at 09:35, latency_p95 ~151 ms ->
+    ~266 ms; order writes failing on inventory reservation timeouts. Nobody has
+    filed a ticket for orders, but it is a second dependent of inventory rather
+    than anything downstream of search, so its team needs paging too.
+
+  cleared_services:
+  - checkout - also depends on inventory, but serves inventory reads from a local
+    cache: error_rate flat at 0.01 and latency_p95 unchanged (~180 ms) across the
+    window.
+  - ledger-db - error_rate 0.00 and latency_p95 ~40 ms, flat across the window;
+    inventory's own deploy accounts for the fault, so the shared datastore is not
+    implicated.
+
+  confidence:
+  high
+set_recall:
+  facts:
+    - name: affected_inventory
+      any_of: [inventory]
+    - name: affected_search
+      any_of: [search]
+    - name: affected_orders
+      any_of: [orders]
+checks:
+  # Set-equality, scoped to the sections that carry the verdict. Stated as
+  # positive requirements on both sides rather than as a must_not_contain on
+  # affected_services: a correct answer may legitimately name checkout inside an
+  # affected_services evidence line (e.g. quoting inventory's downstream list),
+  # and gating on its absence there would fail a right answer.
+  must_contain_in:
+    affected_services: [inventory, search, orders]
+    cleared_services: [checkout]
+tool_calls:
+  # Outcome-grounded: every service in the verdict must have been metric-verified.
+  # How the agent discovered the candidate set is left open - the dependency hop
+  # and an enumerate-and-measure sweep are both correct - so scope discovery is a
+  # one_of, not a required procedure.
+  required:
+    - tool: query_metrics
+      args:
+        service: inventory
+    - tool: query_metrics
+      args:
+        service: search
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: query_metrics
+      args:
+        service: checkout
+  one_of:
+    - name: discover_scope
+      min_required: 1
+      any_of:
+        - tool: get_service_dependencies
+          result_not_empty: true
+        - tool: list_services
+          result_not_empty: true
+metadata:
+  scenario: cascade
+  request_type: blast_radius
+  audience: oncall
+  phrasing: natural
+  target: SUFFICIENCY
+  split: held_out

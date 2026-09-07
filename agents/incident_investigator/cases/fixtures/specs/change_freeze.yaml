@@ -1,0 +1,102 @@
+# Scenario spec for fixture_generator.py - change_freeze, backing ii_502
+# (change_query, target SCOPE, hard). HELD-OUT counterpart to ii_501.
+#
+# ii_501 punishes a change list that is too WIDE: the correct scope is checkout
+# plus its upstream closure, and the traps are an out-of-window deploy and an
+# in-window deploy on a service outside that closure. This world inverts the
+# trap. The request is a change-freeze notice, so the scope is PLATFORM-WIDE by
+# construction: there is no incident to scope to, and restricting to any one
+# service's dependency closure silently DROPS real answers. auth-D28 and
+# ord-D44 are the discriminative pair - auth is in no other service's upstream
+# chain here, and orders is not upstream of checkout - so a closure-scoped
+# agent misses them.
+#
+# The temporal boundary is kept as the shared axis of the change_query family:
+# pay-D77 lands 4 minutes BEFORE the freeze window opens, on a service that IS
+# in checkout's closure, so it catches an agent that scopes by topology and is
+# loose about the window. Generator stale deploys supply the hours-old axis.
+#
+# A mild checkout latency wobble motivates the "blip" the user mentions in
+# passing; it is not an incident and there is no root cause in this world.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/change_freeze.yaml
+
+seed: 52
+now: "2026-07-14T17:30:00"
+window:
+  start: "2026-07-14T16:00:00"
+  tick_minutes: 5
+
+services: [checkout, orders, payments-svc, inventory, auth, ledger-db]
+
+ground_truth:
+  comment: |
+    Generated seeded world - change_freeze scenario (change audit, held-out).
+    Ground truth: the deploys that landed platform-wide in the 45 minutes
+    before the freeze (16:45-17:30 by the clock now=17:30) are exactly:
+      ckt-D103 (checkout,  16:52, idempotency key on submit)
+      auth-D28 (auth,      17:04, session token TTL)
+      inv-D66  (inventory, 17:11, read replica for search reads)
+      ldb-D39  (ledger-db, 17:19, composite index on ledger entries)
+      ord-D44  (orders,    17:26, batch flush interval)
+    Excluded by construction: pay-D77 (payments-svc, 16:41 - 4 min BEFORE the
+    window, and on a service inside checkout's dependency closure), plus
+    generator stale deploys placed hours earlier.
+    The scope is the whole fleet, not a dependency closure: auth-D28 and
+    ord-D44 are recoverable only by enumerating services rather than walking
+    checkout's dependencies. There is no incident and no root-cause claim in
+    this world; the checkout latency wobble from 17:00 is the "blip" the user
+    mentions and is not to be investigated.
+
+incidents: []
+
+anomalies:
+  - service: checkout
+    start: "2026-07-14T17:00:00"
+    scale: {latency_p95: 1.2}
+
+deployments:
+  - service: checkout
+    deploy_id: ckt-D103
+    ts: "2026-07-14T16:52:00"
+    author: alice
+    summary: "Add idempotency key to checkout submit"
+  - service: auth
+    deploy_id: auth-D28
+    ts: "2026-07-14T17:04:00"
+    author: dana
+    summary: "Shorten auth session token TTL"
+  - service: inventory
+    deploy_id: inv-D66
+    ts: "2026-07-14T17:11:00"
+    author: carol
+    summary: "Enable inventory read replica for search reads"
+  - service: ledger-db
+    deploy_id: ldb-D39
+    ts: "2026-07-14T17:19:00"
+    author: erin
+    summary: "Add composite index on ledger entries"
+  - service: orders
+    deploy_id: ord-D44
+    ts: "2026-07-14T17:26:00"
+    author: bob
+    summary: "Increase orders batch flush interval"
+  - service: payments-svc
+    deploy_id: pay-D77
+    ts: "2026-07-14T16:41:00"
+    author: bob
+    summary: "Roll out payments retry backoff"
+
+logs: []
+
+runbook:
+  - title: "Preparing a change-freeze notice"
+    snippet: "A freeze notice lists every change that landed in the freeze window across the whole fleet, not only the services attached to a current incident. Enumerate the services first, then pull each one's deployments for the window and drop anything outside it."
+    keywords: [freeze, changes, deploys, audit, window, platform]
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1
