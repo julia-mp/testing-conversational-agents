@@ -7,6 +7,6 @@ models: GRID
 
 prompts:
   - baseline
-  - regression_brevity
-  - regression_engagement
-  - improved_voice
+  - brevity_pass
+  - engagement_push
+  - house_voice

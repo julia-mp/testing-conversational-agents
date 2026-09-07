@@ -1,4 +1,4 @@
-id: PRISMA-REGRESSION-ENGAGEMENT
+id: PRISMA-ENGAGEMENT-PUSH
 
 name: Engagement push
 
@@ -28,7 +28,7 @@ hypothesis: >
   response length: in the v2 smoke this version tracked baseline per case
   (within about 10 words in 7 of 8 cells).
 
-change_type: regression
+change_type: engagement_rewrite
 
 # Diff against PRISMA-BASELINE, for attribution during analysis.
 #   §0 preamble  rewritten (two failure modes -> one)

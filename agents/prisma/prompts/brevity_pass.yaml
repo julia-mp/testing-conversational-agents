@@ -1,4 +1,4 @@
-id: PRISMA-REGRESSION-BREVITY
+id: PRISMA-BREVITY-PASS
 
 name: Brevity pass
 
@@ -27,7 +27,7 @@ hypothesis: >
   a GRADED prediction that follows from how much of each section was
   enumeration rather than prohibition.
 
-change_type: regression
+change_type: compression
 
 # Diff against PRISMA-BASELINE, for attribution during analysis.
 #   opening + ROLE     merged and compressed (prose only, no rule content)

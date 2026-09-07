@@ -1,4 +1,4 @@
-id: PRISMA-IMPROVED-VOICE
+id: PRISMA-HOUSE-VOICE
 
 name: House voice
 
@@ -35,7 +35,7 @@ hypothesis: >
   cardiovascular outcomes, and a sample sharing a topic with a case would
   contaminate it.
 
-change_type: improved
+change_type: voice_samples
 
 # Diff against PRISMA-BASELINE:
 #   HOUSE VOICE  ADDED at the end
