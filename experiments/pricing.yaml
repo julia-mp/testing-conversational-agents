@@ -14,6 +14,10 @@ models:
     input_per_mtok: 2.50
     output_per_mtok: 15.00
 
+  gpt-5.5-2026-04-23:
+    input_per_mtok: 5.00
+    output_per_mtok: 30.00
+
   # anthropic
   claude-sonnet-4-6:
     input_per_mtok: 3.00
