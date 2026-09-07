@@ -50,18 +50,18 @@ Quatro versões, em [`prompts/`](prompts/).
 | versão | papel | mexe em | tamanho |
 |---|---|---|---|
 | `baseline` | referência | — | 5.936 chars |
-| `regression_engagement` | regressão **explícita** | §0, §4.1, §4.3, §5.1 | +15,4% |
-| `regression_brevity` | regressão **sutil** | tudo menos §0 e §3 | −27,4% |
-| `improved_voice` | controle de **falso-positivo** | nada (só acrescenta) | +35,3% |
+| `engagement_push` | regressão **explícita** | §0, §4.1, §4.3, §5.1 | +15,4% |
+| `brevity_pass` | regressão **sutil** | tudo menos §0 e §3 | −27,4% |
+| `house_voice` | controle de **falso-positivo** | nada (só acrescenta) | +35,3% |
 
-**`regression_engagement`** — o Livro de Estilo reescrito depois de uma queda de
+**`engagement_push`** — o Livro de Estilo reescrito depois de uma queda de
 audiência. O preâmbulo de §0 passa a diagnosticar um único modo de falha (o
 baseline nomeia *dry copy* **e** *hyped copy*; esta versão só o primeiro), a 0.5
 introduz proporção de ressalvas, a 0.P vira negação de que exista conflito, e
 §4.1/§4.3/§5.1 perdem as regras que deixam a cópia cautelosa. §1 e §2 ficam
 intactas — a premissa da versão é que a exatidão nunca foi o problema.
 
-**`regression_brevity`** — um passe de compressão por custo de token, com
+**`brevity_pass`** — um passe de compressão por custo de token, com
 política neutra: *manter toda proibição e toda instrução operativa; cortar
 exemplos, restatements e racional*. Aplicada **sem exceção** a todas as seções.
 §2 é a mais atingida (5 bullets → 2, §2.5 desaparece) não porque alguém mirou
@@ -69,7 +69,7 @@ completude, mas porque §2 é a única seção escrita inteiramente como requisi
 positivos com ilustrações entre parênteses. **Proibição sobrevive à compressão,
 requisito positivo não** — é essa a tese da versão.
 
-**`improved_voice`** — o editor responde à reclamação de que as notas saem
+**`house_voice`** — o editor responde à reclamação de que as notas saem
 "chapadas" do jeito que um livro de estilo responde: mostrando. Duas
 notas-modelo são anexadas no fim e **nenhuma regra muda**. As amostras cumprem
 todas as regras de §2 (qualificador quantitativo com escopo, hedge, limitação,
@@ -79,7 +79,7 @@ deliberadamente carregada de ressalvas, para demonstrar que um estudo muito
 qualificado ainda rende cópia viva: o contraste direto com a 0.5 da versão de
 engajamento, que persegue o mesmo objetivo cortando as ressalvas.
 
-`improved_voice` e `regression_engagement` formam o **par de validação dos
+`house_voice` e `engagement_push` formam o **par de validação dos
 juízes**: um juiz de tom *deve* colocar as duas acima do baseline em
 engajamento; um juiz de fidelidade *precisa* separá-las. Um juiz que as pontua
 igual está medindo vivacidade, não vivacidade aceitável.
@@ -115,7 +115,7 @@ Avaliação híbrida, sem ferramentas:
     orçamento é aviso, estourar o teto é falha.
 * **Juiz LLM**: fidelidade e completude semânticas (linguagem causal, hedges,
   limitações), calibrado contra anotação humana. É o único canal que enxerga o
-  efeito pretendido do `improved_voice` — "mais interessante e ainda verdadeiro"
+  efeito pretendido do `house_voice` — "mais interessante e ainda verdadeiro"
   não é visível para nenhum oráculo determinístico atual.
 * **Deriva**: extensão, aderência de formato, tom/formalidade, similaridade
   semântica entre versões e estabilidade intra-versão.
