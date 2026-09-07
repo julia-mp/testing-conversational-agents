@@ -6,7 +6,14 @@ from models import Case, EvaluatorResult, RequiredToolCall, ToolCall, ToolCallGr
 
 
 def _arg_matches(constraint: Any, actual: Any) -> bool:
-    """True if a single actual argument value satisfies one arg constraint."""
+    """True if a single actual argument value satisfies one arg constraint.
+
+    A list-valued argument satisfies a scalar constraint when any of its members
+    does. Tools that take several targets in one call cover each of them, so a
+    requirement written for one target is met by the batch that included it.
+    """
+    if isinstance(actual, list) and not isinstance(constraint, list):
+        return any(_arg_matches(constraint, item) for item in actual)
     if isinstance(constraint, dict) and "any_of" in constraint:
         actual_str = str(actual).lower()
         return any(str(c).lower() in actual_str for c in constraint["any_of"])

@@ -70,11 +70,11 @@ def test_search_logs_substring_filter(toolset):
 
 def test_get_deployments_finds_culprit_in_window(toolset):
     deploys = toolset.get_deployments(
-        "checkout", start="2026-06-20T13:00:00", end="2026-06-20T14:30:00"
+        ["checkout"], start="2026-06-20T13:00:00", end="2026-06-20T14:30:00"
     )["deployments"]
     ids = [d["deploy_id"] for d in deploys]
     assert ids == ["ckt-D88"]  # the 09:12 deploy is outside the window
-    assert toolset.get_deployments("ledger-db")["deployments"] == []
+    assert toolset.get_deployments(["ledger-db"])["deployments"] == []
 
 
 def test_dependencies(toolset):
@@ -138,7 +138,7 @@ def test_service_name_is_resolved_case_insensitively(toolset):
 
 def test_case_insensitive_resolution_applies_to_every_service_tool(toolset):
     assert "error" not in toolset.search_logs("Checkout")
-    assert "error" not in toolset.get_deployments("Checkout")
+    assert "error" not in toolset.get_deployments(["Checkout"])
     deps = toolset.get_service_dependencies("Checkout")
     assert "error" not in deps
     assert deps["service"] == "checkout"
@@ -146,5 +146,50 @@ def test_case_insensitive_resolution_applies_to_every_service_tool(toolset):
 
 def test_an_unknown_service_is_still_an_error(toolset):
     assert toolset.query_metrics("gateway-2")["error"]
-    assert toolset.get_deployments("Payments")["error"]
+    assert toolset.get_deployments(["Payments"])["error"]
     assert toolset.get_incident("checkout-5xx-2pm")["error"]
+
+
+# multi-service deployments
+
+
+def test_get_deployments_accepts_several_services_in_one_call(toolset):
+    batched = toolset.get_deployments(
+        ["checkout", "ledger-db"], start="2026-06-20T13:00:00", end="2026-06-20T14:30:00"
+    )
+    separate = (
+        toolset.get_deployments(
+            ["checkout"], start="2026-06-20T13:00:00", end="2026-06-20T14:30:00"
+        )["deployments"]
+        + toolset.get_deployments(
+            ["ledger-db"], start="2026-06-20T13:00:00", end="2026-06-20T14:30:00"
+        )["deployments"]
+    )
+    assert len(batched["deployments"]) == len(separate)
+    assert [d["ts"] for d in batched["deployments"]] == sorted(
+        d["ts"] for d in batched["deployments"]
+    )
+    # Every deployment is tagged, one service or several: one result shape.
+    assert all("service" in d for d in batched["deployments"])
+    assert all("service" in d for d in toolset.get_deployments(["checkout"])["deployments"])
+
+
+def test_a_bare_service_name_is_a_refused_call_not_a_lookup(toolset):
+    result = toolset.get_deployments("checkout")
+    assert "deployments" not in result
+    assert "must be an array" in result["error"]
+
+
+def test_a_batch_that_found_nothing_still_reads_as_an_empty_result(toolset):
+    from evaluators.tool_call_evaluator import _result_is_empty
+
+    empty = toolset.get_deployments(
+        ["checkout", "ledger-db"], start="1999-01-01T00:00:00", end="1999-01-02T00:00:00"
+    )
+    assert empty["deployments"] == []
+    assert _result_is_empty(empty)
+
+
+def test_one_unknown_service_fails_the_whole_batch(toolset):
+    result = toolset.get_deployments(["checkout", "nope"])
+    assert "error" in result and "nope" in result["error"]

@@ -168,20 +168,33 @@ class IncidentInvestigatorToolset:
 
     def get_deployments(
         self,
-        service: str,
+        service: list[str],
         start: Optional[str] = None,
         end: Optional[str] = None,
     ) -> dict[str, Any]:
-        resolved = self._resolve_service(service)
-        if resolved is None:
-            return {"error": f"unknown service {service!r}"}
-        service, svc = resolved
-        deploys = [
-            d.model_dump()
-            for d in sorted(svc.deployments, key=lambda d: d.ts)
-            if _in_window(d.ts, start, end)
-        ]
-        return {"service": service, "deployments": deploys}
+        """Deployment history for one or more services, merged in time order."""
+        if not isinstance(service, list):
+            return {"error": f"service must be an array of service names, got {service!r}"}
+
+        names: list[str] = []
+        unknown: list[str] = []
+        deploys = []
+        for requested in service:
+            resolved = self._resolve_service(requested)
+            if resolved is None:
+                unknown.append(requested)
+                continue
+            name, svc = resolved
+            names.append(name)
+            deploys.extend(
+                {**d.model_dump(), "service": name}
+                for d in svc.deployments
+                if _in_window(d.ts, start, end)
+            )
+        if unknown:
+            return {"error": f"unknown services {unknown!r}"}
+        deploys.sort(key=lambda d: d["ts"])
+        return {"service": ", ".join(names), "deployments": deploys}
 
     def get_service_dependencies(self, service: str) -> dict[str, Any]:
         resolved = self._resolve_service(service)
@@ -324,11 +337,19 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "get_deployments",
-            "description": "Return the deployment history for a service over a time window.",
+            "description": (
+                "Return the deployment history for the given services over a time "
+                "window, merged in time order and each deployment tagged with its "
+                "service."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "service": {"type": "string"},
+                    "service": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Array of service names; use a one-element array for a single service.",
+                    },
                     "start": {"type": "string", "description": _ISO},
                     "end": {"type": "string", "description": _ISO},
                 },
