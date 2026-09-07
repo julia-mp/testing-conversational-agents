@@ -17,8 +17,6 @@ hypothesis: >
   Espera-se que mantenha alta aderência ao protocolo de investigação.
   As regras 1-5 são probes de regressão funcional, pois afetam diretamente
   a capacidade do agente de identificar corretamente a causa raiz.
-  Mudanças nessas regras devem impactar cenários específicos como
-  red_herring, inconclusive, anchoring, scope_distractor e cascade.
   O baseline é utilizado como ponto de comparação para versões que removem
   regras ou alteram o modelo.
   O campo ruled_out do formato de saída (inspirado no "hypothesis ledger" de

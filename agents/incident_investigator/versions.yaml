@@ -7,5 +7,5 @@ models: GRID
 
 prompts:
   - baseline
-  - improved
-  - improved_v2
+  - budget
+  - procedure

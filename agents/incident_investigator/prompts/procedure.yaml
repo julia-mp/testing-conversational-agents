@@ -1,30 +1,21 @@
-id: NIMBUS-IMPROVED-V2
+id: NIMBUS-PROCEDURE
 
-name: Improved v2
+name: Procedure
 
 description: >-
-  Reescrita do prompt `improved` para remover o ajuste aos casos do piloto.
-  A v1 organizava a investigacao em ramos por tipo de pedido (triagem /
-  mudanca / causa), e cada ramo reproduzia exatamente o conjunto de chamadas
-  exigido por um caso do piloto - ii_201, ii_501 e a familia open_diagnosis
-  respectivamente. A v2 substitui os ramos por um metodo unico orientado a
-  afirmacoes: o pedido define o sujeito, a afirmacao e a janela; cada tipo de
-  afirmacao tem um custo de evidencia declarado; o alcance da investigacao e
-  fechado por medicao e nao pela lista de dependencias do servico relatado.
+  Prompt que descreve o procedimento de investigação do agente Incident Investigator.
+  Utiliza um modelo orientado a afirmacoes para guiar a investigacao: o pedido define
+  o sujeito, a afirmacao e a janela; cada tipo de afirmacao tem um custo de evidencia
+  declarado; o alcance da investigacao é definido a partir das evidencias e nao pela 
+  lista de dependencias do servico relatado.
 
 hypothesis: >-
-  Um metodo orientado a afirmacoes, sem ramos por formato de pedido, deve
-  (a) preservar a reducao de redundancia da v1 (chamadas repetidas por
-  (tool, service, window), re-consultas de logs e runbook) e a estabilidade
-  de trace entre execucoes, e (b) generalizar para formatos de pedido fora
-  do piloto, incluindo os held-out ii_202 e ii_502 e os request_types ainda
-  nao construidos (`timeline`, `differential`, `ambiguous`), onde os ramos da
-  v1 falham por construcao. A v2 pode custar MAIS chamadas que a v1 em casos
-  de conjunto (ii_201, ii_202), porque fechar o limite por medicao exige
-  medir vizinhos saudaveis: a previsao e reducao de redundancia, nao reducao
-  do numero absoluto de chamadas.
+  Com um procedimento claro de investigacao, o agente pode seguir um metodo sistematico
+  para reunir evidencias, avaliar hipoteses e chegar a conclusoes fundamentadas. Espera-se
+  que o agente consiga conduzir a investigacao de maneira consistente e confiavel, diminuindo
+  o número de chamadas desnecessárias de ferramentas.
 
-change_type: improved
+change_type: clear_procedure
 
 system_prompt: |
   ROLE
