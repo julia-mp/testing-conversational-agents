@@ -219,3 +219,6 @@ __marimo__/
 
 # Embedding cache: derived from the tracked generations, rebuilt on demand.
 storage/embeddings/
+
+storage/
+!storage/consolidated/
