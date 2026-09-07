@@ -1,0 +1,91 @@
+from types import SimpleNamespace
+
+import pytest
+
+import core.client as client_module
+from core.client import LiteLLMClient
+
+TOOLS = [{"type": "function", "function": {"name": "peek", "parameters": {}}}]
+
+
+def _tool_call(call_id: str = "c1"):
+    return SimpleNamespace(
+        id=call_id,
+        function=SimpleNamespace(name="peek", arguments="{}"),
+    )
+
+
+def _response(*, content=None, tool_calls=None, finish_reason="stop"):
+    return SimpleNamespace(
+        model="stub/model",
+        usage=SimpleNamespace(prompt_tokens=1, completion_tokens=1),
+        choices=[
+            SimpleNamespace(
+                message=SimpleNamespace(content=content, tool_calls=tool_calls),
+                finish_reason=finish_reason,
+            )
+        ],
+    )
+
+
+def _run(monkeypatch, completions, **kwargs):
+    """Drive one generation over a scripted sequence of provider responses."""
+    calls = iter(completions)
+
+    def fake_completion(**_):
+        return next(calls)
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    return LiteLLMClient().generate(
+        system_prompt="s",
+        user_message="u",
+        model="stub/model",
+        tools=TOOLS,
+        tool_dispatcher=lambda name, args: {"ok": True},
+        **kwargs,
+    )
+
+
+def test_agent_that_stops_on_its_own_is_not_flagged(monkeypatch):
+    result = _run(
+        monkeypatch,
+        [
+            _response(tool_calls=[_tool_call()]),
+            _response(content="done"),
+        ],
+        max_tool_steps=4,
+    )
+    assert result.response == "done"
+    assert result.tool_steps_exhausted is False
+    assert result.max_tool_steps == 4
+    assert len(result.tool_calls) == 1
+
+
+def test_run_cut_off_by_the_turn_cap_is_flagged(monkeypatch):
+    result = _run(
+        monkeypatch,
+        [
+            _response(tool_calls=[_tool_call()]),
+            _response(tool_calls=[_tool_call()]),
+            _response(content="forced answer"),
+        ],
+        max_tool_steps=2,
+    )
+    assert result.response == "forced answer"
+    assert result.error is None
+    assert result.tool_steps_exhausted is True
+    assert result.max_tool_steps == 2
+    assert len(result.tool_calls) == 2
+
+
+def test_parallel_calls_share_one_turn_index(monkeypatch):
+    result = _run(
+        monkeypatch,
+        [
+            _response(tool_calls=[_tool_call("a"), _tool_call("b"), _tool_call("c")]),
+            _response(content="done"),
+        ],
+        max_tool_steps=4,
+    )
+    assert [call.index for call in result.tool_calls] == [0, 0, 0]
+    assert result.tool_steps_exhausted is False

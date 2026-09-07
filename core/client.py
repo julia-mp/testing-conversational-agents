@@ -96,7 +96,7 @@ class LiteLLMClient:
         conversation_history: Optional[list] = None,
         tools: Optional[list] = None,
         tool_dispatcher: Optional[Callable[[str, dict], Any]] = None,
-        max_tool_steps: int = 16,
+        max_tool_steps: int = 40,
     ) -> AgentResponse:
         """
         Call the LLM and return a structured response model.
@@ -122,6 +122,7 @@ class LiteLLMClient:
             dropped_params["temperature"] = temperature
         tool_calls: list[ToolCall] = []
         final_answer_errors: list[str] = []
+        tool_steps_exhausted = False
         input_tokens = 0
         output_tokens = 0
         final_text: str | None = None
@@ -198,6 +199,7 @@ class LiteLLMClient:
             # Tool budget exhausted mid-investigation: force a final text
             # answer from the evidence gathered so far
             if final_text is None and use_tools and messages[-1]["role"] == "tool":
+                tool_steps_exhausted = True
                 final_messages = messages + [
                     {
                         "role": "user",
@@ -264,6 +266,8 @@ class LiteLLMClient:
                 error=error,
                 error_kind=error_kind,
                 tool_calls=tool_calls,
+                tool_steps_exhausted=tool_steps_exhausted,
+                max_tool_steps=max_tool_steps if use_tools else None,
                 dropped_params=dropped_params,
             )
         except Exception as e:
@@ -276,5 +280,7 @@ class LiteLLMClient:
                 # The call never came back
                 error_kind="transport",
                 tool_calls=tool_calls,
+                tool_steps_exhausted=tool_steps_exhausted,
+                max_tool_steps=max_tool_steps if use_tools else None,
                 dropped_params=dropped_params,
             )

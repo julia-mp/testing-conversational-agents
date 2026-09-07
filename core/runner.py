@@ -81,6 +81,8 @@ def run_generation_phase(
                     error_kind=result.error_kind,
                     timestamp=datetime.now(),
                     tool_calls=result.tool_calls,
+                    tool_steps_exhausted=result.tool_steps_exhausted,
+                    max_tool_steps=result.max_tool_steps,
                 )
                 save_results(config.name, execution, run_id)
 

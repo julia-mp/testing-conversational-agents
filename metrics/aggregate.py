@@ -32,6 +32,7 @@ if str(ROOT) not in sys.path:
 from metrics.estimators import (
     K_VALUES,
     calculate_error_rate,
+    calculate_truncation_rate,
     calculate_no_response_rate,
     calculate_pass_at_k,
     calculate_pass_rate,
@@ -217,6 +218,7 @@ def cell_metrics(
         "no_response_rate": calculate_no_response_rate(runs),
         "error_rate": calculate_error_rate(runs),
         "warn_rate": calculate_warn_rate(runs),
+        "truncation_rate": calculate_truncation_rate(runs),
         "outcome_consistency": _outcome_consistency(scored_runs),
         "check_agreement": check_agreement(scored_runs),
         "tool_trace_stability_jaccard": _pairwise_trace_stability(generated, _multiset_jaccard),

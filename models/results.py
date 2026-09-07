@@ -43,6 +43,8 @@ class ExecutionResult(BaseModel):
     error_kind: str | None = None
     timestamp: datetime.datetime
     tool_calls: list[ToolCall] = []
+    tool_steps_exhausted: bool = False
+    max_tool_steps: int | None = None
 
 class EvaluationResult(BaseModel):
     experiment: str

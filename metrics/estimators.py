@@ -156,3 +156,16 @@ def calculate_no_response_rate(results) -> float:
 def calculate_error_rate(results) -> float:
     """Fraction of attempted runs the evaluator could not score. """
     return _rate_of_status(results, "error")
+
+
+def calculate_truncation_rate(results) -> float:
+    """Fraction of runs the tool-loop turn cap cut off mid-investigation.
+
+    A cell with a non-zero rate here is not comparable to one without: a
+    truncated trace is a lower bound on what the agent would have spent, so its
+    tool counts understate and its answer came from the forced-answer path.
+    """
+    known = [r for r in results if "tool_steps_exhausted" in r]
+    if not known:
+        return nan
+    return sum(1 for r in known if r["tool_steps_exhausted"]) / len(known)

@@ -39,12 +39,28 @@ def _verbosity(response: str | None) -> dict:
 def _tools(tool_calls: list[dict] | None) -> dict:
     calls = tool_calls or []
     names = [call.get("name", "") for call in calls]
+    # `index` is the assistant turn a call was issued in, so calls sharing an
+    # index were requested in parallel
+    turns = {call.get("index") for call in calls if call.get("index") is not None}
     return {
         "n_tool_calls": len(calls),
         "n_distinct_tools": len(set(names)),
+        "n_tool_turns": len(turns),
+        # Unknown rather than zero when nothing was called
+        "mean_batch_size": len(calls) / len(turns) if turns else None,
         # Order preserved
         "tool_sequence": names,
     }
+
+
+def _truncation(record: dict) -> dict:
+    """Whether the turn cap ended the run, for records that say."""
+    if "tool_steps_exhausted" not in record:
+        return {}
+    measures = {"tool_steps_exhausted": bool(record["tool_steps_exhausted"])}
+    if record.get("max_tool_steps") is not None:
+        measures["max_tool_steps"] = record["max_tool_steps"]
+    return measures
 
 
 def _cost(record: dict, pricing: Pricing | None) -> dict:
@@ -124,6 +140,7 @@ def derive(
     measures = {
         **_verbosity(record.get("response")),
         **_tools(record.get("tool_calls")),
+        **_truncation(record),
         **_outcome(record),
         **_cost(record, pricing),
         # empty for now, waiting for the judges implementation
