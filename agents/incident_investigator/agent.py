@@ -1,9 +1,9 @@
 """The Incident Investigator (Nimbus) agent: tool-using over a seeded world.
 
-Each case carries a `fixture_file` naming the world to investigate. We seed a fresh
-`IncidentInvestigatorToolset` per `generate` call so every run gets an isolated
-world and an empty trace, then hand its `dispatch` to the shared LLM loop as the
-tool dispatcher. The runner stays unaware of any of this.
+Each case carries a `fixture_file` naming the world to investigate. A fresh
+`IncidentInvestigatorToolset` is seeded per `generate` call so every run gets an
+isolated world and an empty trace, then hand its `dispatch` to the shared LLM loop
+as the tool dispatcher. The runner stays unaware of any of this.
 """
 from __future__ import annotations
 

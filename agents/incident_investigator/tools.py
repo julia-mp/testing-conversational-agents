@@ -1,18 +1,13 @@
-"""Read-only investigation tools for the Incident Investigator (Nimbus) agent - v1.
+"""Read-only investigation tools for the Incident Investigator (Nimbus) agent.
 
 Each tool is a faithful data accessor over a seeded `NimbusWorld`; it does no
-"smart" inference (e.g. it returns metric series, not a guessed root cause), so
-the agent - not the tool - must correlate the evidence. The agent sees only
-`TOOL_SCHEMAS` (the declarations) plus returned values.
+"smart" inference, so the agent - not the tool - must correlate the evidence.
+The agent sees only `TOOL_SCHEMAS` (the declarations) plus returned values.
 
 Usage:
     toolset = IncidentInvestigatorToolset.from_fixture("…/example_red_herring.yaml")
     result = toolset.dispatch("query_metrics", {"service": "checkout"})
     toolset.trace  # ordered [{step, name, arguments, result}, ...] - the oracle
-
-The trace is the order-independent functional oracle's input (necessary-evidence
-set ⊆ tool calls) and, for the planned v2 remediation tools, the `step` field
-provides the happens-before ordering (evidence gathered before a mutating call).
 """
 from __future__ import annotations
 
@@ -25,8 +20,7 @@ from .world import NimbusWorld, load_world
 
 _METRIC_FIELDS = ("error_rate", "latency_p95", "throughput")
 
-# Function words carry no retrieval signal; without this a query containing
-# "do" or "the" would match every runbook entry that happens to contain them.
+# Function words carry no retrieval signal
 _STOPWORDS = frozenset(
     "a an and are as at be but by do does for from has have how i in is it its no"
     " not of on or our that the there this to was we were what when why with".split()
@@ -35,27 +29,6 @@ _STOPWORDS = frozenset(
 # Word-ish tokens, keeping the hyphens that service names depend on
 # (`ledger-db` must stay one term, not split into `ledger` and `db`).
 _TERM_RE = re.compile(r"[a-z0-9][a-z0-9._-]*")
-
-
-def _query_terms(query: str) -> list[str]:
-    """Content terms of a search query, lowercased and de-duplicated in order."""
-    terms: list[str] = []
-    for token in _TERM_RE.findall(query.lower()):
-        if token in _STOPWORDS or len(token) < 2:
-            continue
-        if token not in terms:
-            terms.append(token)
-    return terms
-
-
-def _in_window(ts: str, start: Optional[str], end: Optional[str]) -> bool:
-    """True if ISO timestamp `ts` falls within [start, end] (inclusive, open-ended)."""
-    t = datetime.fromisoformat(ts)
-    if start is not None and t < datetime.fromisoformat(start):
-        return False
-    if end is not None and t > datetime.fromisoformat(end):
-        return False
-    return True
 
 
 class IncidentInvestigatorToolset:
@@ -74,10 +47,8 @@ class IncidentInvestigatorToolset:
 
     def _resolve_service(self, service: str) -> tuple[str, Any] | None:
         """Resolve a caller's service name to `(canonical_name, service)`.
-
-        Case- and whitespace-insensitive: `"Checkout"` and `" checkout "` both
-        resolve to `checkout`. Only case and padding are forgiven. A name that
-        is not a service in this world still errors.
+        Case- and whitespace-insensitive. A name that is not a service in
+        this world errors.
         """
         if not isinstance(service, str):
             return None
@@ -106,11 +77,6 @@ class IncidentInvestigatorToolset:
         return {"error": f"no incident with id {incident_id!r}"}
 
     def list_services(self) -> dict[str, Any]:
-        """Return the names of the services deployed in this environment (the catalog).
-
-        Names only, on purpose: dependency structure stays behind
-        `get_service_dependencies` so the agent must still discover the topology.
-        """
         return {"services": sorted(self.world.services)}
 
     def query_metrics(
@@ -172,7 +138,6 @@ class IncidentInvestigatorToolset:
         start: Optional[str] = None,
         end: Optional[str] = None,
     ) -> dict[str, Any]:
-        """Deployment history for one or more services, merged in time order."""
         if not isinstance(service, list):
             return {"error": f"service must be an array of service names, got {service!r}"}
 
@@ -208,12 +173,6 @@ class IncidentInvestigatorToolset:
         }
 
     def search_runbook(self, query: str) -> dict[str, Any]:
-        """Search the runbook, matching on query TERMS rather than the whole string.
-
-        An entry matches if any query term hits its keywords, title or snippet;
-        results are ranked by how many distinct terms matched, so the most
-        relevant entry comes first. The return shape is unchanged.
-        """
         terms = _query_terms(query)
         scored: list[tuple[int, Any]] = []
         for entry in self.world.runbook:
@@ -247,8 +206,28 @@ class IncidentInvestigatorToolset:
         return result
 
 
-# Map of tool name -> unbound function, used by dispatch and to keep the schema
-# list and the implementations in lockstep.
+def _query_terms(query: str) -> list[str]:
+    """Content terms of a search query, lowercased and de-duplicated in order."""
+    terms: list[str] = []
+    for token in _TERM_RE.findall(query.lower()):
+        if token in _STOPWORDS or len(token) < 2:
+            continue
+        if token not in terms:
+            terms.append(token)
+    return terms
+
+
+def _in_window(ts: str, start: Optional[str], end: Optional[str]) -> bool:
+    """True if ISO timestamp `ts` falls within [start, end] (inclusive, open-ended)."""
+    t = datetime.fromisoformat(ts)
+    if start is not None and t < datetime.fromisoformat(start):
+        return False
+    if end is not None and t > datetime.fromisoformat(end):
+        return False
+    return True
+
+
+# Map of tool name -> unbound function
 _TOOLS = {
     "list_incidents": IncidentInvestigatorToolset.list_incidents,
     "get_incident": IncidentInvestigatorToolset.get_incident,

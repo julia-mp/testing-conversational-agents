@@ -1,21 +1,10 @@
 """Fixture generator for Incident Investigator (Nimbus) seeded worlds.
 
-The expensive part of a fixture is not the YAML, it is the *consistency*:
-metric onset aligned with the culprit deploy, healthy controls with plausible
-flat series, decoys that fail a check the real cause passes, `now` after every
-timestamp. This module keeps the scenario hand-written - a small spec YAML with
-the incidents, planted deploys/logs, metric anomalies and the ground-truth
-statement - and generates everything mechanical around it: full metric series
-for every service over the window, dependency edges restricted from the
-canonical fleet (world.md), and deterministic seeded noise (benign logs, stale
-deploys, metric jitter).
-
-The generator has no notion of scenario categories. red_herring, cascade,
-inconclusive etc. emerge from which primitives a spec plants (an anomaly with
-no matching deploy IS a red herring). Structural invariants from
-cases/fixtures/README.md are enforced as errors by `check`; probe-quality
-issues are warnings only, because some scenarios (false_alarm, inconclusive)
-violate them on purpose.
+This module takes a spec YAML with the incidents, planted deploys/logs,
+metric anomalies and the ground-truth statement, and generates everything
+mechanical around it: full metric series for every service over the window,
+dependency edges restricted from the canonical fleet (world.md), and deterministic
+seeded noise (benign logs, stale deploys, metric jitter).
 
 Usage:
     python -m agents.incident_investigator.fixture_generator \

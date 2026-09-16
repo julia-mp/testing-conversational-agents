@@ -3,8 +3,7 @@
 A `NimbusWorld` is the per-case fixture the read-only tools query. It is plain,
 fully deterministic data (no live services, no DB) loaded from a YAML/JSON file
 referenced by `Case.fixture_file`. Timestamps are kept as ISO-8601 strings so tool
-returns are directly JSON-serializable for the LLM; comparisons parse them on
-demand (see `tools._in_window`).
+returns are directly JSON-serializable for the LLM; comparisons parse them on demand.
 """
 from __future__ import annotations
 
@@ -56,8 +55,6 @@ class Incident(BaseModel):
     severity: str
     started_at: str
     status: str = "open"
-    # The reporter's (possibly wrong) framing. Only surfaced via get_incident,
-    # never via list_incidents - this is the lever for `anchoring` cases.
     reporter_note: str | None = None
 
 
@@ -75,11 +72,7 @@ class NimbusWorld(BaseModel):
 
 
 def load_world(path: str | Path) -> NimbusWorld:
-    """Load a seeded world from a YAML (or JSON) fixture file.
-
-    Services are keyed by name in the fixture, so the key is injected as each
-    service's `name` (fixtures don't repeat it inside the entry).
-    """
+    """Load a seeded world from a YAML (or JSON) fixture file."""
     data = yaml.safe_load(Path(path).read_text())
     for key, svc in (data.get("services") or {}).items():
         svc.setdefault("name", key)
