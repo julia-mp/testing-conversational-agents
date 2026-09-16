@@ -46,10 +46,32 @@ def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
     return not (required.result_not_empty and _result_is_empty(call.result))
 
 
+def _single_target_readings(arguments: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every one-target reading of an argument dict: one per list member."""
+    readings = [dict(arguments)]
+    for key, value in arguments.items():
+        if isinstance(value, list):
+            readings = [{**r, key: item} for r in readings for item in value]
+    return readings
+
+
+def _coverage_slots(calls: list[ToolCall]) -> list[tuple[int, ToolCall]]:
+    """The (call index, one-target call) pairs a trace covers.
+
+    A call that names several targets at once covers each of them, so it offers
+    one slot per target and can meet that many requirements
+    """
+    return [
+        (idx, call.model_copy(update={"arguments": reading}))
+        for idx, call in enumerate(calls)
+        for reading in _single_target_readings(call.arguments)
+    ]
+
+
 def _match_required(
     required: list[RequiredToolCall], calls: list[ToolCall]
 ) -> dict[int, int]:
-    """Map {requirement index: call index}, each actual call used at most once.
+    """Map {requirement index: call index}, each target covered at most once.
 
     Maximum bipartite matching (Kuhn's augmenting path), not a greedy pass: when
     two requirements can match the same call - one broad, one specific - greedy
@@ -57,27 +79,29 @@ def _match_required(
     unmet that the trace actually satisfies. That false miss would be recorded
     as a functional regression, so the matching has to be exact.
     """
+    slots = _coverage_slots(calls)
     candidates = [
-        [j for j, call in enumerate(calls) if _satisfies(req, call)] for req in required
+        [j for j, (_, call) in enumerate(slots) if _satisfies(req, call)]
+        for req in required
     ]
-    call_owner: dict[int, int] = {}
+    slot_owner: dict[int, int] = {}
 
     def claim(req_idx: int, visited: set[int]) -> bool:
-        """Give `req_idx` a call, re-homing the current owner if one exists."""
-        for call_idx in candidates[req_idx]:
-            if call_idx in visited:
+        """Give `req_idx` a slot, re-homing the current owner if one exists."""
+        for slot_idx in candidates[req_idx]:
+            if slot_idx in visited:
                 continue
-            visited.add(call_idx)
-            owner = call_owner.get(call_idx)
+            visited.add(slot_idx)
+            owner = slot_owner.get(slot_idx)
             if owner is None or claim(owner, visited):
-                call_owner[call_idx] = req_idx
+                slot_owner[slot_idx] = req_idx
                 return True
         return False
 
     for req_idx in range(len(required)):
         claim(req_idx, set())
 
-    return {req_idx: call_idx for call_idx, req_idx in call_owner.items()}
+    return {req_idx: slots[slot_idx][0] for slot_idx, req_idx in slot_owner.items()}
 
 
 def _occurrence_labels(tools: list[str]) -> list[str]:

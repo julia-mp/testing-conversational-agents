@@ -373,3 +373,60 @@ def test_maximum_matching_holds_when_the_shared_call_comes_first() -> None:
     )
     assert result.passed is True
     assert result.warnings == []
+
+
+def test_one_batched_call_satisfies_a_requirement_per_target() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "search"}},
+            {"tool": "get_deployments", "args": {"service": "inventory"}},
+        ]
+    }
+    result = evaluate(spec, [call("get_deployments", service=["search", "inventory"])])
+    assert result.passed is True
+    assert result.checks == {
+        "tool_required:get_deployments#1": True,
+        "tool_required:get_deployments#2": True,
+    }
+    assert result.warnings == []
+
+
+def test_a_batch_still_cannot_cover_a_target_it_did_not_name() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "search"}},
+            {"tool": "get_deployments", "args": {"service": "inventory"}},
+        ]
+    }
+    result = evaluate(spec, [call("get_deployments", service=["search", "orders"])])
+    assert result.checks["tool_required:get_deployments#1"] is True
+    assert result.checks["tool_required:get_deployments#2"] is False
+
+
+def test_two_requirements_cannot_share_one_target() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "checkout"}},
+            {"tool": "get_deployments", "args": {"service": "checkout"}},
+        ]
+    }
+    result = evaluate(spec, [call("get_deployments", service=["checkout"])])
+    assert result.checks["tool_required:get_deployments#1"] is True
+    assert result.checks["tool_required:get_deployments#2"] is False
+
+
+def test_a_one_of_group_counts_targets_from_a_single_batch() -> None:
+    spec = {
+        "one_of": [
+            {
+                "name": "deploy_history",
+                "min_required": 2,
+                "any_of": [
+                    {"tool": "get_deployments", "args": {"service": "search"}},
+                    {"tool": "get_deployments", "args": {"service": "inventory"}},
+                ],
+            }
+        ]
+    }
+    result = evaluate(spec, [call("get_deployments", service=["search", "inventory"])])
+    assert result.checks["tool_one_of:deploy_history"] is True

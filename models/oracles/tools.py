@@ -47,9 +47,10 @@ class ToolCallGroup(BaseModel):
 class ToolCallSpec(BaseModel):
     """Declarative oracle for an agent's tool use (order-independent).
 
-    Each `required` entry must be satisfied by a distinct actual call; `one_of`
-    groups are scored independently of `required` and of each other. Unmatched
-    requirements fail and leftover actual calls are warnings.
+    Each `required` entry must be satisfied by a distinct target and a call that
+    names several targets at once covers each of them; `one_of` groups are
+    scored independently of `required` and of each other. Unmatched requirements
+    fail and leftover actual calls are warnings.
     """
 
     model_config = ConfigDict(extra="forbid")
