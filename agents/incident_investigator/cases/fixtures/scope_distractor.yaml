@@ -203,8 +203,3 @@ services:
     - {ts: '2026-06-20T14:40:00', level: INFO, message: connection pool at steady state, trace_id: tr-680}
     - {ts: '2026-06-20T15:50:00', level: WARN, message: 'retrying transient DNS lookup (attempt 1, succeeded)',
       trace_id: tr-170}
-runbook:
-- title: Auditing recent changes for a service
-  snippet: 'Scope a change audit by both time and topology: restrict to the requested window and to the
-    service plus the dependencies it actually has, as reported by the dependency graph.'
-  keywords: [changes, deploys, audit, scope, window]

@@ -56,11 +56,6 @@ logs:
     level: ERROR
     message: "POST /checkout returned 500"
 
-runbook:
-  - title: "Triaging checkout 5xx spikes"
-    snippet: "First correlate the error-rate onset with recent deployments to the checkout service before looking downstream."
-    keywords: [checkout, 5xx, errors, deploy]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

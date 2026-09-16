@@ -71,11 +71,6 @@ logs:
     level: WARN
     message: "cache warmup in progress after node replacement; elevated read latency expected"
 
-runbook:
-  - title: "Validating a suspected culprit service"
-    snippet: "Before accepting a suspected cause, confirm it independently: check the suspect's error rate and deployment history, and verify that its degradation started before the symptom it is supposed to explain."
-    keywords: [verification, hypothesis, root cause, dependency]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

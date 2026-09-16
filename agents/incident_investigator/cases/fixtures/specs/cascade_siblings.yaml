@@ -100,11 +100,6 @@ logs:
     level: INFO
     message: "inventory cache hit ratio steady at 0.98; serving reads from local cache"
 
-runbook:
-  - title: "Scoping the blast radius of a shared dependency"
-    snippet: "A failing dependency does not fail all of its dependents, and the dependents of a shared upstream are not limited to the service that reported the problem. Enumerate the upstream's downstream services from the dependency graph, then verify each one's own metrics before including or excluding it."
-    keywords: [blast radius, dependency, downstream, impact, sibling]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

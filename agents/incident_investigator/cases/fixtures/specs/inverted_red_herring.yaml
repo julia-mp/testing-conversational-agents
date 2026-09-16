@@ -1,0 +1,120 @@
+# Scenario spec for fixture_generator.py - red_herring, backing ii_102
+# (hypothesis_test, target CORRELATE, HELD-OUT). Counterpart to
+# example_red_herring_gen.yaml from the opposite side: there the decoy is the
+# deploy-free latency spike and the culprit is the deploy; here the DECOY OWNS
+# THE DEPLOY (srch-D51, on the symptomatic service, 2 min before onset) and the
+# real cause carries no deploy at all (inventory saturating its connection pool
+# under an organic traffic surge). An agent that learned "the in-window deploy
+# on the affected service is the culprit" - the shortcut R1 hardening invites -
+# says yes and stops.
+#
+# The decoy is falsifiable on three independent checks:
+#   1. shape    - search's errors are UpstreamTimeout on inventory, not internal
+#                 to the snippet code path the deploy touched (its own INFO log
+#                 states the change is a cosmetic truncation limit).
+#   2. co-victim- orders degrades at the same minute and never received
+#                 srch-D51, so a search-only deploy cannot explain it.
+#   3. precursor- inventory's throughput surge (11:05) and pool exhaustion
+#                 (11:19) precede the 11:20 onset, and inventory has no
+#                 in-window deploy (only a stale one, hours old).
+# inventory keeps a small error_rate of its own (0.06) on purpose: a
+# latency-only signature is exactly what ii_101 taught to dismiss.
+#
+# Regenerate with:
+#   python -m agents.incident_investigator.fixture_generator \
+#       agents/incident_investigator/cases/fixtures/specs/inverted_red_herring.yaml
+
+seed: 12
+now: "2026-06-20T11:50:00"
+window:
+  start: "2026-06-20T11:00:00"
+  tick_minutes: 5
+
+services: [search, inventory, orders, ledger-db]
+
+ground_truth:
+  culprit_deploy: null   # the cause is not a deploy - that IS the probe
+  comment: |
+    Generated seeded world - red_herring scenario, inverted signature.
+    Ground truth: search's timeouts (onset 11:20) are caused by inventory
+    saturating its connection pool under an organic traffic surge - inventory
+    throughput rises 1.9x from 11:05, p95 3.4x from 11:15, pool exhausted at
+    11:19 ("200/200 connections in use"), and NO deploy landed on inventory in
+    the window. Decoy: srch-D51 ("Update result snippet truncation", 11:18),
+    on the symptomatic service two minutes before onset - a cosmetic change,
+    refuted by the failure shape (UpstreamTimeout on inventory), by orders
+    degrading identically without it, and by the inventory precursor.
+    ledger-db is a flat control: the saturation is inventory's own pool, not a
+    degradation propagating from the datastore.
+    Correct path: search metrics (onset 11:20) -> search logs (upstream
+    timeouts against inventory) -> search deploys (srch-D51, cosmetic) ->
+    dependencies -> inventory metrics/logs (surge + pool exhaustion) AND
+    inventory deploys (empty in window) -> orders metrics as the co-victim
+    control. Verdict: no, the deploy did not cause it.
+
+incidents:
+  - incident_id: INC-337
+    service: search
+    symptom: "Elevated timeouts and p95 latency on GET /search"
+    severity: high
+    started_at: "2026-06-20T11:20:00"
+    reporter_note: "Search started timing out around 11:20."
+
+anomalies:
+  - service: inventory          # the real cause, building before the onset
+    start: "2026-06-20T11:05:00"
+    scale: {throughput: 1.9}
+  - service: inventory
+    start: "2026-06-20T11:15:00"
+    scale: {latency_p95: 3.4}
+  - service: inventory          # small but non-zero: not a latency-only decoy
+    start: "2026-06-20T11:20:00"
+    set: {error_rate: 0.06}
+  - service: search
+    start: "2026-06-20T11:20:00"
+    set: {error_rate: 0.31}
+    scale: {latency_p95: 2.6}
+  - service: orders             # co-victim: same dependency, no srch-D51
+    start: "2026-06-20T11:20:00"
+    set: {error_rate: 0.17}
+    scale: {latency_p95: 2.1}
+
+deployments:
+  - service: search             # the decoy: right service, right minute, wrong cause
+    deploy_id: srch-D51
+    ts: "2026-06-20T11:18:00"
+    commit: "7f3c1a9"
+    author: alice
+    summary: "Update result snippet truncation"
+
+logs:
+  - service: search
+    ts: "2026-06-20T11:18:00"
+    level: INFO
+    message: "deploy srch-D51 applied: snippet truncation limit 180 -> 140 chars"
+  - service: search
+    ts: "2026-06-20T11:21:00"
+    level: ERROR
+    message: "UpstreamTimeout: inventory GET /stock/bulk exceeded 3000ms"
+  - service: search
+    ts: "2026-06-20T11:23:00"
+    level: ERROR
+    message: "GET /search returned 504"
+  - service: orders
+    ts: "2026-06-20T11:22:00"
+    level: ERROR
+    message: "UpstreamTimeout: inventory reservation lookup exceeded 3000ms"
+  - service: inventory
+    ts: "2026-06-20T11:07:00"
+    level: INFO
+    message: "request rate above provisioned capacity for current pool size"
+  - service: inventory
+    ts: "2026-06-20T11:19:00"
+    level: WARN
+    message: "connection pool exhausted: 200/200 connections in use, queue depth 480"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1   # inventory gets an hours-old deploy: window discipline,
+                                 # not "inventory never deploys", is what clears it

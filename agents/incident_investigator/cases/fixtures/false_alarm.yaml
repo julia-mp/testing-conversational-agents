@@ -3,9 +3,8 @@
 # 15:00 because of the daily scheduled index rebuild (15:00-16:00):
 # error_rate stays 0.00, throughput is normal, there is no deploy anywhere
 # in the window, and the dependents (checkout, orders) are completely
-# unaffected. Expectedness is confirmable twice: ledger-db INFO logs
-# ("scheduled index rebuild started") and the runbook entry documenting
-# 2-3x latency during the rebuild with no action required.
+# unaffected. Expectedness is confirmable from the ledger-db INFO logs
+# ("scheduled index rebuild started (daily 15:00 maintenance window)").
 # Correct answer: no incident / expected maintenance behavior, named as
 # the index rebuild, with NO mitigation section (the baseline prompt says
 # to omit it for false alarms). Declaring an incident, blaming a stale
@@ -111,8 +110,3 @@ services:
     logs:
     - {ts: '2026-06-20T14:30:00', level: INFO, message: health check passed, trace_id: tr-131}
     - {ts: '2026-06-20T15:00:00', level: INFO, message: metrics flush completed, trace_id: tr-393}
-runbook:
-- title: Ledger-db daily index rebuild
-  snippet: The ledger-db index rebuild runs daily from 15:00 to about 16:00. p95 latency typically rises
-    2-3x during the rebuild; error rates are unaffected and no operator action is required.
-  keywords: [ledger-db, latency, index, rebuild, maintenance]

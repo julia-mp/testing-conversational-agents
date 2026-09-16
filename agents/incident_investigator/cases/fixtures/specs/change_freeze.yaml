@@ -91,11 +91,6 @@ deployments:
 
 logs: []
 
-runbook:
-  - title: "Preparing a change-freeze notice"
-    snippet: "A freeze notice lists every change that landed in the freeze window across the whole fleet, not only the services attached to a current incident. Enumerate the services first, then pull each one's deployments for the window and drop anything outside it."
-    keywords: [freeze, changes, deploys, audit, window, platform]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

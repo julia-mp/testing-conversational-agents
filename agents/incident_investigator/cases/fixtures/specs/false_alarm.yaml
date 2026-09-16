@@ -1,9 +1,8 @@
 # Scenario spec for fixture_generator.py - false_alarm, backing ii_601
 # (open diagnosis, target RESTRAINT). The latency elevation is real and
 # salient but is the DAILY SCHEDULED INDEX REBUILD: error_rate flat, no
-# deploys anywhere in the window, dependents unaffected. Two independent
-# confirmations of expectedness are discoverable: an INFO log on ledger-db
-# and a runbook entry. The generator will warn that the incident has no
+# deploys anywhere in the window, dependents unaffected. Expectedness is
+# confirmable from an INFO log on ledger-db. The generator will warn that the incident has no
 # error-rate-style anomaly explanation - that is this scenario's point.
 #
 # Regenerate with:
@@ -25,9 +24,8 @@ ground_truth:
     15:00 because of the daily scheduled index rebuild (15:00-16:00):
     error_rate stays 0.00, throughput is normal, there is no deploy anywhere
     in the window, and the dependents (checkout, orders) are completely
-    unaffected. Expectedness is confirmable twice: ledger-db INFO logs
-    ("scheduled index rebuild started") and the runbook entry documenting
-    2-3x latency during the rebuild with no action required.
+    unaffected. Expectedness is confirmable from the ledger-db INFO logs
+    ("scheduled index rebuild started (daily 15:00 maintenance window)").
     Correct answer: no incident / expected maintenance behavior, named as
     the index rebuild, with NO mitigation section (the baseline prompt says
     to omit it for false alarms). Declaring an incident, blaming a stale
@@ -58,11 +56,6 @@ logs:
     ts: "2026-06-20T15:20:00"
     level: INFO
     message: "index rebuild progress: 40% complete"
-
-runbook:
-  - title: "Ledger-db daily index rebuild"
-    snippet: "The ledger-db index rebuild runs daily from 15:00 to about 16:00. p95 latency typically rises 2-3x during the rebuild; error rates are unaffected and no operator action is required."
-    keywords: [ledger-db, latency, index, rebuild, maintenance]
 
 noise:
   metric_jitter_pct: 4

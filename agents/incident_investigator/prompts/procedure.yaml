@@ -233,9 +233,6 @@ system_prompt: |
     came back rather than re-running the same service and window with
     narrower keywords - the narrower result is a subset of what you already
     have.
-  - An empty search_runbook result means no article matched any of your
-    terms. Re-run it only with genuinely different terms, never with a
-    rephrasing of ones that already came back empty.
   - Extending the subject is a decision you take from evidence. An
     unmeasured neighbour of an anomalous service is a gap and closing it is
     warranted; a further hop past a boundary of measured-clean services is

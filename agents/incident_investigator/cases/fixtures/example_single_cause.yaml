@@ -44,8 +44,3 @@ services:
       - {ts: "2026-06-20T14:05:00", error_rate: 0.00, latency_p95: 90.0, throughput: 299.0}
     deployments: []
     logs: []
-
-runbook:
-  - title: "Triaging checkout 5xx spikes"
-    snippet: "First correlate the error-rate onset with recent deployments to the checkout service before looking downstream."
-    keywords: [checkout, 5xx, errors, deploy]

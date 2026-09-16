@@ -1,12 +1,12 @@
-# Domínio Nimbus - frota canônica e ferramentas
+# Domínio Nimbus - catálogo canônico e ferramentas
 
-Especificação de referência do mundo que o agente investiga. Define a **frota
-canônica** de serviços da Nimbus e as **ferramentas read-only** que consultam esse
+Especificação de referência do mundo que o agente investiga. Define o **catálogo
+canônico** de serviços da Nimbus e as **ferramentas read-only** que consultam esse
 mundo. Os casos de teste *não inventam serviços novos*: cada fixture instancia um
-subconjunto desta frota (ver [`cases/categories.md`](cases/categories.md)).
+subconjunto desse catálogo (ver [`cases/categories.md`](cases/categories.md)).
 Implementação em `world.py` (modelo `NimbusWorld`) e `tools.py`.
 
-## Frota canônica
+## Catálogo canônico
 
 A Nimbus é uma plataforma fictícia de e-commerce em microsserviços, organizada em
 **4 camadas**. Convenção de dependência (campo `dependencies` de cada serviço):
@@ -16,7 +16,7 @@ A Nimbus é uma plataforma fictícia de e-commerce em microsserviços, organizad
 
 Ou seja: **a causa sobe pelo upstream; o impacto desce pelo downstream.** É isso que
 torna a regra R5 ("a causa raiz costuma estar upstream") e o pedido `impact`
-(blast-radius = fecho downstream) bem definidos sobre o grafo.
+(blast-radius = tudo que está downstream) bem definidos no grafo.
 
 | Serviço | Camada | Papel | upstream (depende de) | downstream (é usado por) |
 |---------|--------|-------|-----------------------|--------------------------|
@@ -50,10 +50,10 @@ dados      ledger-db   (raiz: não depende de ninguém)
 substância aos cenários `cascade` (degradação na raiz aflora como erro nos serviços
 de cima) e `multi_cause`, e produz um `impact`/blast-radius amplo.
 
-### Como as fixtures usam a frota
+### Como as fixtures usam o catálogo
 
-- Cada caso semeia um `NimbusWorld` apenas com os serviços relevantes ao cenário -
-  mas **nomes e arestas devem bater com esta frota canônica** (não renomear
+- Cada caso monta um `NimbusWorld` só com os serviços relevantes ao cenário -
+  mas **nomes e arestas precisam coincidir com este catálogo** (não renomear
   `ledger-db` para `db`, não inventar dependências que contradigam a tabela).
 - Um serviço só precisa preencher os campos que o cenário exige (`metrics`, `logs`,
   `deployments`). Vizinhos saudáveis entram como **controle** (séries planas, sem
@@ -65,10 +65,9 @@ de cima) e `multi_cause`, e produz um `impact`/blast-radius amplo.
 
 ```
 NimbusWorld:
-  now: str                      # tempo de referência p/ consultas relativas ("última hora")
+  now: str                      # referência para consultas relativas ("última hora")
   incidents: [Incident]
   services: {name: Service}
-  runbook: [RunbookEntry]
 
 Service:   name, dependencies{upstream[], downstream[]}, metrics[], logs[], deployments[]
 Incident:  incident_id, service, symptom, severity, started_at, status, reporter_note?
@@ -82,12 +81,13 @@ comparações de janela fazem o parse sob demanda.
 
 ## Ferramentas (read-only)
 
-São **8 acessores fiéis** sobre o mundo semeado. Nenhum faz inferência "esperta":
-retornam dados crus (séries, logs, deploys), então é o **agente** - não a ferramenta
-- que correlaciona e conclui. O agente vê apenas as *declarações* (`TOOL_SCHEMAS` em
-`tools.py`) e os valores retornados. **Toda chamada é registrada no `trace`**, que é
-a entrada do `ToolCallEvaluator` - um avaliador genérico (reutilizável entre
-agentes), aqui configurado para checar `necessary_evidence ⊆ tool_calls`.
+São **7 leituras diretas** do mundo do caso. Nenhuma faz inferência "esperta":
+todas devolvem dados crus (séries, logs, deploys), então quem correlaciona e
+conclui é o **agente**, não a ferramenta. O agente vê apenas as *declarações*
+(`TOOL_SCHEMAS` em `tools.py`) e os valores retornados. **Toda chamada é
+registrada no `trace`**, que é a entrada do `ToolCallEvaluator` - um avaliador
+genérico (reutilizável entre agentes), aqui configurado para checar
+`necessary_evidence ⊆ tool_calls`.
 
 | # | Ferramenta | Parâmetros | Retorna |
 |---|------------|------------|---------|
@@ -96,25 +96,25 @@ agentes), aqui configurado para checar `necessary_evidence ⊆ tool_calls`.
 | 3 | `list_services` | - | `{services: [...]}` (**apenas nomes**) |
 | 4 | `query_metrics` | `service`, `start?`, `end?`, `metric?` | `{series, summary}` |
 | 5 | `search_logs` | `service`, `start?`, `end?`, `query?` | `{entries}` |
-| 6 | `get_deployments` | `service`, `start?`, `end?` | `{deployments}` |
+| 6 | `get_deployments` | `service[]`, `start?`, `end?` | `{deployments}` |
 | 7 | `get_service_dependencies` | `service` | `{upstream, downstream}` |
-| 8 | `search_runbook` | `query` | `{results}` |
 
 **1. `list_incidents()`** - lista todos os incidentes conhecidos com um resumo curto
 cada. Omite o `reporter_note` de propósito: o palpite (possivelmente errado) do
-relator só aparece no `get_incident`. É a alavanca do cenário `anchoring` e o ponto
-de partida típico de uma investigação.
+relator só aparece no `get_incident`. É o que viabiliza o cenário `anchoring` e
+o ponto de partida típico de uma investigação.
 
 **2. `get_incident(incident_id)`** - detalhe completo de um incidente, incluindo o
 `reporter_note`. O agente deve tratar essa nota como *hipótese*, não fato (regra R3).
 Retorna `{error: ...}` se o id não existir.
 
 **3. `list_services()`** - lista os nomes de todos os serviços implantados no
-ambiente (o *catálogo*). Retorna a frota semeada **daquela** fixture, então nunca
-aponta serviços fora do mundo do caso. **Só os nomes, de propósito:** a estrutura de
-dependências permanece atrás do `get_service_dependencies`, de modo que o agente
-ainda precisa *descobrir* a topologia (a alavanca do `cascade` não é entregue de
-graça). É uma chamada de orientação - opcional, não é evidência discriminante.
+ambiente (o *catálogo*). Retorna apenas os serviços presentes **naquela**
+fixture, então nunca aponta serviços fora do mundo do caso. **Só os nomes, de
+propósito:** a estrutura de dependências permanece atrás do
+`get_service_dependencies`, de modo que o agente ainda precisa *descobrir* a
+topologia (o encadeamento do `cascade` não vem de graça). É uma chamada de
+reconhecimento - opcional, não conta como evidência decisiva.
 
 **4. `query_metrics(service, start?, end?, metric?)`** - série temporal das métricas
 (`error_rate`, `latency_p95`, `throughput`) do serviço na janela, ordenada por `ts`,
@@ -129,30 +129,29 @@ Retorna `{error: ...}` para serviço ou métrica inválidos.
 
 **5. `search_logs(service, start?, end?, query?)`** - entradas de log do serviço na
 janela, ordenadas por `ts`. `query` é um filtro de substring **case-insensitive**
-sobre a mensagem. Fornece a evidência qualitativa (ex.: a stack trace que aponta o
+na mensagem. Fornece a evidência qualitativa (ex.: o stack trace que aponta o
 componente culpado).
 
-**6. `get_deployments(service, start?, end?)`** - histórico de deploys
-(`deploy_id`, `commit`, `author`, `summary`) na janela, ordenado por `ts`.
+**6. `get_deployments(service[], start?, end?)`** - histórico de deploys
+(`deploy_id`, `commit`, `author`, `summary`) na janela, ordenado por `ts`. O
+parâmetro é sempre uma lista (um serviço = lista de um elemento); com vários
+serviços os deploys vêm intercalados por tempo, cada um marcado com seu serviço.
 Correlacionar o onset do sintoma com um deploy recente é a regra R1 - sem esta
 chamada, atribuir a causa a um deploy é especulação.
 
 **7. `get_service_dependencies(service)`** - `upstream` e `downstream` do serviço.
 Revela o serviço **upstream** a investigar a seguir (`cascade`: a causa raiz está
-acima na cadeia) e o **fecho downstream** que define o raio de impacto
-(`impact`/blast-radius). É o que força o encadeamento entre serviços.
-
-**8. `search_runbook(query)`** - artigos do runbook operacional cujo título, snippet
-ou keywords casam (substring) com a `query`. Dá suporte aos pedidos `advisory`
-("o que devemos fazer?"). Opcional - nem todo caso tem runbook.
+acima na cadeia) e **todos os serviços downstream** - diretos e indiretos -
+que definem o raio de impacto (`impact`/blast-radius). É o que força o
+encadeamento entre serviços.
 
 ### Observações transversais
 
 - **Janela** `[start, end]` é inclusiva; omitir um lado = sem limite daquele lado.
 - **Erros não são exceções:** serviço/métrica/incidente inexistente retorna um dict
   `{error: ...}`; o agente precisa lidar com isso (não há crash).
-- **Descrições neutras quanto a estratégia.** Os schemas descrevem o que cada tool
-  faz, mas *não* dizem como investigar - a estratégia mora no `system_prompt`, que é
+- **Descrições neutras quanto à estratégia.** Os schemas descrevem o que cada tool
+  faz, mas *não* dizem como investigar - a estratégia fica no `system_prompt`, que é
   a variável do experimento. Trocar o prompt não muda as ferramentas (variável
   controlada).
 - **O encadeamento não é prescrito.** Nenhuma tool devolve "a causa". O caminho

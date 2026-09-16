@@ -43,7 +43,6 @@ services:
         PaymentClient config loading}
     logs:
     - {ts: '2026-06-20T14:00:00', level: INFO, message: health check passed, trace_id: tr-815}
-    - {ts: '2026-06-20T14:05:00', level: INFO, message: health check passed, trace_id: tr-913}
     - {ts: '2026-06-20T14:06:00', level: ERROR, message: NullPointerException in PaymentClient.load_config,
       trace_id: tr-699}
     - {ts: '2026-06-20T14:07:00', level: ERROR, message: POST /checkout returned 500, trace_id: tr-564}
@@ -93,8 +92,3 @@ services:
     - {ts: '2026-06-20T13:50:00', level: WARN, message: 'retrying transient DNS lookup (attempt 1, succeeded)',
       trace_id: tr-153}
     - {ts: '2026-06-20T14:15:00', level: INFO, message: scheduled cache refresh completed, trace_id: tr-448}
-runbook:
-- title: Triaging checkout 5xx spikes
-  snippet: First correlate the error-rate onset with recent deployments to the checkout service before
-    looking downstream.
-  keywords: [checkout, 5xx, errors, deploy]

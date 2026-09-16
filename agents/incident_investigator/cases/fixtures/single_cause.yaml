@@ -73,8 +73,3 @@ services:
     logs:
     - {ts: '2026-06-20T13:55:00', level: INFO, message: scheduled cache refresh completed, trace_id: tr-176}
     - {ts: '2026-06-20T14:15:00', level: INFO, message: connection pool at steady state, trace_id: tr-495}
-runbook:
-- title: Triaging checkout 5xx spikes
-  snippet: First correlate the error-rate onset with recent deployments to the checkout service before
-    looking downstream.
-  keywords: [checkout, 5xx, errors, deploy]

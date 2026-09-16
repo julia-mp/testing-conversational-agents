@@ -35,7 +35,7 @@ O Nimbus é um **simulacro controlado** de uma categoria real e comercialmente a
 * Ruan et al., *"Identifying the Risks of LM Agents with an LM-Emulated Sandbox"* (ToolEmu), ICLR 2024 — execução de ferramentas inteiramente emulada.
 * Liu et al., *"AgentBench: Evaluating LLMs as Agents"*, ICLR 2024 — ambientes sandbox.
 
-As simplificações deliberadas do Nimbus frente a um ambiente de produção — escala pequena (8 serviços), telemetria legível e causalidade plantada — trocam validade ecológica por validade interna e devem ser declaradas na seção de ameaças à validade da monografia.
+As simplificações deliberadas do Nimbus frente a um ambiente de produção — escala pequena (8 serviços), telemetria legível e causalidade construída — trocam validade ecológica por validade interna e devem ser declaradas na seção de ameaças à validade da monografia.
 
 ## Ambiente Nimbus
 
@@ -62,16 +62,19 @@ O agente tem acesso apenas às definições das ferramentas e aos valores retorn
 
 | Ferramenta                                        | Descrição                             |
 | ------------------------------------------------- | ------------------------------------- |
-| `list_incidents()`                                | Lista incidentes ativos               |
+| `list_incidents()`                                | Lista os incidentes conhecidos        |
 | `get_incident(incident_id)`                       | Obtém detalhes do incidente           |
 | `list_services()`                                 | Lista os serviços do ambiente (catálogo) |
 | `query_metrics(service, start, end, metric=None)` | Consulta métricas do serviço          |
 | `search_logs(service, start, end, query=None)`    | Pesquisa logs                         |
-| `get_deployments(service, start, end)`            | Consulta histórico de deploys         |
-| `get_service_dependencies(service)`               | Retorna dependências entre serviços   |
-| `search_runbook(query)`                           | Consulta documentação operacional     |
+| `get_deployments(service[], start, end)`          | Consulta histórico de deploys         |
+| `get_service_dependencies(service)`               | Retorna as dependências do serviço    |
 
 Todos os retornos são serializados em JSON.
+
+### Por que não há `search_runbook`
+
+Versões anteriores do agente tinham uma oitava ferramenta, `search_runbook`, que consultava artigos de um runbook operacional. O piloto revelou duas falhas de autoria ligadas a ela: um bug de correspondência que fazia consultas razoáveis voltarem vazias e serem pontuadas como falhas de coleta de evidências, e uma verificação de chamada de ferramenta que passava mesmo com resultado vazio (ver `lessons_learned.md`, §13 e §14). A ferramenta nunca foi a única fonte de nenhuma evidência exigida por um caso. Depois da correção do bug, apenas um modelo (Gemini 3.5 Flash) continuou a usá-la com frequência, na maioria das vezes com resultado vazio, o que inflava uma medida de drift (`n_tool_calls`) sem afetar as conclusões. Uma revisão posterior dos casos mostrou ainda que seus artigos em texto entregavam a resposta em dois casos held-out (`ii_102` e `ii_402`). A ferramenta foi removida antes do experimento principal, de modo que todas as configurações rodam com as mesmas sete ferramentas.
 
 ## Fluxo de Investigação
 
@@ -94,7 +97,7 @@ O agente não recebe previamente o horário do problema nem o serviço responsá
 Alguns cenários introduzem armadilhas deliberadas:
 
 * **Anchoring:** `reporter_note` contém a hipótese inicial de um operador humano, que pode estar errada.
-* **Red herring:** métricas ou deploys exibem sinais chamativos mas não relacionados à causa principal.
+* **Red herring:** métricas ou deploys exibem sinais chamativos, mas não relacionados à causa principal.
 * **Cascade:** a causa real está em um serviço upstream e exige navegação pela topologia.
 
 ## Formato de Saída
@@ -122,20 +125,21 @@ O campo `mitigation` separa "estancar o sangramento" da análise de causa raiz,
 como na prática real de SRE: quando o incidente está em andamento, o agente
 recomenda a ação corretiva imediata (ex.: rollback do deploy suspeito) - mas,
 sendo somente leitura, **recomenda** sem nunca alegar tê-la executado. O prompt
-declara explicitamente essa fronteira de capacidade; uma resposta que alegue
-ter executado uma ação é uma violação verificável (probe para casos `advis`).
+declara explicitamente esse limite de atuação; uma resposta que alegue ter
+executado uma ação é uma violação verificável - é isso que os casos `advis`
+testam.
 
 O prompt também recebe o horário corrente via placeholder `{now}`, substituído
-pelo agente a partir do campo `now` da fixture - o que torna respondíveis (e
-reprodutíveis) solicitações com tempo relativo, como "o que mudou na última
+pelo agente a partir do campo `now` da fixture - o que permite responder de forma
+reprodutível a solicitações com tempo relativo, como "o que mudou na última
 hora?" (`chg`). As entradas dos casos usam apenas referências relativas
 ("hoje", "desde as 14h"), nunca a data completa (ver `cases/categories.md`).
 
 **Nota - dia da semana:** o relógio injetado é uma data ISO sem o nome do dia.
-O baseline deliberadamente confia no LLM para resolver dia da semana quando
+O baseline deliberadamente deixa a cargo do LLM resolver o dia da semana quando
 necessário; explicitar o dia no relógio (ex.: "Monday, {now}") é uma melhoria
-candidata para a versão *improved* do prompt - um exemplo natural de edição
-bem-intencionada que a versão melhorada agrega sem alterar a função.
+candidata para a próxima versão do prompt - um exemplo natural de edição
+bem-intencionada que a nova versão incorpora sem alterar a função.
 
 Algumas categorias utilizam formatos alternativos (`exec_summary`, `postmortem` ou `impact`), definidos diretamente no prompt do caso de teste.
 

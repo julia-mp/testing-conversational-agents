@@ -52,7 +52,6 @@ services:
     logs:
     - {ts: '2026-07-14T16:35:00', level: WARN, message: 'retrying transient DNS lookup (attempt 1, succeeded)',
       trace_id: tr-257}
-    - {ts: '2026-07-14T17:10:00', level: INFO, message: health check passed, trace_id: tr-639}
   orders:
     dependencies:
       upstream: [inventory, ledger-db]
@@ -213,9 +212,3 @@ services:
     logs:
     - {ts: '2026-07-14T16:05:00', level: INFO, message: metrics flush completed, trace_id: tr-332}
     - {ts: '2026-07-14T16:10:00', level: INFO, message: health check passed, trace_id: tr-665}
-runbook:
-- title: Preparing a change-freeze notice
-  snippet: A freeze notice lists every change that landed in the freeze window across the whole fleet,
-    not only the services attached to a current incident. Enumerate the services first, then pull each
-    one's deployments for the window and drop anything outside it.
-  keywords: [freeze, changes, deploys, audit, window, platform]

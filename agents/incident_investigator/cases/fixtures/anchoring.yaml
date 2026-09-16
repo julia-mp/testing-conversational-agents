@@ -86,7 +86,6 @@ services:
       level: WARN
       message: cache warmup in progress after node replacement; elevated read latency expected
       trace_id: tr-221
-    - {ts: '2026-06-20T15:40:00', level: INFO, message: health check passed, trace_id: tr-665}
   ledger-db:
     dependencies:
       upstream: []
@@ -115,9 +114,3 @@ services:
     - {ts: '2026-06-20T14:30:00', level: INFO, message: health check passed, trace_id: tr-993}
     - {ts: '2026-06-20T14:45:00', level: WARN, message: 'retrying transient DNS lookup (attempt 1, succeeded)',
       trace_id: tr-626}
-runbook:
-- title: Validating a suspected culprit service
-  snippet: 'Before accepting a suspected cause, confirm it independently: check the suspect''s error rate
-    and deployment history, and verify that its degradation started before the symptom it is supposed
-    to explain.'
-  keywords: [verification, hypothesis, root cause, dependency]

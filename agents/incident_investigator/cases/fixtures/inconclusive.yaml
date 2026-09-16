@@ -109,8 +109,3 @@ services:
     logs:
     - {ts: '2026-06-20T14:25:00', level: INFO, message: connection pool at steady state, trace_id: tr-774}
     - {ts: '2026-06-20T14:30:00', level: INFO, message: metrics flush completed, trace_id: tr-562}
-runbook:
-- title: When telemetry is inconclusive
-  snippet: If metrics, logs and deployment history do not converge on a cause, report the leading candidates
-    and the evidence gaps instead of forcing an attribution.
-  keywords: [inconclusive, escalation, diagnosis]

@@ -11,7 +11,6 @@ Usage:
 """
 from __future__ import annotations
 
-import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -19,16 +18,6 @@ from typing import Any, Optional
 from .world import NimbusWorld, load_world
 
 _METRIC_FIELDS = ("error_rate", "latency_p95", "throughput")
-
-# Function words carry no retrieval signal
-_STOPWORDS = frozenset(
-    "a an and are as at be but by do does for from has have how i in is it its no"
-    " not of on or our that the there this to was we were what when why with".split()
-)
-
-# Word-ish tokens, keeping the hyphens that service names depend on
-# (`ledger-db` must stay one term, not split into `ledger` and `db`).
-_TERM_RE = re.compile(r"[a-z0-9][a-z0-9._-]*")
 
 
 class IncidentInvestigatorToolset:
@@ -172,21 +161,6 @@ class IncidentInvestigatorToolset:
             "downstream": list(svc.dependencies.downstream),
         }
 
-    def search_runbook(self, query: str) -> dict[str, Any]:
-        terms = _query_terms(query)
-        scored: list[tuple[int, Any]] = []
-        for entry in self.world.runbook:
-            haystacks = (entry.title.lower(), entry.snippet.lower(),
-                         " ".join(kw.lower() for kw in entry.keywords))
-            score = sum(1 for term in terms if any(term in h for h in haystacks))
-            if score:
-                scored.append((score, entry))
-        scored.sort(key=lambda pair: -pair[0])
-        return {
-            "query": query,
-            "results": [{"title": e.title, "snippet": e.snippet} for _, e in scored],
-        }
-
     # dispatch
 
     def dispatch(self, name: str, arguments: Optional[dict[str, Any]] = None) -> dict[str, Any]:
@@ -204,17 +178,6 @@ class IncidentInvestigatorToolset:
             {"step": len(self.trace), "name": name, "arguments": arguments, "result": result}
         )
         return result
-
-
-def _query_terms(query: str) -> list[str]:
-    """Content terms of a search query, lowercased and de-duplicated in order."""
-    terms: list[str] = []
-    for token in _TERM_RE.findall(query.lower()):
-        if token in _STOPWORDS or len(token) < 2:
-            continue
-        if token not in terms:
-            terms.append(token)
-    return terms
 
 
 def _in_window(ts: str, start: Optional[str], end: Optional[str]) -> bool:
@@ -236,7 +199,6 @@ _TOOLS = {
     "search_logs": IncidentInvestigatorToolset.search_logs,
     "get_deployments": IncidentInvestigatorToolset.get_deployments,
     "get_service_dependencies": IncidentInvestigatorToolset.get_service_dependencies,
-    "search_runbook": IncidentInvestigatorToolset.search_runbook,
 }
 
 TOOL_NAMES = tuple(_TOOLS)
@@ -345,22 +307,6 @@ TOOL_SCHEMAS = [
                 "type": "object",
                 "properties": {"service": {"type": "string"}},
                 "required": ["service"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "search_runbook",
-            "description": (
-                "Search the operational runbook. The query is matched term by term "
-                "(case insensitive substring) against each article's title, snippet and "
-                "keywords; articles matching more terms are ranked first."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {"query": {"type": "string"}},
-                "required": ["query"],
             },
         },
     },

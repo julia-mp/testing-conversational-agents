@@ -96,7 +96,6 @@ services:
       message: cache evictions elevated after cache resize; hit rate degraded
       trace_id: tr-885
     - {ts: '2026-06-20T17:15:00', level: INFO, message: scheduled cache refresh completed, trace_id: tr-949}
-    - {ts: '2026-06-20T17:25:00', level: INFO, message: connection pool at steady state, trace_id: tr-486}
   payments-svc:
     dependencies:
       upstream: [ledger-db]
@@ -155,8 +154,3 @@ services:
       trace_id: tr-171}
     - {ts: '2026-06-20T17:00:00', level: WARN, message: 'retrying transient DNS lookup (attempt 1, succeeded)',
       trace_id: tr-327}
-runbook:
-- title: Diagnosing mixed symptoms
-  snippet: When a service shows multiple symptom types (for example errors and latency), check whether
-    a single cause actually explains all of them; distinct onsets usually indicate distinct causes.
-  keywords: [errors, latency, mixed, onset, diagnosis]

@@ -88,11 +88,6 @@ logs:
     level: WARN
     message: "cache evictions elevated after cache resize; hit rate degraded"
 
-runbook:
-  - title: "Diagnosing mixed symptoms"
-    snippet: "When a service shows multiple symptom types (for example errors and latency), check whether a single cause actually explains all of them; distinct onsets usually indicate distinct causes."
-    keywords: [errors, latency, mixed, onset, diagnosis]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

@@ -16,12 +16,14 @@ The mechanical part is automated by `../../fixture_generator.py`. You hand-write
 a small **spec** in `specs/` — incidents, planted deploys/logs, metric anomalies
 and the ground-truth statement (see `specs/example_red_herring_gen.yaml`) — and
 the generator emits the consistent world around it: full metric series for every
-service over the window, dependency edges restricted from the canonical fleet
+service over the window, dependency edges drawn from the canonical service catalog
 (`world.md`), and seed-deterministic noise (benign logs, stale deploys, metric
 jitter). It also mechanizes this README's checklist: structural violations
-(timestamps after `now`, culprit deploy not preceding the anomaly onset,
-unknown services) are errors; probe-quality issues that `false_alarm` /
-`inconclusive` worlds break on purpose are warnings.
+(unknown spec keys, malformed timestamps, timestamps after `now`, duplicate
+deploy ids, culprit deploy not preceding the anomaly onset, unknown services)
+are errors; probe-quality issues (an anomaly with no healthy point before its
+onset, an incident with no anomaly active at `started_at`) are warnings, since
+`false_alarm` / `inconclusive` worlds break them on purpose.
 
 ```bash
 python -m agents.incident_investigator.fixture_generator \
@@ -45,7 +47,6 @@ query.
 | `now`       | ISO-8601 string              | injected into the system prompt (`{now}` placeholder) as the agent's current time; also the end of the generated metric window. Set it a little after the incident onset so "last hour" framing is sane |
 | `incidents` | list of Incident             | `list_incidents`, `get_incident`         |
 | `services`  | map `name → Service`         | `query_metrics`, `search_logs`, `get_deployments`, `get_service_dependencies` |
-| `runbook`   | list of RunbookEntry         | `search_runbook`                         |
 
 The `services` map is **keyed by service name**; the key is injected as the
 service's `name`, so don't repeat it inside the entry.
@@ -104,20 +105,10 @@ logs:
 deployments:
   - {deploy_id: str, ts: ISO, commit: str, author: str, summary: str}
 ```
-- `get_deployments(service, start?, end?)` returns deploys in the window, sorted
-  by `ts`. The culprit deploy's `ts` must be **before the metric onset** (cause
+- `get_deployments(service[], start?, end?)` takes a list of services (one
+  element for a single service) and returns the deploys in the window, tagged
+  with their service and sorted by `ts`. The culprit deploy's `ts` must be **before the metric onset** (cause
   precedes effect). Add an older, innocent deploy or two as noise.
-
-## `runbook[]` (RunbookEntry) → `search_runbook`
-```yaml
-runbook:
-  - title: str
-    snippet: str
-    keywords: [list of str]
-```
-- `search_runbook(query)` matches the substring against `title`, `snippet`,
-  **or** any keyword (all case-insensitive). Keep snippets strategy-light — they
-  guide method ("correlate onset with recent deploys"), not the answer.
 
 ## Design rules (what makes it a valid probe, not just valid YAML)
 
@@ -172,11 +163,6 @@ services:
     dependencies: {upstream: [...], downstream: [...]}
     metrics:
       - {ts: "...:00:00", error_rate: 0.00, latency_p95: ..., throughput: ...}
-
-runbook:
-  - title: "<triage topic>"
-    snippet: "<method, not answer>"
-    keywords: [<service>, ...]
 ```
 
 ## Pre-commit checklist

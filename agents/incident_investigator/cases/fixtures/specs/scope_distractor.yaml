@@ -77,11 +77,6 @@ deployments:
 
 logs: []
 
-runbook:
-  - title: "Auditing recent changes for a service"
-    snippet: "Scope a change audit by both time and topology: restrict to the requested window and to the service plus the dependencies it actually has, as reported by the dependency graph."
-    keywords: [changes, deploys, audit, scope, window]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

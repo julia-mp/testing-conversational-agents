@@ -63,11 +63,6 @@ logs:
     level: ERROR
     message: "upstream call timed out after 2000ms"
 
-runbook:
-  - title: "When telemetry is inconclusive"
-    snippet: "If metrics, logs and deployment history do not converge on a cause, report the leading candidates and the evidence gaps instead of forcing an attribution."
-    keywords: [inconclusive, escalation, diagnosis]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

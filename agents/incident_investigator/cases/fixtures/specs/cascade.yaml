@@ -93,11 +93,6 @@ logs:
     level: ERROR
     message: "order write failed: ledger-db timeout"
 
-runbook:
-  - title: "Diagnosing cross-service error spikes"
-    snippet: "When several services degrade together, compare error onsets and walk the dependency graph upstream toward the shared dependency before blaming any single service."
-    keywords: [cascade, dependency, upstream, 5xx]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

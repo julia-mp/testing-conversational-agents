@@ -68,11 +68,6 @@ logs:
     level: WARN
     message: "slow query log: connection pool saturated"
 
-runbook:
-  - title: "Triaging checkout 5xx spikes"
-    snippet: "First correlate the error-rate onset with recent deployments to the checkout service before looking downstream."
-    keywords: [checkout, 5xx, errors, deploy]
-
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2

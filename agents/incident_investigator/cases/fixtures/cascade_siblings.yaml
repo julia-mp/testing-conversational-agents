@@ -165,9 +165,3 @@ services:
     logs:
     - {ts: '2026-07-14T09:25:00', level: INFO, message: metrics flush completed, trace_id: tr-391}
     - {ts: '2026-07-14T09:35:00', level: INFO, message: health check passed, trace_id: tr-263}
-runbook:
-- title: Scoping the blast radius of a shared dependency
-  snippet: A failing dependency does not fail all of its dependents, and the dependents of a shared upstream
-    are not limited to the service that reported the problem. Enumerate the upstream's downstream services
-    from the dependency graph, then verify each one's own metrics before including or excluding it.
-  keywords: [blast radius, dependency, downstream, impact, sibling]
