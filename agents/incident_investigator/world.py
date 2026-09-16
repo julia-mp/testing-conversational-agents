@@ -58,22 +58,18 @@ class Incident(BaseModel):
     reporter_note: str | None = None
 
 
-class RunbookEntry(BaseModel):
-    title: str
-    snippet: str
-    keywords: list[str] = Field(default_factory=list)
-
-
 class NimbusWorld(BaseModel):
     now: str  # the "current time" reference for relative queries ("last hour")
     incidents: list[Incident] = Field(default_factory=list)
     services: dict[str, Service] = Field(default_factory=dict)
-    runbook: list[RunbookEntry] = Field(default_factory=list)
+
+
+def world_from_dict(data: dict) -> NimbusWorld:
+    """Build a world from fixture-shaped data (services keyed by name), leaving `data` untouched."""
+    services = {key: {"name": key, **svc} for key, svc in (data.get("services") or {}).items()}
+    return NimbusWorld(**{**data, "services": services})
 
 
 def load_world(path: str | Path) -> NimbusWorld:
     """Load a seeded world from a YAML (or JSON) fixture file."""
-    data = yaml.safe_load(Path(path).read_text())
-    for key, svc in (data.get("services") or {}).items():
-        svc.setdefault("name", key)
-    return NimbusWorld(**data)
+    return world_from_dict(yaml.safe_load(Path(path).read_text()))

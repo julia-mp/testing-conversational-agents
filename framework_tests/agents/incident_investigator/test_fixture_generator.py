@@ -5,6 +5,7 @@ from pydantic import ValidationError
 # Project root is put on sys.path by framework_tests/conftest.py.
 from framework_tests.paths import AGENTS_DIR
 from agents.incident_investigator.fixture_generator import (
+    _HEALTH_CLAIMS,
     FixtureSpec,
     build,
     check,
@@ -103,11 +104,87 @@ def test_noise_is_planted_and_benign():
     assert payments.deployments[0].ts < "2026-06-20T13:30:00"  # ...before the window
 
 
+def test_health_claim_noise_is_skipped_while_service_is_anomalous():
+    noise = {"benign_logs_per_service": 13}  # one per tick, 13:30..14:30
+    world, _ = build(_spec(noise=noise))
+    onset = "2026-06-20T14:05:00"
+    post_onset = [l for l in world.services["checkout"].logs if l.ts >= onset]
+    assert not [l for l in post_onset if l.message in _HEALTH_CLAIMS]
+    assert [l for l in world.services["checkout"].logs if l.ts < onset and l.message in _HEALTH_CLAIMS]
+
+    _, healthy = build(_spec(noise=noise, anomalies=[]))
+    _, failing = build(_spec(noise=noise))
+    assert healthy["services"]["payments-svc"] == failing["services"]["payments-svc"]
+    assert healthy["services"]["checkout"]["deployments"] == failing["services"]["checkout"]["deployments"]
+
+
 def test_spec_rejects_unknown_and_unlisted_services():
     with pytest.raises(ValidationError, match="canonical fleet"):
         _spec(services=["checkout", "mainframe"])
     with pytest.raises(ValidationError, match="not in `services`"):
         _spec(services=["payments-svc"])  # incident references checkout
+
+
+def test_spec_rejects_unknown_keys_and_malformed_timestamps():
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        _spec(anomalys=[])
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        _spec(noise={"stale_deploy_per_service": 0})
+    with pytest.raises(ValidationError, match="ts"):
+        _spec(
+            deployments=[
+                {
+                    "service": "checkout",
+                    "deploy_id": "ckt-D1",
+                    "ts": "14:03 yesterday",
+                    "author": "dana",
+                    "summary": "Bad release",
+                }
+            ]
+        )
+
+
+def test_check_flags_duplicate_deploy_ids():
+    deploy = {
+        "service": "checkout",
+        "deploy_id": "ckt-D1",
+        "ts": "2026-06-20T14:03:00",
+        "author": "dana",
+        "summary": "Bad release",
+    }
+    spec = _spec(deployments=[deploy, deploy])
+    errors, _ = check(spec, build(spec)[0])
+    assert any("duplicate deploy_id ['ckt-D1']" in e for e in errors)
+
+    # A planted id that collides with a stale-deploy noise id is caught too.
+    spec = _spec(deployments=[deploy, {**deploy, "deploy_id": "ckt-N1"}])
+    errors, _ = check(spec, build(spec)[0])
+    assert any("duplicate deploy_id ['ckt-N1']" in e for e in errors)
+
+
+def test_check_warns_on_anomaly_without_healthy_lead_in():
+    spec = _spec(
+        anomalies=[
+            {"service": "checkout", "start": "2026-06-20T13:30:00", "set": {"error_rate": 0.5}}
+        ]
+    )
+    _, warnings = check(spec, build(spec)[0])
+    assert any("no healthy point" in w for w in warnings)
+
+
+def test_check_warns_when_anomaly_ended_before_incident():
+    spec = _spec(
+        anomalies=[
+            {
+                "service": "checkout",
+                "start": "2026-06-20T13:45:00",
+                "end": "2026-06-20T14:00:00",  # over before the 14:05 incident
+                "set": {"error_rate": 0.5},
+            }
+        ]
+    )
+    _, warnings = check(spec, build(spec)[0])
+    assert any("no metric anomaly" in w for w in warnings)
 
 
 def test_check_flags_culprit_deploy_after_onset():

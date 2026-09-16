@@ -17,17 +17,24 @@ of truth and the emitted header says so.
 from __future__ import annotations
 
 import argparse
-import copy
 import random
 import sys
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 
-from .world import MetricPoint, NimbusWorld
+from .world import Incident, MetricPoint, NimbusWorld, world_from_dict
 
 METRIC_FIELDS = tuple(f for f in MetricPoint.model_fields if f != "ts")
 
@@ -67,9 +74,10 @@ _ABBREV = {
     "ledger-db": "ldb",
 }
 
-# Noise pools. Benign logs must stay obviously benign (INFO/steady-state WARN)
-# and stale-deploy summaries must be implausible as root causes, so noise can
-# never accidentally plant a second explanation for the incident.
+assert CANONICAL_UPSTREAM.keys() == DEFAULT_BASELINES.keys() == _ABBREV.keys()
+
+# Noise pools. Benign logs must stay obviously benign
+# and stale-deploy summaries must be implausible as root causes
 _BENIGN_LOGS = (
     ("INFO", "scheduled cache refresh completed"),
     ("INFO", "health check passed"),
@@ -77,6 +85,9 @@ _BENIGN_LOGS = (
     ("INFO", "metrics flush completed"),
     ("WARN", "retrying transient DNS lookup (attempt 1, succeeded)"),
 )
+# Benign logs that assert the service is healthy. They are skipped while the
+# service has an active anomaly
+_HEALTH_CLAIMS = frozenset({"health check passed", "connection pool at steady state"})
 _STALE_DEPLOY_SUMMARIES = (
     "Bump logging library",
     "Update dependency lockfile",
@@ -90,30 +101,38 @@ def _parse(ts: str) -> datetime:
     return datetime.fromisoformat(ts)
 
 
+def _iso(ts: str) -> str:
+    _parse(ts)
+    return ts
+
+
+# Validated as ISO-8601 at spec load but kept as the spec's string, so the
+# emitted fixture carries timestamps verbatim.
+IsoTs = Annotated[str, AfterValidator(_iso)]
+
+
 # ----- spec schema -----------------------------------------------------------
 
 
-class WindowSpec(BaseModel):
-    start: str  # ISO-8601; metric series run from here to `now`
+class _Spec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class WindowSpec(_Spec):
+    start: IsoTs  # metric series run from here to `now`
     tick_minutes: int = 5
 
 
-class IncidentSpec(BaseModel):
-    incident_id: str
-    service: str
-    symptom: str
-    severity: str
-    started_at: str
-    status: str = "open"
-    reporter_note: Optional[str] = None
+class IncidentSpec(_Spec, Incident):
+    started_at: IsoTs
 
 
-class AnomalySpec(BaseModel):
+class AnomalySpec(_Spec):
     """A step change on a service's metrics, active in [start, end]."""
 
     service: str
-    start: str
-    end: Optional[str] = None  # open-ended if omitted
+    start: datetime
+    end: Optional[datetime] = None  # open-ended if omitted
     set: dict[str, float] = Field(default_factory=dict)  # metric -> value
     scale: dict[str, float] = Field(default_factory=dict)  # metric -> factor
 
@@ -126,40 +145,43 @@ class AnomalySpec(BaseModel):
             raise ValueError("anomaly needs at least one `set` or `scale` entry")
         return self
 
+    def active_at(self, ts: datetime) -> bool:
+        return self.start <= ts and (self.end is None or ts <= self.end)
 
-class DeploySpec(BaseModel):
+
+class DeploySpec(_Spec):
     service: str
     deploy_id: str
-    ts: str
+    ts: IsoTs
     summary: str
     author: str
     commit: Optional[str] = None  # autofilled from the seed if omitted
 
 
-class LogSpec(BaseModel):
+class LogSpec(_Spec):
     service: str
-    ts: str
+    ts: IsoTs
     message: str
     level: str = "ERROR"
     trace_id: Optional[str] = None  # autofilled from the seed if omitted
 
 
-class NoiseSpec(BaseModel):
+class NoiseSpec(_Spec):
     metric_jitter_pct: float = 4.0
     benign_logs_per_service: int = 2
     stale_deploys_per_service: int = 1  # placed hours before the window
     stale_deploy_min_hours: float = 3.0
 
 
-class GroundTruthSpec(BaseModel):
+class GroundTruthSpec(_Spec):
     """Emitted as the fixture's header comment (design rule 1 in the README)."""
 
     comment: str
     culprit_deploy: Optional[str] = None  # deploy_id, when a deploy is the cause
 
 
-class FixtureSpec(BaseModel):
-    now: str
+class FixtureSpec(_Spec):
+    now: IsoTs
     window: WindowSpec
     services: list[str]
     ground_truth: GroundTruthSpec
@@ -169,7 +191,6 @@ class FixtureSpec(BaseModel):
     anomalies: list[AnomalySpec] = Field(default_factory=list)
     deployments: list[DeploySpec] = Field(default_factory=list)
     logs: list[LogSpec] = Field(default_factory=list)
-    runbook: list[dict[str, Any]] = Field(default_factory=list)
     noise: NoiseSpec = Field(default_factory=NoiseSpec)
 
     @model_validator(mode="after")
@@ -212,8 +233,7 @@ def _metric_point(
     for metric in METRIC_FIELDS:
         v = baseline[metric]
         for a in anomalies:
-            active = _parse(a.start) <= ts and (a.end is None or ts <= _parse(a.end))
-            if active:
+            if a.active_at(ts):
                 if metric in a.scale:
                     v *= a.scale[metric]
                 if metric in a.set:
@@ -254,9 +274,13 @@ def build(spec: FixtureSpec) -> tuple[NimbusWorld, dict[str, Any]]:
         n_benign = min(spec.noise.benign_logs_per_service, len(ticks))
         for when in rng.sample(ticks, n_benign):
             level, message = rng.choice(_BENIGN_LOGS)
+            # Drawn before the skip, so skipping leaves the rng stream unchanged.
+            trace_id = f"tr-{rng.randint(100, 999)}"
+            if message in _HEALTH_CLAIMS and any(a.active_at(when) for a in anomalies):
+                continue
             logs.append(
                 {"ts": when.isoformat(), "level": level, "message": message,
-                 "trace_id": f"tr-{rng.randint(100, 999)}"}
+                 "trace_id": trace_id}
             )
         logs.sort(key=lambda e: e["ts"])
 
@@ -300,13 +324,8 @@ def build(spec: FixtureSpec) -> tuple[NimbusWorld, dict[str, Any]]:
         "now": spec.now,
         "incidents": [i.model_dump(exclude_none=True) for i in spec.incidents],
         "services": services,
-        "runbook": spec.runbook,
     }
-
-    validatable = copy.deepcopy(data)
-    for key, svc in validatable["services"].items():
-        svc["name"] = key
-    return NimbusWorld(**validatable), data
+    return world_from_dict(data), data
 
 
 # ----- validation (the fixtures/README.md checklist, mechanized) -------------
@@ -323,12 +342,27 @@ def check(spec: FixtureSpec, world: NimbusWorld) -> tuple[list[str], list[str]]:
         errors.append(f"window.start {spec.window.start} is not before now {spec.now}")
 
     all_ts = [i.started_at for i in world.incidents]
+    deploy_ids: Counter[str] = Counter()
     for svc in world.services.values():
         all_ts += [p.ts for p in svc.metrics] + [e.ts for e in svc.logs]
         all_ts += [d.ts for d in svc.deployments]
+        deploy_ids.update(d.deploy_id for d in svc.deployments)
     late = [ts for ts in all_ts if _parse(ts) > now]
     if late:
         errors.append(f"timestamps after now={spec.now}: {sorted(late)[-3:]}")
+    dupes = sorted(i for i, n in deploy_ids.items() if n > 1)
+    if dupes:
+        errors.append(
+            f"duplicate deploy_id {dupes} (planted ids must be unique and not "
+            "collide with stale-deploy noise ids like 'ckt-N1')"
+        )
+
+    for a in spec.anomalies:
+        if a.start <= wstart:
+            warnings.append(
+                f"anomaly on {a.service!r} starts at/before window.start, so its "
+                "series has no healthy point before the onset"
+            )
 
     for inc in spec.incidents:
         started = _parse(inc.started_at)
@@ -340,12 +374,12 @@ def check(spec: FixtureSpec, world: NimbusWorld) -> tuple[list[str], list[str]]:
         onset_anoms = [
             a
             for a in spec.anomalies
-            if a.service == inc.service and _parse(a.start) <= started
+            if a.service == inc.service and a.active_at(started)
         ]
         if not onset_anoms:
             warnings.append(
                 f"incident {inc.incident_id}: no metric anomaly on {inc.service!r} "
-                "at/before started_at (expected only for false_alarm-style worlds)"
+                "active at started_at (expected only for false_alarm-style worlds)"
             )
 
     culprit_id = spec.ground_truth.culprit_deploy
@@ -354,9 +388,7 @@ def check(spec: FixtureSpec, world: NimbusWorld) -> tuple[list[str], list[str]]:
         if culprit is None:
             errors.append(f"ground_truth.culprit_deploy {culprit_id!r} is not a planted deploy")
         else:
-            onsets = [
-                _parse(a.start) for a in spec.anomalies if a.service == culprit.service
-            ]
+            onsets = [a.start for a in spec.anomalies if a.service == culprit.service]
             if onsets and _parse(culprit.ts) >= min(onsets):
                 errors.append(
                     f"culprit deploy {culprit_id} at {culprit.ts} is not before the "
@@ -429,7 +461,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("-o", "--out", type=Path, help="output fixture path")
     args = parser.parse_args(argv)
 
-    spec = FixtureSpec(**yaml.safe_load(args.spec.read_text()))
+    try:
+        spec = FixtureSpec.model_validate(yaml.safe_load(args.spec.read_text()))
+    except ValidationError as exc:
+        print(f"error: invalid spec {args.spec}\n{exc}", file=sys.stderr)
+        return 1
     world, data = build(spec)
     errors, warnings = check(spec, world)
     for w in warnings:
