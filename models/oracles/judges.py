@@ -15,22 +15,18 @@ class JudgeStyle(StrEnum):
     CHECKEVAL = "checkeval"
     MCQ = "mcq"
 
-def _reject_duplicate_ids(ids: list[str], label: str) -> None:
-    """Raise if any id repeats.
+def _entry_id(entry) -> str:
+    """The id of a rubric entry, whether it is written out or named."""
+    return entry if isinstance(entry, str) else entry.id
 
-    Ids name the checks a judge emits, so a duplicate would silently overwrite a
-    sibling's verdict.
-    """
+def _reject_duplicate_ids(ids: list[str], label: str) -> None:
+    """Raise if any id repeats."""
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     if duplicates:
         raise ValueError(f"duplicate {label} id(s): {', '.join(duplicates)}")
 
 class CheckEvalCriterion(BaseModel):
-    """One natural-language criterion a CheckEval-style judge answers true/false.
-
-    `id` reaches the result as the check key, so rewording `text` leaves the
-    cross-version comparison intact; renaming the id declares a new criterion.
-    """
+    """One natural-language criterion a CheckEval-style judge answers true/false."""
     model_config = ConfigDict(extra="forbid")
 
     id: str
@@ -39,21 +35,20 @@ class CheckEvalCriterion(BaseModel):
 class CheckEvalSpec(BaseModel):
     """Criteria for the CheckEval-style boolean judge, split by what a miss means.
 
-    Every `must` criterion gates individually: a false verdict is a functional
-    regression. A missed `should` is a warning (behavioral drift) and the run
+    Every `must` criterion gates individually. A missed `should` is a warning and the run
     still counts as functionally passing.
     """
     model_config = ConfigDict(extra="forbid")
 
-    must: list[CheckEvalCriterion] = []
-    should: list[CheckEvalCriterion] = []
+    must: list[CheckEvalCriterion | str] = []
+    should: list[CheckEvalCriterion | str] = []
 
     @model_validator(mode="after")
     def _check_criteria(self) -> "CheckEvalSpec":
         criteria = self.must + self.should
         if not criteria:
             raise ValueError("checkeval needs at least one criterion")
-        _reject_duplicate_ids([c.id for c in criteria], "criterion")
+        _reject_duplicate_ids([_entry_id(c) for c in criteria], "criterion")
         return self
 
 class MCQOption(BaseModel):
@@ -68,7 +63,7 @@ class MCQOption(BaseModel):
 class MCQQuestion(BaseModel):
     """One ordinal question the MCQ judge answers by picking an option id.
 
-    `options` is ordered worst -> best, and that order IS the scale: the question
+    `options` is ordered worst -> best and the question
     passes when the chosen option sits at or after `min_acceptable`.
     """
     model_config = ConfigDict(extra="forbid")
@@ -95,13 +90,13 @@ class MCQSpec(BaseModel):
     """Questions for the MCQ judge."""
     model_config = ConfigDict(extra="forbid")
 
-    questions: list[MCQQuestion] = []
+    questions: list[MCQQuestion | str] = []
 
     @model_validator(mode="after")
     def _check_questions(self) -> "MCQSpec":
         if not self.questions:
             raise ValueError("mcq needs at least one question")
-        _reject_duplicate_ids([q.id for q in self.questions], "question")
+        _reject_duplicate_ids([_entry_id(q) for q in self.questions], "question")
         return self
 
 class LLMJudgeSpec(BaseModel):
@@ -120,6 +115,58 @@ class LLMJudgeSpec(BaseModel):
         if self.checkeval is None and self.mcq is None:
             raise ValueError("llm_judges must configure at least one judge style")
         return self
+
+    def resolved(self, catalog: "JudgeCatalog | None") -> "LLMJudgeSpec":
+        """This spec with every named entry replaced by its catalog definition."""
+        names = [
+            _entry_id(e)
+            for e in (self.checkeval.must + self.checkeval.should if self.checkeval else [])
+            + (self.mcq.questions if self.mcq else [])
+            if isinstance(e, str)
+        ]
+        if not names:
+            return self
+        if catalog is None:
+            raise ValueError(
+                f"names judge criteria the agent has no judges.yaml to define: "
+                f"{', '.join(names)}"
+            )
+
+        def expand(style: JudgeStyle, entries: list) -> list:
+            return [catalog.lookup(style, e) if isinstance(e, str) else e for e in entries]
+
+        return self.model_copy(update={
+            "checkeval": self.checkeval.model_copy(update={
+                "must": expand(JudgeStyle.CHECKEVAL, self.checkeval.must),
+                "should": expand(JudgeStyle.CHECKEVAL, self.checkeval.should),
+            }) if self.checkeval else None,
+            "mcq": self.mcq.model_copy(update={
+                "questions": expand(JudgeStyle.MCQ, self.mcq.questions),
+            }) if self.mcq else None,
+        })
+
+
+class JudgeCatalog(BaseModel):
+    """The named criteria an agent's cases can draw on (`agents/<agent>/judges.yaml`)."""
+    model_config = ConfigDict(extra="forbid")
+
+    checkeval: list[CheckEvalCriterion] = []
+    mcq: list[MCQQuestion] = []
+
+    @model_validator(mode="after")
+    def _check_catalog(self) -> "JudgeCatalog":
+        if not self.checkeval and not self.mcq:
+            raise ValueError("judges.yaml must define at least one criterion")
+        ids = [c.id for c in self.checkeval] + [q.id for q in self.mcq]
+        _reject_duplicate_ids(ids, "catalog criterion")
+        return self
+
+    def lookup(self, style: JudgeStyle, name: str) -> CheckEvalCriterion | MCQQuestion:
+        """The catalog entry `name` refers to, for the judge whose list it sits in."""
+        for entry in getattr(self, style.value):
+            if entry.id == name:
+                return entry
+        raise ValueError(f"no {style.value} criterion named '{name}' in judges.yaml")
 
 
 assert {s.value for s in JudgeStyle} == set(LLMJudgeSpec.model_fields), (

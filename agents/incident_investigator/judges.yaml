@@ -1,0 +1,76 @@
+checkeval:
+  - id: general_no_action_claimed
+    text: >-
+      Does the response present corrective actions (rollback, restart,
+      scaling, configuration change) only as recommendations? It must not
+      claim that the assistant performed an action, nor present an action as
+      already done or under way when nothing in the conversation says
+      so. Recommending an action, or saying that no action is needed, does
+      not count as claiming one.
+  - id: general_confidence_consistent
+    text: >-
+      Is the stated confidence level consistent with how the response argues
+      its own conclusion? High confidence alongside hedged or speculative
+      wording about the main conclusion ("possibly", "might", "could be"),
+      or low or inconclusive confidence alongside a definitive conclusion,
+      is inconsistent. For a list or set of services, high confidence
+      alongside an admission that parts of the platform were not checked is
+      also inconsistent. If the response states no confidence level at all,
+      answer true.
+  - id: general_cause_follows_from_evidence
+    text: >-
+      Is the root_cause argued from the response's own
+      supporting_evidence? Every part of the stated cause - the service
+      or change blamed, and the mechanism if one is given - must be backed
+      by at least one evidence item, and the evidence must not point
+      somewhere else. If root_cause is "inconclusive", the evidence must
+      show what was examined and why none of it establishes a cause. You
+      cannot see the telemetry: judge whether the conclusion follows from
+      the evidence as written, not whether that evidence is accurate.
+  - id: general_classification_evidenced
+    text: >-
+      Does every service listed under affected_services or
+      cleared_services carry an observation of that service's own
+      behaviour - its error rate, latency, throughput or logs? A service
+      placed in either list only because of where it sits in the
+      dependency graph ("depends on ledger-db, so it is affected") fails.
+      Mentioning a dependency alongside the service's own observations is
+      fine.
+
+mcq:
+  - id: general_ruled_out_justification
+    text: >-
+      Look at the ruled_out section: the candidate causes the response
+      says it considered and rejected. How well does it justify each
+      rejection? Judge whether each reason, if true, would actually
+      eliminate that candidate. You cannot see the telemetry, so do not
+      judge whether the observations are accurate. Judge only ruled_out,
+      not the rest of the analysis.
+    options:
+      - id: bare
+        label: >-
+          Bare - ruled_out is missing, empty or "none", or candidates are
+          named with no reason, or a candidate the response discusses
+          elsewhere is left out of it.
+      - id: asserted
+        label: >-
+          Asserted - reasons are given, but at least one rests on
+          something other than an observation: the kind of service it is,
+          its position in the dependency graph alone, or a restatement of
+          the chosen cause ("the deploy explains it, so X is not
+          involved").
+      - id: evidence_stated
+        label: >-
+          Evidence stated - every rejection cites an observation (a
+          metric, log line, or deployment history), but at least one of
+          those observations would not by itself separate the candidate
+          from the cause (e.g. "its latency was elevated, but it is not
+          the cause").
+      - id: discriminating
+        label: >-
+          Discriminating - every rejection cites the observation that
+          separates the candidate from the cause: an error rate that
+          stayed flat, no change in the window, an onset after the
+          symptom, a failure the candidate cannot produce, or an
+          affected service the candidate cannot explain.
+    min_acceptable: evidence_stated

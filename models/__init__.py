@@ -19,7 +19,7 @@ from .oracles import (
     FormatSpec,
     FormatType,
     CheckEvalCriterion,
-    GeneralJudgeSpec,
+    JudgeCatalog,
     JudgeStyle,
     LLMJudgeSpec,
     LengthBounds,
@@ -37,5 +37,4 @@ from .oracles import (
     ToolCallGroup,
     ToolCallSpec,
     UnitTest,
-    merge_judge_specs,
 )

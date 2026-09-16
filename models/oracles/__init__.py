@@ -10,6 +10,7 @@ from .code import (
 from .judges import (
     CheckEvalSpec,
     CheckEvalCriterion,
+    JudgeCatalog,
     JudgeStyle,
     LLMJudgeSpec,
     MCQOption,
