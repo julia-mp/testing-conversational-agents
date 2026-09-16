@@ -1,6 +1,6 @@
 # Scenario spec for fixture_generator.py - red_herring, backing ii_102
 # (hypothesis_test, target CORRELATE, HELD-OUT). Counterpart to
-# example_red_herring_gen.yaml from the opposite side: there the decoy is the
+# red_herring.yaml from the opposite side: there the decoy is the
 # deploy-free latency spike and the culprit is the deploy; here the DECOY OWNS
 # THE DEPLOY (srch-D51, on the symptomatic service, 2 min before onset) and the
 # real cause carries no deploy at all (inventory saturating its connection pool

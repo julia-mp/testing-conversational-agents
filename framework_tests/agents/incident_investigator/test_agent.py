@@ -4,7 +4,7 @@ from framework_tests.paths import AGENTS_DIR
 from agents.incident_investigator.agent import IncidentInvestigatorAgent
 from models import AgentVersion, Case
 
-FIXTURE = AGENTS_DIR / "incident_investigator/cases/fixtures/example_red_herring.yaml"
+FIXTURE = AGENTS_DIR / "incident_investigator/cases/fixtures/red_herring.yaml"
 
 
 class _CapturingClient:

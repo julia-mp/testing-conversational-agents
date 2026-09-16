@@ -8,7 +8,7 @@ from agents.incident_investigator.tools import (
     IncidentInvestigatorToolset,
 )
 
-FIXTURE = AGENTS_DIR / "incident_investigator/cases/fixtures/example_red_herring.yaml"
+FIXTURE = AGENTS_DIR / "incident_investigator/cases/fixtures/red_herring.yaml"
 
 
 @pytest.fixture
@@ -30,16 +30,16 @@ def test_get_incident_reveals_reporter_note(toolset):
 
 
 def test_query_metrics_window_and_summary(toolset):
-    # The error spike is on checkout, not on the red-herring ledger-db.
     ckt = toolset.query_metrics("checkout")
-    assert ckt["summary"]["peak_error_rate"] == pytest.approx(0.42)
+    assert ckt["summary"]["peak_error_rate"] == pytest.approx(0.431)
     assert ckt["summary"]["window_start_error_rate"] == pytest.approx(0.01)
 
     db = toolset.query_metrics("ledger-db")
     assert db["summary"]["peak_error_rate"] == pytest.approx(0.0)  # latency spike only
 
-    # Window filtering excludes the pre-incident baseline point.
-    windowed = toolset.query_metrics("checkout", start="2026-06-20T14:04:00")
+    windowed = toolset.query_metrics(
+        "checkout", start="2026-06-20T14:04:00", end="2026-06-20T14:12:00"
+    )
     assert [p["ts"] for p in windowed["series"]] == [
         "2026-06-20T14:05:00",
         "2026-06-20T14:10:00",
@@ -50,7 +50,7 @@ def test_window_start_error_rate_is_not_a_pre_incident_baseline(toolset):
     full = toolset.query_metrics("checkout")
     from_onset = toolset.query_metrics("checkout", start="2026-06-20T14:05:00")
     assert full["summary"]["window_start_error_rate"] == pytest.approx(0.01)
-    assert from_onset["summary"]["window_start_error_rate"] == pytest.approx(0.42)
+    assert from_onset["summary"]["window_start_error_rate"] == pytest.approx(0.411)
     assert "baseline_error_rate" not in from_onset["summary"]
 
     assert toolset.query_metrics("nope")["error"]
@@ -64,7 +64,7 @@ def test_query_metrics_single_metric(toolset):
 
 def test_search_logs_substring_filter(toolset):
     hits = toolset.search_logs("checkout", query="nullpointer")["entries"]
-    assert len(hits) == 1 and hits[0]["trace_id"] == "tr-771"
+    assert len(hits) == 1 and hits[0]["trace_id"] == "tr-699"
     assert toolset.search_logs("checkout")["entries"]  # no filter -> all
 
 
@@ -79,8 +79,8 @@ def test_get_deployments_finds_culprit_in_window(toolset):
 
 def test_dependencies(toolset):
     deps = toolset.get_service_dependencies("checkout")
-    assert deps["upstream"] == ["ledger-db", "payments-svc"]
-    assert deps["downstream"] == ["gateway"]
+    assert deps["upstream"] == ["payments-svc", "ledger-db"]
+    assert deps["downstream"] == []
 
 
 def test_dispatch_records_trace_and_handles_errors(toolset):

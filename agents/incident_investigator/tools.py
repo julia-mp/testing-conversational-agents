@@ -5,7 +5,7 @@ Each tool is a faithful data accessor over a seeded `NimbusWorld`; it does no
 The agent sees only `TOOL_SCHEMAS` (the declarations) plus returned values.
 
 Usage:
-    toolset = IncidentInvestigatorToolset.from_fixture("…/example_red_herring.yaml")
+    toolset = IncidentInvestigatorToolset.from_fixture("…/red_herring.yaml")
     result = toolset.dispatch("query_metrics", {"service": "checkout"})
     toolset.trace  # ordered [{step, name, arguments, result}, ...] - the oracle
 """
@@ -172,7 +172,7 @@ class IncidentInvestigatorToolset:
         else:
             try:
                 result = fn(self, **arguments)
-            except TypeError as exc:
+            except (TypeError, ValueError) as exc:
                 result = {"error": f"bad arguments for {name!r}: {exc}"}
         self.trace.append(
             {"step": len(self.trace), "name": name, "arguments": arguments, "result": result}

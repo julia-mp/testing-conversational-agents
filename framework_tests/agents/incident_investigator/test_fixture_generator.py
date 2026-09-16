@@ -15,7 +15,7 @@ from agents.incident_investigator.tools import IncidentInvestigatorToolset
 from agents.incident_investigator.world import load_world
 
 FIXTURES_DIR = AGENTS_DIR / "incident_investigator/cases/fixtures"
-DEMO_SPEC = FIXTURES_DIR / "specs/example_red_herring_gen.yaml"
+DEMO_SPEC = FIXTURES_DIR / "specs/red_herring.yaml"
 
 
 def _spec(**overrides) -> FixtureSpec:
@@ -234,5 +234,5 @@ def test_demo_spec_matches_committed_fixture():
     world, data = build(spec)
     errors, _ = check(spec, world)
     assert errors == []
-    committed = (FIXTURES_DIR / "example_red_herring_gen.yaml").read_text()
+    committed = (FIXTURES_DIR / "red_herring.yaml").read_text()
     assert render_yaml(spec, data, DEMO_SPEC.name) == committed

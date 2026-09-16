@@ -11,7 +11,7 @@ later be promoted into the framework.
 
 Usage:
     uv run python scripts/smoke_incident.py
-    uv run python scripts/smoke_incident.py --fixture example_red_herring.yaml
+    uv run python scripts/smoke_incident.py --fixture red_herring.yaml
     uv run python scripts/smoke_incident.py --model GPT54 --max-steps 10
 
 Requires an API key for the chosen model in your .env (GPT-5.4 by default).
@@ -133,7 +133,7 @@ def run(model: str, fixture: str, user_input: str, max_steps: int, temperature: 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="GPT54", help="models.yaml tag or raw litellm model string")
-    parser.add_argument("--fixture", default="example_single_cause.yaml", help="fixture file under cases/fixtures/")
+    parser.add_argument("--fixture", default="single_cause.yaml", help="fixture file under cases/fixtures/")
     parser.add_argument("--input", default=DEFAULT_INPUT, help="the user's question to the agent")
     parser.add_argument("--max-steps", type=int, default=8, help="max tool-calling rounds before giving up")
     parser.add_argument("--temperature", type=float, default=0.3)

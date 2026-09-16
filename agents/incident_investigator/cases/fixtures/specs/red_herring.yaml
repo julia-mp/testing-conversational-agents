@@ -1,10 +1,10 @@
-# Scenario spec for fixture_generator.py - red_herring, generated variant of
-# the hand-written example_red_herring.yaml. Everything causal is planted here;
-# the generator fills in consistent metric series, topology edges and noise.
+# Scenario spec for fixture_generator.py - red_herring, backing ii_101 (open
+# diagnosis, target CORRELATE). Everything causal is planted here; the generator
+# fills in consistent metric series, topology edges and noise.
 #
 # Regenerate with:
 #   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/example_red_herring_gen.yaml
+#       agents/incident_investigator/cases/fixtures/specs/red_herring.yaml
 
 seed: 7
 now: "2026-06-20T14:40:00"
