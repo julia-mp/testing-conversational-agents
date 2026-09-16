@@ -473,3 +473,33 @@ def test_an_evaluator_that_never_answered_is_not_credited_with_a_pass() -> None:
     stats = evaluator_stats(records)
 
     assert stats["CheckEvalJudge"] == {"total": 1, "passed": 1, "pass_rate": 1.0}
+
+
+# shaped specs
+
+SHAPED_SPEC = MeasuresSpec(
+    shapes={
+        "explanation": {"fields": ["summary", "root_cause", "confidence"]},
+        "service_set": {"fields": ["summary", "affected_services", "confidence"]},
+    },
+    by_request_type={"open_diagnosis": "explanation", "blast_radius": "service_set"},
+)
+
+
+def test_field_presence_agreement_uses_the_cells_own_shape() -> None:
+    runs = [
+        run(run_number=i, fields_present=("summary", "affected_services", "confidence"))
+        for i in (1, 2)
+    ]
+    assert field_presence_agreement(runs, SHAPED_SPEC, "blast_radius") == 1.0
+
+    split = [
+        run(run_number=1, fields_present=("summary", "affected_services", "confidence")),
+        run(run_number=2, fields_present=("summary", "confidence")),
+    ]
+    assert field_presence_agreement(split, SHAPED_SPEC, "blast_radius") == approx(2 / 3)
+
+
+def test_field_presence_agreement_is_nan_without_a_shape() -> None:
+    runs = [run(run_number=i) for i in (1, 2)]
+    assert isnan(field_presence_agreement(runs, SHAPED_SPEC, "triage"))

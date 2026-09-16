@@ -106,22 +106,46 @@ def _find_enum_value(body: str, allowed: list[str]) -> str | None:
     return min(hits)[1] if hits else None
 
 
-def _structure(response: str | None, spec: MeasuresSpec) -> dict:
+def _emitted_shape(sections: dict[str, str], spec: MeasuresSpec) -> str | None:
+    """Which declared shape the response actually looks like, or None."""
+    scores = {
+        name: sum(
+            1 for f in set(shape.fields) | set(shape.conditional) if f in sections
+        )
+        for name, shape in spec.shapes.items()
+    }
+    if not scores:
+        return None
+    best = max(scores.values())
+    winners = [name for name, score in scores.items() if score == best]
+    return winners[0] if best and len(winners) == 1 else None
+
+
+def _structure(response: str | None, spec: MeasuresSpec, request_type: str | None) -> dict:
+    resolved = spec.shape_for(request_type)
+    if resolved is None:
+        return {}
+    expected_name, shape = resolved
+
     sections = split_sections(response or "")
-    present = [field for field in spec.fields if field in sections]
-    conditional_present = [f for f in spec.conditional if f in sections]
+    present = [field for field in shape.fields if field in sections]
+    conditional_present = [f for f in shape.conditional if f in sections]
 
     measures = {
         "fields_present": present,
         "n_fields_present": len(present),
-        "field_coverage": len(present) / len(spec.fields) if spec.fields else None,
+        "field_coverage": len(present) / len(shape.fields) if shape.fields else None,
         "conditional_fields_present": conditional_present,
-        # Sections the agent produced that the spec does not name. A rise here
-        # is format drift in the other direction: inventing structure.
         "n_unexpected_fields": len(
-            set(sections) - set(spec.fields) - set(spec.conditional)
+            set(sections) - set(shape.fields) - set(shape.conditional)
         ),
     }
+
+    if spec.shaped:
+        emitted = _emitted_shape(sections, spec)
+        measures["shape_expected"] = expected_name
+        measures["shape_emitted"] = emitted
+        measures["shape_match"] = emitted == expected_name
 
     for field, allowed in spec.enums.items():
         body = sections.get(field)
@@ -147,7 +171,9 @@ def derive(
         "judge_scores": {},
     }
     if spec is not None:
-        measures.update(_structure(record.get("response"), spec))
+        measures.update(
+            _structure(record.get("response"), spec, record.get("request_type"))
+        )
     return measures
 
 

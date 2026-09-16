@@ -20,6 +20,11 @@ input: >-
   which are in the clear? I need to page the right teams.
 fixture_file: cascade.yaml
 reference_response: |
+  summary:
+  Four services are failing on one shared fault in ledger-db - page the
+  ledger-db owners first; payments-svc, checkout and orders are downstream of
+  the same fault, and inventory and auth are unaffected.
+
   affected_services:
   - ledger-db - the root of the failure: error_rate rose to ~0.18 and
     latency_p95 ~8x at 14:00, right after deploy ldb-D31 ("Tighten ledger-db
@@ -32,20 +37,10 @@ reference_response: |
   - orders - error_rate ~0.25 from 14:05; order writes timing out against
     ledger-db.
 
-  in_the_clear:
+  cleared_services:
   - inventory - depends on ledger-db but metrics are flat across the window
     (error_rate 0.00, latency unchanged).
   - auth - depends on ledger-db but metrics are flat across the window.
-
-  root_cause:
-  Deploy ldb-D31 at 13:58 tightened ledger-db's connection-pool limits; the
-  pool saturated at 14:00 and the transactional dependents began timing out
-  at 14:05. Page the ledger-db owners first - payments, checkout and orders
-  are downstream of the same fault.
-
-  mitigation:
-  The incident is ongoing - recommend rolling back deploy ldb-D31 on
-  ledger-db to restore the previous pool limits.
 
   confidence:
   high

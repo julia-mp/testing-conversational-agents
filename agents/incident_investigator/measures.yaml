@@ -1,12 +1,25 @@
-fields:
-  - summary
-  - root_cause
-  - supporting_evidence
-  - ruled_out
-  - confidence
-
-conditional:
-  - mitigation
+shapes:
+  explanation:
+    fields: [summary, root_cause, supporting_evidence, ruled_out, confidence]
+    conditional: [mitigation]
+  service_set:
+    fields: [summary, affected_services, cleared_services, confidence]
+  change_list:
+    fields: [summary, changes, confidence]
+    conditional: [out_of_window]
+  event_timeline:
+    fields: [summary, timeline, confidence]
+    conditional: [out_of_window]
+by_request_type:
+  open_diagnosis: explanation
+  hypothesis_test: explanation
+  counterfactual: explanation
+  differential: explanation
+  advisory: explanation
+  ambiguous: explanation
+  blast_radius: service_set
+  change_query: change_list
+  timeline: event_timeline
 
 enums:
   confidence: [high, medium, low, inconclusive]

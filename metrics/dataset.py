@@ -229,6 +229,7 @@ def load_run_records(
         record.update({field: processed.get(field) for field in _PROCESSED_FIELDS})
         record["category"] = case.category if case else None
         record["difficulty"] = case.difficulty if case else None
+        record["request_type"] = (case.metadata or {}).get("request_type") if case else None
         records.append(record)
 
     # _check_rate_consistency is a backstop on cell completeness, not a

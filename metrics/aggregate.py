@@ -98,7 +98,9 @@ def check_agreement(runs: list[dict]) -> float:
     return nanmean(agreements)
 
 
-def field_presence_agreement(runs: list[dict], spec: MeasuresSpec) -> float:
+def field_presence_agreement(
+    runs: list[dict], spec: MeasuresSpec, request_type: str | None = None
+) -> float:
     """How consistently the same fields appear across the cell's runs.
 
     Per field, `2*max(p, 1-p) - 1` where p is the fraction of runs containing
@@ -106,7 +108,11 @@ def field_presence_agreement(runs: list[dict], spec: MeasuresSpec) -> float:
     0 (and not 0.5) is maximal instability, which keeps it comparable with the
     other stability measures.
     """
-    fields = list(spec.fields) + list(spec.conditional)
+    resolved = spec.shape_for(request_type)
+    if resolved is None:
+        return nan
+    _, shape = resolved
+    fields = list(shape.fields) + list(shape.conditional)
     if not fields or not runs:
         return nan
     scores = []
@@ -243,7 +249,14 @@ def cell_metrics(
         metrics[f"{key}_max"] = max(values)
 
     if spec is not None:
-        metrics["field_presence_agreement"] = field_presence_agreement(generated, spec)
+        metrics["field_presence_agreement"] = field_presence_agreement(
+            generated, spec, first.get("request_type")
+        )
+        matches = [
+            run["shape_match"] for run in generated if "shape_match" in run
+        ]
+        if matches:
+            metrics["shape_match_rate"] = sum(matches) / len(matches)
         for field in spec.enums:
             values = [run.get(f"enum_{field}") for run in generated]
             counts = Counter(v for v in values if v is not None)

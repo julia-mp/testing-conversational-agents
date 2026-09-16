@@ -1,3 +1,6 @@
+from pydantic import ValidationError
+from pytest import raises
+
 from metrics.measures import add_measures, derive
 from models import MeasuresSpec
 
@@ -154,3 +157,87 @@ def test_add_measures_does_not_mutate_input() -> None:
     enriched = add_measures(records, SPEC)
     assert "response_words" in enriched[0]
     assert "response_words" not in records[0]
+
+
+# shaped specs
+
+SHAPED = MeasuresSpec(
+    shapes={
+        "explanation": {
+            "fields": ["summary", "root_cause", "supporting_evidence", "confidence"],
+            "conditional": ["mitigation"],
+        },
+        "service_set": {
+            "fields": ["summary", "affected_services", "cleared_services", "confidence"],
+        },
+    },
+    by_request_type={"open_diagnosis": "explanation", "blast_radius": "service_set"},
+    enums={"confidence": ["high", "medium", "low", "inconclusive"]},
+)
+
+SET_ANSWER = """summary:
+inventory is saturated and is taking search down with it.
+
+affected_services:
+- inventory - error_rate rose to 0.22 at 09:30.
+
+cleared_services:
+- ledger-db - flat across the window.
+
+confidence:
+high
+"""
+
+
+def test_shape_is_selected_by_request_type() -> None:
+    measures = derive(record(response=SET_ANSWER, request_type="blast_radius"), SHAPED)
+    assert measures["shape_expected"] == "service_set"
+    assert measures["field_coverage"] == 1.0
+    assert measures["n_unexpected_fields"] == 0
+
+
+def test_shape_mismatch_is_recorded_not_rewarded() -> None:
+    measures = derive(record(response=REPORT, request_type="blast_radius"), SHAPED)
+    assert measures["shape_expected"] == "service_set"
+    assert measures["shape_emitted"] == "explanation"
+    assert measures["shape_match"] is False
+    assert measures["field_coverage"] == 0.5  # summary + confidence only
+
+
+def test_shape_match_when_expected_shape_delivered() -> None:
+    measures = derive(record(response=REPORT, request_type="open_diagnosis"), SHAPED)
+    assert measures["shape_emitted"] == "explanation"
+    assert measures["shape_match"] is True
+
+
+def test_unmapped_request_type_gets_no_field_columns() -> None:
+    measures = derive(record(response=REPORT, request_type="triage"), SHAPED)
+    assert "field_coverage" not in measures
+    assert "shape_expected" not in measures
+    assert "enum_confidence" not in measures
+
+
+def test_shared_fields_do_not_decide_the_emitted_shape() -> None:
+    bare = "summary:\nSomething broke.\n\nconfidence:\nlow\n"
+    measures = derive(record(response=bare, request_type="open_diagnosis"), SHAPED)
+    assert measures["shape_emitted"] is None
+    assert measures["shape_match"] is False
+
+
+def test_flat_spec_ignores_request_type() -> None:
+    measures = derive(record(request_type="blast_radius"), SPEC)
+    assert measures["field_coverage"] == 1.0
+    assert "shape_expected" not in measures
+
+
+def test_spec_rejects_mixing_flat_and_shaped_forms() -> None:
+    with raises(ValidationError, match="flat or shaped"):
+        MeasuresSpec(fields=["summary"], shapes={"a": {"fields": ["summary"]}})
+
+
+def test_spec_rejects_mapping_to_an_undeclared_shape() -> None:
+    with raises(ValidationError, match="undeclared shape"):
+        MeasuresSpec(
+            shapes={"explanation": {"fields": ["summary"]}},
+            by_request_type={"triage": "ranking"},
+        )

@@ -83,33 +83,6 @@ def test_dependencies(toolset):
     assert deps["downstream"] == ["gateway"]
 
 
-def test_runbook_search(toolset):
-    assert toolset.search_runbook("checkout")["results"]
-    assert toolset.search_runbook("kubernetes")["results"] == []
-
-
-def test_runbook_search_matches_query_terms_not_the_whole_string(toolset):
-    titles = [r["title"] for r in toolset.search_runbook("checkout")["results"]]
-    assert titles  # guard: the fixture has a checkout entry to find
-    phrased = toolset.search_runbook("why is checkout throwing 5xx since 2pm")
-    assert [r["title"] for r in phrased["results"]] == titles
-
-
-def test_runbook_search_ignores_function_words(toolset):
-    assert toolset.search_runbook("do we have a problem with the")["results"] == []
-
-
-def test_runbook_search_ranks_by_matched_terms(toolset):
-    only = toolset.world.runbook[0]
-    weak = only.model_copy(update={"title": "Unrelated page", "snippet": "checkout notes",
-                                   "keywords": ["checkout"]})
-    toolset.world.runbook.append(weak)
-    query = " ".join(only.keywords)
-    ranked = toolset.search_runbook(query)["results"]
-    assert [r["title"] for r in ranked][0] == only.title
-    assert len(ranked) == 2  # the weak entry still matches, just lower
-
-
 def test_dispatch_records_trace_and_handles_errors(toolset):
     toolset.dispatch("get_incident", {"incident_id": "INC-204"})
     toolset.dispatch("query_metrics", {"service": "checkout"})

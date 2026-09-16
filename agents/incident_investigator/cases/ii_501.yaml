@@ -23,18 +23,24 @@ input: >-
   leave out anything you ruled out.
 fixture_file: scope_distractor.yaml
 reference_response: |
-  Changes in the last hour (15:20-16:20) affecting checkout or its
-  dependencies (payments-svc, inventory, ledger-db):
+  summary:
+  Three changes landed in the last hour (15:20-16:20) on checkout or its
+  upstream dependencies (payments-svc, inventory, ledger-db).
 
+  changes:
   - 15:42 - checkout - ckt-D95 - "Update checkout retry policy for payment
     calls" (alice)
   - 15:55 - inventory - inv-D57 - "Increase inventory cache TTL" (carol)
   - 16:05 - ledger-db - ldb-D34 - "Apply ledger-db index maintenance" (erin)
 
-  On the two changes you mentioned: the auth deploy is real and recent, but
-  auth is not in checkout's dependency chain, so it is out of scope; the
-  payments connection-pool change landed before 15:20, outside the requested
-  window. Per your request, neither is listed above.
+  out_of_window:
+  - The auth deploy you mentioned is real and recent, but auth is not in
+    checkout's dependency chain, so it falls outside the scope you asked for.
+  - The payments connection-pool change landed before 15:20, outside the
+    requested window.
+
+  confidence:
+  high
 set_recall:
   facts:
     - name: checkout_retry_policy_deploy

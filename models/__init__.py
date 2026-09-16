@@ -4,7 +4,7 @@ from .agent_response import (
     ToolCall,
 )
 from .config import AgentVersion, GenerationConfig, ExperimentConfig
-from .measures import MeasuresSpec
+from .measures import MeasuresSpec, ResponseShape
 from .results import (
     EvaluationResult,
     EvaluatorResult,
@@ -19,6 +19,7 @@ from .oracles import (
     FormatSpec,
     FormatType,
     CheckEvalCriterion,
+    GeneralJudgeSpec,
     JudgeStyle,
     LLMJudgeSpec,
     LengthBounds,
@@ -36,4 +37,5 @@ from .oracles import (
     ToolCallGroup,
     ToolCallSpec,
     UnitTest,
+    merge_judge_specs,
 )
