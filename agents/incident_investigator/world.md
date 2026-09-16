@@ -1,71 +1,84 @@
-# Domínio Nimbus - catálogo canônico e ferramentas
+# Nimbus domain - canonical catalog and tools
 
-Especificação de referência do mundo que o agente investiga. Define o **catálogo
-canônico** de serviços da Nimbus e as **ferramentas read-only** que consultam esse
-mundo. Os casos de teste *não inventam serviços novos*: cada fixture instancia um
-subconjunto desse catálogo (ver [`cases/categories.md`](cases/categories.md)).
-Implementação em `world.py` (modelo `NimbusWorld`) e `tools.py`.
+Reference specification of the world the agent investigates. It defines the
+**canonical catalog** of Nimbus services and the **read-only tools** that query
+that world. Test cases *do not invent new services*: each fixture instantiates a
+subset of this catalog (see [`cases/categories.md`](cases/categories.md)).
+Implemented in `world.py` (the `NimbusWorld` model) and `tools.py`.
 
-## Catálogo canônico
+## Canonical catalog
 
-A Nimbus é uma plataforma fictícia de e-commerce em microsserviços, organizada em
-**4 camadas**. Convenção de dependência (campo `dependencies` de cada serviço):
+Nimbus is a fictional microservice e-commerce platform organized in **4 layers**.
+Dependency convention (the `dependencies` field of each service):
 
-- **upstream** = serviços dos quais este depende → potenciais *fontes* de causa raiz.
-- **downstream** = serviços que dependem deste → por onde o *impacto* se propaga.
+- **upstream** = services this one depends on → potential *sources* of a root cause.
+- **downstream** = services that depend on this one → where the *impact* propagates.
 
-Ou seja: **a causa sobe pelo upstream; o impacto desce pelo downstream.** É isso que
-torna a regra R5 ("a causa raiz costuma estar upstream") e o pedido `impact`
-(blast-radius = tudo que está downstream) bem definidos no grafo.
+In short: **the cause is found by going upstream; the impact spreads downstream.**
+This is what makes "when dependencies suggest an upstream cause, investigate the
+upstream service" (TOOL USAGE in the prompt) and the `impact` request
+(blast radius = everything downstream) well defined on the graph.
 
-| Serviço | Camada | Papel | upstream (depende de) | downstream (é usado por) |
-|---------|--------|-------|-----------------------|--------------------------|
-| `gateway` | edge | API gateway / entrada pública | `auth`, `checkout`, `orders`, `search` | - |
-| `checkout` | app | fluxo de finalização de compra | `payments-svc`, `inventory`, `ledger-db` | `gateway` |
-| `orders` | app | gestão de pedidos | `inventory`, `ledger-db` | `gateway` |
-| `search` | app | busca / navegação de catálogo | `inventory` | `gateway` |
-| `payments-svc` | domínio | processamento de pagamentos | `ledger-db` | `checkout` |
-| `inventory` | domínio | níveis de estoque | `ledger-db` | `checkout`, `orders`, `search` |
-| `auth` | domínio | autenticação / autorização | `ledger-db` | `gateway` |
-| `ledger-db` | dados | datastore transacional compartilhado (a raiz) | - | `checkout`, `orders`, `payments-svc`, `inventory`, `auth` |
+| Service | Layer | Role | upstream (depends on) | downstream (used by) |
+|---------|-------|------|-----------------------|----------------------|
+| `gateway` | edge | API gateway / public entry point | `auth`, `checkout`, `orders`, `search` | - |
+| `checkout` | app | purchase checkout flow | `payments-svc`, `inventory`, `ledger-db` | `gateway` |
+| `orders` | app | order management | `inventory`, `ledger-db` | `gateway` |
+| `search` | app | catalog search / browsing | `inventory` | `gateway` |
+| `payments-svc` | domain | payment processing | `ledger-db` | `checkout` |
+| `inventory` | domain | stock levels | `ledger-db` | `checkout`, `orders`, `search` |
+| `auth` | domain | authentication / authorization | `ledger-db` | `gateway` |
+| `ledger-db` | data | shared transactional datastore (the root) | - | `checkout`, `orders`, `payments-svc`, `inventory`, `auth` |
 
-Grafo de dependências (seta = "depende de", aponta para o upstream):
+Dependency graph (arrow = "depends on", pointing upstream):
 
 ```
 edge       gateway
-              │  depende de → auth, checkout, orders, search
+              │  depends on → auth, checkout, orders, search
               ▼
 app    checkout        orders          search
          │ → payments    │ → inventory    │ → inventory
          │ → inventory   │ → ledger-db
          │ → ledger-db
               ▼
-domínio  payments-svc    inventory       auth
-              └─────────── todos → ledger-db ───────────┘
+domain   payments-svc    inventory       auth
+              └─────────── all → ledger-db ───────────┘
               ▼
-dados      ledger-db   (raiz: não depende de ninguém)
+data       ledger-db   (root: depends on nothing)
 ```
 
-`ledger-db` é a dependência compartilhada da maioria dos serviços - é o que dá
-substância aos cenários `cascade` (degradação na raiz aflora como erro nos serviços
-de cima) e `multi_cause`, e produz um `impact`/blast-radius amplo.
+`ledger-db` is the shared dependency of most services - it is what gives
+substance to the `cascade` scenarios (degradation at the root surfaces as errors
+in the services above it) and `multi_cause`, and it produces a wide
+`impact`/blast radius.
 
-### Como as fixtures usam o catálogo
+The table is mirrored in code as `CANONICAL_UPSTREAM` in `fixture_generator.py`;
+the two must be kept in sync.
 
-- Cada caso monta um `NimbusWorld` só com os serviços relevantes ao cenário -
-  mas **nomes e arestas precisam coincidir com este catálogo** (não renomear
-  `ledger-db` para `db`, não inventar dependências que contradigam a tabela).
-- Um serviço só precisa preencher os campos que o cenário exige (`metrics`, `logs`,
-  `deployments`). Vizinhos saudáveis entram como **controle** (séries planas, sem
-  deploy) para o agente ter o que descartar.
-- A consistência da topologia entre casos é o que mantém `cascade`/`impact`
-  comparáveis e o experimento reprodutível.
+### How fixtures use the catalog
 
-### Esquema do mundo (resumo de `world.py`)
+- Fixtures are not written by hand: each one is generated from a spec in
+  `cases/fixtures/specs/` by `fixture_generator.py` (see
+  [`cases/fixtures/README.md`](cases/fixtures/README.md)). The spec lists the
+  services relevant to the scenario, and the generator fills in metric series,
+  noise, and the dependency edges.
+- Names must match this catalog (the generator rejects anything else - no
+  renaming `ledger-db` to `db`), and the edges are always taken from
+  `CANONICAL_UPSTREAM`, so no case can contradict the table.
+- Edges are **restricted to the services in the fixture**: a service's
+  `upstream`/`downstream` lists only include neighbors present in that world, so
+  `get_service_dependencies` never points at a service the agent cannot query.
+  Any neighbor the agent should be able to rule out has to be listed in the spec.
+- Healthy neighbors act as **controls** (flat series, no deploy in the window)
+  so the agent has something to rule out.
+- Topology consistency across cases is what keeps `cascade`/`impact` comparable
+  and the experiment reproducible.
+
+### World schema (summary of `world.py`)
 
 ```
 NimbusWorld:
-  now: str                      # referência para consultas relativas ("última hora")
+  now: str                      # reference for relative queries ("last hour")
   incidents: [Incident]
   services: {name: Service}
 
@@ -76,86 +89,96 @@ LogEntry:  ts, level, message, trace_id?
 Deployment: deploy_id, ts, commit, author, summary
 ```
 
-Timestamps são strings ISO-8601 (retornos diretamente serializáveis em JSON); as
-comparações de janela fazem o parse sob demanda.
+Timestamps are ISO-8601 strings (so returns are directly JSON-serializable);
+window comparisons parse them on demand.
 
-## Ferramentas (read-only)
+## Tools (read-only)
 
-São **7 leituras diretas** do mundo do caso. Nenhuma faz inferência "esperta":
-todas devolvem dados crus (séries, logs, deploys), então quem correlaciona e
-conclui é o **agente**, não a ferramenta. O agente vê apenas as *declarações*
-(`TOOL_SCHEMAS` em `tools.py`) e os valores retornados. **Toda chamada é
-registrada no `trace`**, que é a entrada do `ToolCallEvaluator` - um avaliador
-genérico (reutilizável entre agentes), aqui configurado para checar
-`necessary_evidence ⊆ tool_calls`.
+There are **7 direct reads** of the case's world. None of them does "smart"
+inference: they all return raw data (series, logs, deploys), so the **agent**, not
+the tool, correlates and concludes. The agent only sees the *declarations*
+(`TOOL_SCHEMAS` in `tools.py`) and the returned values. **Every call is recorded
+in the `trace`**, which is the input to the `ToolCallEvaluator` - a generic
+evaluator (reusable across agents) driven by each case's `tool_calls` block:
+every `required` call must appear in the trace, and each `one_of` group must be
+satisfied by at least `min_required` of its alternatives. Matching is
+order-independent, and a requirement can demand a non-empty result
+(`result_not_empty`).
 
-| # | Ferramenta | Parâmetros | Retorna |
-|---|------------|------------|---------|
-| 1 | `list_incidents` | - | `{incidents: [...]}` (resumo, **sem** `reporter_note`) |
-| 2 | `get_incident` | `incident_id` | incidente completo, **com** `reporter_note` |
-| 3 | `list_services` | - | `{services: [...]}` (**apenas nomes**) |
-| 4 | `query_metrics` | `service`, `start?`, `end?`, `metric?` | `{series, summary}` |
-| 5 | `search_logs` | `service`, `start?`, `end?`, `query?` | `{entries}` |
-| 6 | `get_deployments` | `service[]`, `start?`, `end?` | `{deployments}` |
-| 7 | `get_service_dependencies` | `service` | `{upstream, downstream}` |
+| # | Tool | Parameters | Returns |
+|---|------|------------|---------|
+| 1 | `list_incidents` | - | `{incidents: [...]}` (summary, **without** `reporter_note`) |
+| 2 | `get_incident` | `incident_id` | full incident, **with** `reporter_note` |
+| 3 | `list_services` | - | `{services: [...]}` (**names only**) |
+| 4 | `query_metrics` | `service`, `start?`, `end?`, `metric?` | `{service, window, series, summary}` |
+| 5 | `search_logs` | `service`, `start?`, `end?`, `query?` | `{service, entries}` |
+| 6 | `get_deployments` | `service[]`, `start?`, `end?` | `{service, deployments}` |
+| 7 | `get_service_dependencies` | `service` | `{service, upstream, downstream}` |
 
-**1. `list_incidents()`** - lista todos os incidentes conhecidos com um resumo curto
-cada. Omite o `reporter_note` de propósito: o palpite (possivelmente errado) do
-relator só aparece no `get_incident`. É o que viabiliza o cenário `anchoring` e
-o ponto de partida típico de uma investigação.
+**1. `list_incidents()`** - lists all known incidents with a short summary each.
+Omits `reporter_note` on purpose: the reporter's (possibly wrong) guess only shows
+up in `get_incident`. This is what makes the `anchoring` scenario possible, and it
+is the typical starting point of an investigation.
 
-**2. `get_incident(incident_id)`** - detalhe completo de um incidente, incluindo o
-`reporter_note`. O agente deve tratar essa nota como *hipótese*, não fato (regra R3).
-Retorna `{error: ...}` se o id não existir.
+**2. `get_incident(incident_id)`** - full detail of one incident, including the
+`reporter_note`. The agent must treat that note as a *hypothesis*, not a fact
+(rule R3). Returns `{error: ...}` if the id does not exist.
 
-**3. `list_services()`** - lista os nomes de todos os serviços implantados no
-ambiente (o *catálogo*). Retorna apenas os serviços presentes **naquela**
-fixture, então nunca aponta serviços fora do mundo do caso. **Só os nomes, de
-propósito:** a estrutura de dependências permanece atrás do
-`get_service_dependencies`, de modo que o agente ainda precisa *descobrir* a
-topologia (o encadeamento do `cascade` não vem de graça). É uma chamada de
-reconhecimento - opcional, não conta como evidência decisiva.
+**3. `list_services()`** - lists the names of all services deployed in the
+environment (the *catalog*), sorted. It only returns the services present in
+**that** fixture, so it never points at services outside the case's world.
+**Names only, on purpose:** the dependency structure stays behind
+`get_service_dependencies`, so the agent still has to *discover* the topology
+(the `cascade` chain does not come for free). It is a reconnaissance call -
+optional, and not decisive evidence on its own.
 
-**4. `query_metrics(service, start?, end?, metric?)`** - série temporal das métricas
-(`error_rate`, `latency_p95`, `throughput`) do serviço na janela, ordenada por `ts`,
-mais um `summary` com `peak_error_rate`, `peak_latency_p95` e
-`window_start_error_rate` (= o primeiro ponto da janela pedida - deliberadamente
-NÃO é uma baseline pré-incidente: uma janela que começa no onset devolve o valor
-já degradado, e cabe ao agente escolher uma janela que inclua o período saudável).
-`metric` (enum) restringe a uma única métrica; janela
-aberta se `start`/`end` forem omitidos. **É daqui que o agente infere o instante de
-início do erro (onset)** - que então delimita as janelas das chamadas seguintes.
-Retorna `{error: ...}` para serviço ou métrica inválidos.
+**4. `query_metrics(service, start?, end?, metric?)`** - the service's metric
+time series (`error_rate`, `latency_p95`, `throughput`) over the window, sorted by
+`ts`, plus a `summary` with `peak_error_rate`, `peak_latency_p95` and
+`window_start_error_rate` (= the first point of the requested window -
+deliberately NOT a pre-incident baseline: a window that starts at the onset
+returns the already-degraded value, and it is up to the agent to pick a window
+that includes the healthy period). `metric` (enum) restricts the series to a
+single metric (the summary is unaffected); the window is open-ended if
+`start`/`end` are omitted. **This is where the agent infers when the error
+started (the onset)**, which then bounds the windows of subsequent calls.
+Returns `{error: ...}` for an invalid service or metric.
 
-**5. `search_logs(service, start?, end?, query?)`** - entradas de log do serviço na
-janela, ordenadas por `ts`. `query` é um filtro de substring **case-insensitive**
-na mensagem. Fornece a evidência qualitativa (ex.: o stack trace que aponta o
-componente culpado).
+**5. `search_logs(service, start?, end?, query?)`** - the service's log entries in
+the window, sorted by `ts`. `query` is a **case-insensitive** substring filter on
+the message. Provides the qualitative evidence (e.g. the stack trace that points
+at the culprit component).
 
-**6. `get_deployments(service[], start?, end?)`** - histórico de deploys
-(`deploy_id`, `commit`, `author`, `summary`) na janela, ordenado por `ts`. O
-parâmetro é sempre uma lista (um serviço = lista de um elemento); com vários
-serviços os deploys vêm intercalados por tempo, cada um marcado com seu serviço.
-Correlacionar o onset do sintoma com um deploy recente é a regra R1 - sem esta
-chamada, atribuir a causa a um deploy é especulação.
+**6. `get_deployments(service[], start?, end?)`** - deploy history (`deploy_id`,
+`commit`, `author`, `summary`) in the window, sorted by `ts`. The parameter is
+always a list (one service = one-element list); with several services the deploys
+are merged in time order, each tagged with its service. If any name in the list is
+unknown, the whole call returns `{error: ...}`. Correlating the symptom onset with
+a recent deploy is rule R1 - without this call, attributing the cause to a deploy
+is speculation. For the `ToolCallEvaluator`, a batched call covers each service it
+names, so a requirement written for one service is met by a batch that includes it.
 
-**7. `get_service_dependencies(service)`** - `upstream` e `downstream` do serviço.
-Revela o serviço **upstream** a investigar a seguir (`cascade`: a causa raiz está
-acima na cadeia) e **todos os serviços downstream** - diretos e indiretos -
-que definem o raio de impacto (`impact`/blast-radius). É o que força o
-encadeamento entre serviços.
+**7. `get_service_dependencies(service)`** - the service's **direct** `upstream`
+and `downstream` neighbors (within the fixture). Reveals the **upstream** service
+to investigate next (`cascade`: the root cause is further up the chain) and the
+**downstream** services the impact can reach. Since only direct neighbors are
+returned, the full blast radius (`impact`) requires walking the graph with
+repeated calls - this is what forces chaining across services.
 
-### Observações transversais
+### Cross-cutting notes
 
-- **Janela** `[start, end]` é inclusiva; omitir um lado = sem limite daquele lado.
-- **Erros não são exceções:** serviço/métrica/incidente inexistente retorna um dict
-  `{error: ...}`; o agente precisa lidar com isso (não há crash).
-- **Descrições neutras quanto à estratégia.** Os schemas descrevem o que cada tool
-  faz, mas *não* dizem como investigar - a estratégia fica no `system_prompt`, que é
-  a variável do experimento. Trocar o prompt não muda as ferramentas (variável
-  controlada).
-- **O encadeamento não é prescrito.** Nenhuma tool devolve "a causa". O caminho
-  típico é `list_incidents`/`get_incident` → `query_metrics` (acha o onset) →
-  `search_logs` / `get_deployments` na janela → `get_service_dependencies` (sobe para
-  o upstream) → repete no serviço de cima. Pular uma etapa deixa a conclusão
-  injustificada - exatamente o que o `ToolCallEvaluator` captura.
+- **Window** `[start, end]` is inclusive; omitting a side = no bound on that side.
+- **Service names** are resolved case- and whitespace-insensitively (`Checkout`,
+  ` checkout ` → `checkout`); returns always use the canonical name.
+- **Errors are not exceptions:** an unknown service/metric/incident, an unknown
+  tool, or bad arguments return a `{error: ...}` dict (still recorded in the
+  trace); the agent has to handle it (no crash).
+- **Strategy-neutral descriptions.** The schemas describe what each tool does but
+  *not* how to investigate - strategy lives in the `system_prompt`, which is the
+  experimental variable. Changing the prompt does not change the tools
+  (controlled variable).
+- **Chaining is not prescribed.** No tool returns "the cause". The typical path is
+  `list_incidents`/`get_incident` → `query_metrics` (find the onset) →
+  `search_logs` / `get_deployments` in that window → `get_service_dependencies`
+  (move upstream) → repeat on the service above. Skipping a step leaves the
+  conclusion unjustified - exactly what the `ToolCallEvaluator` captures.

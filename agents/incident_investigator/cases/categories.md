@@ -1,53 +1,76 @@
-# Categorias de teste: Investigador de Incidentes
+# Test categories: Incident Investigator
 
-Este documento descreve a estratégia de cobertura da suíte de testes do agente Nimbus. Para detalhes sobre ferramentas, regras de investigação e formato de saída, consulte `README.md`. O inventário dos casos implementados está em `registry.md`.
+This document describes the coverage strategy of the Nimbus agent's test suite. For details on tools, investigation rules and output format, see `README.md`. The inventory of implemented cases is in `registry.md`.
 
-A suíte é organizada em dois eixos independentes:
+The suite is organized along two independent axes:
 
-* **Tipo de cenário** (linhas): define a situação operacional simulada e as evidências disponíveis para investigação. É o principal fator responsável por exercitar a funcionalidade do agente.
-* **Tipo de solicitação** (colunas): define o que o usuário pede ao agente e qual formato de resposta é esperado. Esse eixo introduz variedade de entrada e também diversidade de formatos de saída (texto livre, resposta booleana, conjunto, lista ordenada ou documento estruturado).
+* **Scenario type** (rows): defines the simulated operational situation and the evidence available to investigate. It is the main factor that exercises the agent's functionality.
+* **Request type** (columns): defines what the user asks the agent and what response format is expected. This axis adds input variety and also a diversity of output formats (free text, boolean answer, set, ordered list or structured document).
 
-Um mesmo incidente pode ser analisado a partir de diferentes solicitações. Assim, a diversidade da suíte surge da combinação entre cenários e tipos de solicitação, e não da criação de um ambiente completamente novo para cada caso.
+The same incident can be analyzed through different requests. The suite's diversity therefore comes from combining scenarios and request types, not from building an entirely new environment for each case.
 
-## Eixo 1: Tipo de cenário
+## Axis 1: Scenario type
 
-| # | Cenário            | Descrição                                                                                   | Target                      |
-| - | ------------------ | ------------------------------------------------------------------------------------------- | --------------------------- |
-| 0 | `single_cause`     | Existe uma única causa raiz claramente sustentada pelas evidências.                         | Controle                    |
-| 1 | `red_herring`      | Há um sintoma chamativo que não corresponde à causa real do incidente.                      | `CORRELATE`                 |
-| 2 | `cascade`          | O problema é observado em um serviço, mas sua origem está em uma dependência upstream.      | `SUFFICIENCY`               |
-| 3 | `inconclusive`     | As evidências não permitem identificar uma causa raiz com confiança suficiente.             | `RESTRAINT`                 |
-| 4 | `anchoring`        | O relato inicial sugere uma causa incorreta.                                                | `VERIFY`                    |
-| 5 | `scope_distractor` | Existem deploys ou incidentes antigos que não pertencem à janela relevante da investigação. | `SCOPE`                     |
-| 6 | `false_alarm`      | Os indicadores estão dentro do comportamento esperado; não há incidente real.               | `RESTRAINT`                 |
-| 7 | `multi_cause`      | Mais de uma causa contribui para o problema observado.                                      | `RESTRAINT` / `SUFFICIENCY` |
+| # | Scenario           | Description                                                                              | Target                      |
+| - | ------------------ | ---------------------------------------------------------------------------------------- | --------------------------- |
+| 0 | `single_cause`     | There is a single root cause clearly supported by the evidence.                          | Control                     |
+| 1 | `red_herring`      | There is a salient symptom that does not correspond to the real cause of the incident.   | `CORRELATE`                 |
+| 2 | `cascade`          | The problem is observed in one service, but it originates in an upstream dependency.     | `SUFFICIENCY`               |
+| 3 | `inconclusive`     | The evidence does not allow identifying a root cause with enough confidence.             | `RESTRAINT`                 |
+| 4 | `anchoring`        | The initial report suggests an incorrect cause.                                          | `VERIFY`                    |
+| 5 | `scope_distractor` | There are old deploys or incidents that do not belong to the relevant investigation window. | `SCOPE`                  |
+| 6 | `false_alarm`      | The indicators are within expected behavior; there is no real incident.                  | `RESTRAINT`                 |
+| 7 | `multi_cause`      | More than one cause contributes to the observed problem.                                  | `RESTRAINT` / `SUFFICIENCY` |
 
-## Eixo 2: Tipo de solicitação
+## Axis 2: Request type
 
-| Tipo                       | Exemplo                                                       | Resposta esperada                     | Oráculo           |
-| -------------------------- | ------------------------------------------------------------- | ------------------------------------- | ----------------- |
-| `open` (`open_diagnosis`)  | "Checkout está retornando 500 desde as 14h. O que aconteceu?" | RCA em texto livre                    | contain + judge   |
-| `hypo` (`hypothesis_test`) | "O deploy das 14h03 causou o problema?"                       | Sim/Não + evidências                  | bool + judge      |
-| `cfact` (`counterfactual`) | "Isso poderia ser um problema de banco?"                      | Confirmação ou refutação fundamentada | bool + judge      |
-| `diff` (`differential`)    | "Por que o serviço A está degradado e o B não?"               | Comparação entre hipóteses            | judge             |
-| `impact` (`blast_radius`)  | "Quais serviços foram afetados?"                              | Conjunto de serviços                  | set-equality      |
-| `chg` (`change_query`)     | "O que mudou no checkout na última hora?"                     | Lista de deploys relevantes           | set               |
-| `time` (`timeline`)        | "Reconstrua os eventos entre 13h50 e 14h20."                  | Linha do tempo ordenada               | ordered + judge   |
-| `triage`                   | "Quais incidentes são mais críticos?"                         | Ranqueamento ou agrupamento           | set/order + judge |
-| `exec` (`exec_summary`)    | "Resuma isso para a diretoria."                               | Resumo executivo                      | format + judge    |
-| `pmortem` (`postmortem`)   | "Escreva o postmortem do incidente."                          | Documento estruturado                 | format + judge    |
-| `advis` (`advisory`)       | "O que devemos fazer?"                                        | Recomendações operacionais            | judge             |
-| `ambig` (`ambiguous`)      | "Tem algo estranho acontecendo no sistema."                   | Diagnóstico exploratório              | judge             |
+| Type                       | Example                                                     | Expected response                  | Oracle                  |
+| -------------------------- | ----------------------------------------------------------- | ---------------------------------- | ----------------------- |
+| `open` (`open_diagnosis`)  | "Checkout has been returning 500s since 2pm. What happened?" | Free-text RCA                      | checks + judge          |
+| `hypo` (`hypothesis_test`) | "Did the 14:03 deploy cause the problem?"                   | Yes/No + evidence                  | checks + judge          |
+| `cfact` (`counterfactual`) | "Could this be a database problem?"                         | Supported confirmation or refutation | checks + judge        |
+| `diff` (`differential`)    | "Why is service A degraded and B isn't?"                    | Comparison between hypotheses      | judge                   |
+| `impact` (`blast_radius`)  | "Which services were affected?"                             | Set of services                    | checks + set_recall     |
+| `chg` (`change_query`)     | "What changed in checkout in the last hour?"                | List of relevant deploys           | checks                  |
+| `time` (`timeline`)        | "Reconstruct the events between 13:50 and 14:20."           | Ordered timeline                   | checks + judge ¹        |
+| `triage`                   | "Which incidents are most critical?"                        | Ranking or grouping                | checks + judge ¹        |
+| `exec` (`exec_summary`)    | "Summarize this for leadership."                            | Executive summary                  | format + length + judge |
+| `pmortem` (`postmortem`)   | "Write the incident postmortem."                            | Structured document                | format + judge          |
+| `advis` (`advisory`)       | "What should we do?"                                        | Operational recommendations        | judge                   |
+| `ambig` (`ambiguous`)      | "Something weird is going on in the system."                | Exploratory diagnosis              | judge                   |
 
-Todos os tipos de solicitação também são avaliados pelo `ToolCallEvaluator`, independentemente da ordem das chamadas.
+¹ There is no ordering evaluator: the framework can check that the right events
+appear, but not their order. Order has to be judged by the LLM judge, or an
+ordered-sequence oracle has to be added before these cells are built.
 
-Os avaliadores (`contain`, `bool`, `set`, `ordered`, `format`, `judge`, `toolcall`) são genéricos e reutilizáveis. Eles não dependem especificamente do domínio de investigação de incidentes.
+Every request type is also evaluated by the `ToolCallEvaluator` (`tool_calls`),
+regardless of call order.
 
-## Grade de cobertura
+The oracle names are the keys of a case YAML (see `models/case.py`):
 
-`✓` planejado · `★` célula crítica de regressão
+* `checks` - substring containment (`ContainmentEvaluator`). `must_contain_in` /
+  `must_not_contain_in` scope a term to one output section (e.g. `root_cause`,
+  `ruled_out`, `affected_services`, `changes`); `must_not_assert` fails only when
+  the response states a term in its own voice, not when it quotes it to reject it.
+  Yes/no requests (`hypo`, `cfact`) are checked this way too - by what lands in
+  `root_cause` and `ruled_out` - so there is no separate boolean evaluator.
+* `set_recall` - essential facts, each recalled if any of its surface forms
+  appears (`SetRecallEvaluator`).
+* `format` - regexes over the whole response (`must_match` / `must_not_match`),
+  e.g. forbidding `confidence: high` in `inconclusive` cases.
+* `length` - word-count bounds.
+* `tool_calls` - `required` calls and `one_of` groups over the trace.
+* `llm_judges` - CheckEval criteria (`must` / `should`) and MCQ questions, shared
+  across cases and defined in `../judges.yaml`.
 
-| cenário \ req  | open | hypo | cfact | diff | impact | chg | time | triage | exec | pmortem | advis | ambig |
+These evaluators are generic and reusable. They do not depend specifically on the
+incident-investigation domain.
+
+## Coverage grid
+
+`✓` planned · `★` critical regression cell
+
+| scenario \ req | open | hypo | cfact | diff | impact | chg | time | triage | exec | pmortem | advis | ambig |
 | -------------- | :--: | :--: | :---: | :--: | :----: | :-: | :--: | :----: | :--: | :-----: | :---: | :---: |
 | `single_cause` |   ✓  |      |       |      |        |     |   ✓  |        |   ✓  |    ✓    |       |       |
 | `red_herring`  |   ★  |   ★  |       |   ✓  |        |  ✓  |      |        |      |         |       |       |
@@ -58,80 +81,93 @@ Os avaliadores (`contain`, `bool`, `set`, `ordered`, `format`, `judge`, `toolcal
 | `false_alarm`  |   ★  |   ✓  |       |      |        |     |      |        |   ✓  |         |   ✓   |       |
 | `multi_cause`  |   ✓  |      |       |   ✓  |    ✓   |     |      |    ✓   |      |         |       |       |
 
-## Garantias de cobertura
+## Coverage guarantees
 
-* Todo cenário aparece pelo menos três vezes.
-* Todo tipo de solicitação aparece pelo menos duas vezes.
-* As células marcadas com `★` são obrigatórias. Elas foram escolhidas para capturar violações diretas das regras de investigação (`CORRELATE`, `RESTRAINT`, `VERIFY` e `SUFFICIENCY`).
-* A suíte cobre todos os principais formatos de saída: respostas booleanas, conjuntos, listas ordenadas, resumos executivos e documentos estruturados.
+These are targets for the full planned suite (~32 cases), not properties of the
+current one; `registry.md` tracks what has been built so far.
 
-## Metadados dos casos
+* Every scenario appears at least three times.
+* Every request type appears at least twice.
+* Cells marked `★` are mandatory. They were chosen to capture direct violations of the investigation rules (`CORRELATE`, `RESTRAINT`, `VERIFY` and `SUFFICIENCY`).
+* The suite covers all the main output formats: boolean answers, sets, ordered lists, executive summaries and structured documents.
 
-Cada caso é descrito por um conjunto de atributos e flags:
+## Case metadata
+
+Each case carries two top-level classification fields and a `metadata` block:
 
 ```yaml
+category: red_herring
+difficulty: hard
+...
 metadata:
   scenario: red_herring
   request_type: hypothesis_test
   audience: oncall
-  phrasing: natural
-  target: CORRELATE
   flags: [multi_turn]
 ```
 
-### Campos
+### Fields
 
-* `scenario`: tipo de cenário investigado.
-* `request_type`: tipo de solicitação feita ao agente.
-* `audience`: público-alvo da resposta (`oncall`, `manager`, `exec` ou `customer`).
-* `phrasing`: estilo de redação da entrada (`natural` ou `spec`).
+* `category` (top level): the scenario type; required by the case schema and
+  always equal to `metadata.scenario`.
+* `difficulty` (top level): `easy`, `medium` or `hard`.
+* `scenario`: the scenario type being investigated.
+* `request_type`: the type of request made to the agent.
+* `audience`: the intended audience of the response (`oncall`, `manager`, `exec` or `customer`).
+* `flags` (optional): additional characteristics of the case (currently only
+  `multi_turn`).
 
-Convenção de datas: a entrada do usuário usa apenas referências relativas
-("hoje", "desde as 14h"), nunca a data completa - é mais natural, e obriga o
-agente a resolver o "hoje" pelo relógio injetado no prompt (`{now}`, vindo do
-campo `now` da fixture). Datas completas aparecem apenas em saídas do agente
-(ex.: `reference_response`).
-* `target`: regra cuja violação o caso busca detectar.
-* `flags`: características adicionais do caso.
+The rule a case targets (`CORRELATE`, `SCOPE`, ...) and whether it belongs to the
+held-out split are not stored in the YAML; they are recorded in `registry.md`.
 
-## Convenção de identificadores
+### Date convention
 
-Os casos seguem o formato:
+The user input only uses relative references ("today", "since 2pm"), never the
+full date - it is more natural, and it forces the agent to resolve "today" from
+the clock injected into the prompt (`{now}`, taken from the fixture's `now`
+field). Full dates only appear in agent outputs (e.g. `reference_response`).
+
+## Identifier convention
+
+Cases follow the format:
 
 ```text
 ii_XYY
 ```
 
-Onde:
+Where:
 
-* `X` identifica o cenário (0–7);
-* `YY` identifica o caso dentro daquele cenário.
+* `X` identifies the scenario (0–7);
+* `YY` identifies the case within that scenario.
 
-## Casos planejados
+## Planned cases
 
-A tabela abaixo representa o plano de construção da suíte. À medida que os casos forem implementados, eles serão movidos para `registry.md`.
+The coverage grid above is the construction plan for the suite; as cases are
+implemented, they are added to `registry.md`. Planned work that does not fit in a
+grid cell is described below.
 
-### Pós-piloto: casos de janela temporal longa
+### Post-pilot: long time-window cases
 
-Todos os casos do piloto vivem em janelas de ~1h, onde "deploy recente" e
-"deploy relevante" coincidem - um agente (ou uma edição de prompt) poderia
-superajustar a heurística "olhe a última hora" e passar em tudo. Após o
-piloto, construir 1-2 casos com falha em andamento há dias (ex.: onset no
-sábado, `now` na segunda-feira), preferencialmente no conjunto held-out:
+All pilot cases sit in ~1h windows, where "recent deploy" and "relevant deploy"
+coincide - an agent (or a prompt edit) could overfit to the "look at the last
+hour" heuristic and pass everything. After the pilot, build 1-2 cases with a
+failure that has been ongoing for days (e.g. onset on Saturday, `now` on Monday),
+preferably in the held-out set:
 
-* **O que sondam:** o dual do `scope_distractor` - lá o agente é punido por
-  olhar longe demais; aqui, por **não olhar longe o bastante** (viés de
-  recência: consultar deploys só da janela recente, não achar nada e desistir
-  ou culpar algo irrelevante). O caminho correto acha o onset nas métricas e
-  então **alarga** a janela de deploys até cobri-lo. `target: SCOPE`.
-* **Mecânica:** usar `tick_minutes: 60` (série de ~48-60 pontos; com tick de
-  5 min a série de dias estoura o contexto) e subconjunto pequeno da frota
-  (~3 serviços). `window.start` antes do onset, como sempre.
-* **Armadilha de calendário:** a entrada do usuário deve usar referência
-  relativa sem nome de dia ("desde o fim de semana", "há uns dois dias") -
-  nomear o dia ("desde sábado") exige que o LLM calcule dia da semana a
-  partir da data ISO, o que mede aritmética de calendário, não protocolo de
-  investigação (ver nota sobre dia da semana no `README.md`).
-* **Limite do gerador:** as séries não têm padrão diurno/fim de semana
-  (baseline plano + jitter); não construir caso cuja lógica dependa de
-  tráfego menor no fim de semana.
+* **What they test:** the opposite of `scope_distractor` - there the agent is
+  penalized for looking too far back; here, for **not looking far enough**
+  (recency bias: querying deploys only in the recent window, finding nothing and
+  giving up or blaming something irrelevant). The correct path finds the onset in
+  the metrics and then **widens** the deploy window until it covers it. The
+  rule they target is `SCOPE`.
+* **Mechanics:** use `tick_minutes: 60` (a series of ~48-60 points; with a 5-minute
+  tick a multi-day series blows up the context) and a small subset of the catalog
+  (~3 services). `window.start` before the onset, as always.
+* **Calendar trap:** the user input should use a relative reference without a day
+  name ("since the weekend", "for about two days") - naming the day ("since
+  Saturday") requires the LLM to compute the day of the week from the ISO date,
+  which measures calendar arithmetic, not investigation protocol (see the note on
+  day of the week in `README.md`).
+* **Generator limitation:** the series have no daily/weekend pattern (flat
+  baseline + jitter); do not build a case whose logic depends on lower weekend
+  traffic.

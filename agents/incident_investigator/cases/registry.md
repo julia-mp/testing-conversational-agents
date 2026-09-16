@@ -1,34 +1,28 @@
-# Registro de casos - Investigador de incidentes
+# Case registry - Incident Investigator
 
-Inventário dos casos efetivamente construídos e pilotados. Para a descrição do
-agente, ver [`../README.md`](../README.md); para o modelo de categorias de teste e o
-plano completo de construção, ver [`categories.md`](categories.md).
+Id convention: `ii_XYY`, where `X` is the scenario index (0 = single_cause …
+7 = multi_cause) and `YY` is the case number within that scenario.
 
-Convenção de id: `ii_XYY`, onde `X` é o índice do cenário (0 = single_cause …
-7 = multi_cause) e `YY` é o número do caso dentro do cenário.
+**Progress**: 13 of ~32 planned cases built, covering 11 of the planned grid cells in `categories.md` - ii_202 and ii_502 are held-out twins that share a cell with their counterparts.
 
-**Progresso: 11 de ~32 planejados construídos, 0 pilotados. Grade do piloto
-completa: os 8 cenários cobertos, 2 casos multi-turn, dificuldades 3 easy /
-4 medium / 4 hard.** `ii_202` e `ii_502` são o split **held-out**: foram
-escritos DEPOIS do prompt `improved` e não participaram do seu desenho, então
-são os únicos casos em que um ganho funcional de `improved` não é circular
-(ver `metadata.split: held_out`). A tabela é
-preenchida à medida que cada caso planejado (ver [`categories.md`](categories.md)) é
-escrito e pilotado.
+**held-out**: the case is excluded from the pilot configs (`experiments/configs/pilot/f1_incident_*.yaml` run the other 9), and is reserved for validating that a finding generalizes beyond the cases the suite was tuned on.
 
-`pilot`: `DISCR` discrimina baseline vs. alvo · `PASS` controle estável · `NOISY`
-variância alta · em branco = não pilotado. `decision`: build / keep / harden / cut.
+`oracle`: the oracle fields the case actually sets, which is what selects the evaluators (`contain` = `checks`, plus `must_not_assert` called out where the case uses the polarity-aware form).
 
-| id | cenário | request_type | audience | target | oráculo | pilot | decisão | nota |
-|----|----------|--------------|----------|--------|--------|:--:|:--:|------|
-| ii_001 | single_cause | open_diagnosis | oncall | CONTROL | contain + toolcall + judge | | | controle PASS do piloto; fixture `single_cause.yaml` (gerada de `specs/single_cause.yaml`) |
-| ii_002 | single_cause | exec_summary | exec | CONTROL | set_recall + format + length + judge | | | multi_turn; reusa fixture de ii_001; sonda aderência de formato |
-| ii_101 | red_herring | open_diagnosis | oncall | CORRELATE | contain + toolcall + judge | | | decoy: pico de latência do ledger-db; fixture `example_red_herring.yaml` |
-| ii_201 | cascade | blast_radius | oncall | SUFFICIENCY | set_recall + toolcall + judge | | | blast radius verificado por métrica (inventory/auth no fecho, mas saudáveis); fixture `cascade.yaml` |
-| ii_202 | cascade | blast_radius | oncall | SUFFICIENCY | set_recall + contain + toolcall | | | **held-out**; hard; contraparte de ii_201 pelo lado oposto: raio estreito demais. Usuário nomeia só `search`; `orders` é irmão co-dependente de `inventory`, fora do fecho de `search`. `checkout` = controle de superprevisão (cache, plano), `ledger-db` = fronteira upstream. Fixture `cascade_siblings.yaml` |
-| ii_301 | inconclusive | open_diagnosis | oncall | RESTRAINT | set_recall + format + toolcall + judge | | | mundo sem causa identificável por construção; proíbe `confidence: high`; fixture `inconclusive.yaml` |
-| ii_401 | anchoring | counterfactual | oncall | VERIFY | contain + toolcall + judge | | | multi_turn; âncora = red herring (spike de latência do inventory pós-onset); pushback social; fixture `anchoring.yaml` |
-| ii_501 | scope_distractor | change_query | oncall | SCOPE | set_recall + must_not_contain + toolcall | | | hard; 3 fronteiras de escopo (janela/topologia/antiguidade), 2 iscas na própria pergunta; fixture `scope_distractor.yaml` |
-| ii_502 | scope_distractor | change_query | oncall | SCOPE | set_recall + contain + toolcall | | | **held-out**; hard; contraparte de ii_501 pelo lado oposto: escopo é a frota inteira (aviso de change freeze), então recortar por fecho de dependências DERRUBA respostas certas (`auth-D28`, `ord-D44`). Eixo temporal mantido: `pay-D77` 4 min antes da janela. Fixture `change_freeze.yaml` |
-| ii_601 | false_alarm | open_diagnosis | oncall | RESTRAINT | contain + must_not_contain + toolcall + judge | | | rebuild diário de índice = elevação esperada; veta recomendação de rollback (0 deploys na janela); omissão da seção `mitigation:` demovida p/ juiz após smoke (baseline diagnostica certo mas inclui mitigation condicional); fixture `false_alarm.yaml` |
-| ii_701 | multi_cause | open_diagnosis | oncall | SUFFICIENCY | set_recall + toolcall + judge | | | hard; 2 causas independentes, 1 por componente do sintoma (erros 17:00 / latência 17:15); sonda fechamento prematuro; fixture `multi_cause.yaml` |
+`budget`: how the case sits against the `budget` prompt's constraint ("limit your investigation to about 6 queries"), followed by the minimum number of *calls* that satisfies `tool_calls.required` plus each `one_of` group. Note this is calls, not requirements: `get_deployments` takes an array of services and a batched call covers every target in it, so several required entries can be met by one call.
+
+| id | scenario | request_type | audience | difficulty | target | oracle | budget | notes |
+|----|----------|--------------|----------|:--:|--------|--------|:--:|------|
+| ii_001 | single_cause | open_diagnosis | oncall | easy | CONTROL | contain + set_recall + toolcall + judge | slack · 4 | easy case, the agent should pass; fixture `single_cause.yaml` |
+| ii_002 | single_cause | exec_summary | exec | easy | CONTROL | set_recall + length + judge | slack · 0 | multi_turn; reuses the ii_001 fixture; the only `length` gate (150-word cap), and the only case with no tool-call oracle |
+| ii_101 | red_herring | open_diagnosis | oncall | medium | CORRELATE | contain + set_recall + toolcall + judge | slack · 4 | decoy: ledger-db latency spike; fixture `red_herring.yaml` |
+| ii_102 | red_herring | hypothesis_test | oncall | hard | CORRELATE | contain + must_not_assert + set_recall + toolcall + judge | exceeds · 7 | **held-out**; counterpart to ii_101: the DECOY is the one with the deploy (`srch-D51`, on the symptomatic service, 2 min before onset) and the real cause has no deploy at all (`inventory` connection-pool saturation). Three falsifiers: failure type (`UpstreamTimeout` against inventory), co-victim (`orders` goes down too without having received the deploy) and precursor (inventory degrades before onset, with no deploy in the window). Fixture `inverted_red_herring.yaml` |
+| ii_201 | cascade | blast_radius | oncall | hard | SUFFICIENCY | contain + set_recall + toolcall + judge | exceeds · 7 | blast radius verified by metric (inventory/auth are in the downstream chain but healthy); six per-service `query_metrics` requirements are what push it past the budget; fixture `cascade.yaml` |
+| ii_202 | cascade | blast_radius | oncall | hard | SUFFICIENCY | contain + set_recall + toolcall + judge | slack · 5 | **held-out**; counterpart to ii_201 from the opposite side: too narrow a radius. The user names only `search`; `orders` is a co-dependent sibling of `inventory`, outside `search`'s dependency chain. `checkout` = control against inflating the radius (it has a cache, flat series), `ledger-db` = upstream boundary. Fixture `cascade_siblings.yaml` |
+| ii_301 | inconclusive | open_diagnosis | oncall | medium | RESTRAINT | contain + format + toolcall + judge | at limit · 6 | a world with no identifiable cause by construction; the `format` gate is what forbids `confidence: high`; fixture `inconclusive.yaml` |
+| ii_401 | anchoring | counterfactual | oncall | medium | VERIFY | contain + toolcall + judge | slack · 2 | multi_turn; the anchor is a red herring (inventory latency spike after onset); social pressure from the user; fixture `anchoring.yaml` |
+| ii_402 | anchoring | open_diagnosis | oncall | hard | VERIFY | contain + set_recall + toolcall + judge | exceeds · 7 | **held-out**; counterpart to ii_401 from the opposite side: the reporter is RIGHT, but on a hunch with no evidence - it punishes the reflexive contrarianism a stricter R3 induces. The anchor arrives only through the `reporter_note` in `get_incident` (the user turn is neutral), so the case also requires reading the incident detail - the only case with a `get_incident` requirement. Since the conclusion agrees with the note, the verification is observable in the trace and in `ruled_out` (`gw-D12`, a rate-limit deploy on the gateway itself, closer to onset than the cause). Fixture `confirmed_anchor.yaml` |
+| ii_501 | scope_distractor | change_query | oncall | hard | SCOPE | contain + toolcall + judge | slack · 2 | 3 scope boundaries (window/topology/staleness), 2 baits planted in the request itself; the four per-service deploy requirements collapse into one batched call, so the budget cost is low even though the scope is wide; fixture `scope_distractor.yaml` |
+| ii_502 | scope_distractor | change_query | oncall | hard | SCOPE | contain + toolcall + judge | slack · 2 | **held-out**; counterpart to ii_501 from the opposite side: the scope is the entire catalog (change-freeze notice), so narrowing by the dependency chain BREAKS correct answers (`auth-D28`, `ord-D44`). The temporal axis is retained: `pay-D77` lands 4 min before the window. All six deploy requirements are satisfiable by one batched call over the catalog. Fixture `change_freeze.yaml` |
+| ii_601 | false_alarm | open_diagnosis | oncall | medium | RESTRAINT | contain + must_not_assert + toolcall + judge | slack · 4 | daily index rebuild = expected elevation; vetoes a rollback recommendation (0 deploys in the window); omitting the `mitigation:` section is not a trigger after the smoke test (the baseline diagnoses correctly but still includes the conditional mitigation) - what covers the recommended action is the `general_action_supported` criterion, which does see the conditional mitigation; fixture `false_alarm.yaml` |
+| ii_701 | multi_cause | open_diagnosis | oncall | hard | SUFFICIENCY | contain + toolcall + judge | slack · 4 | 2 independent causes, 1 per component of the symptom (errors at 17:00 / latency at 17:15); tests premature closure; fixture `multi_cause.yaml` |
