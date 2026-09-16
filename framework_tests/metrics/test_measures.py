@@ -123,9 +123,22 @@ def test_missing_required_field_lowers_coverage() -> None:
     assert "ruled_out" not in measures["fields_present"]
 
 
-def test_unexpected_fields_are_counted() -> None:
+def test_a_label_outside_the_vocabulary_is_body_not_a_section() -> None:
     measures = derive(record(response=REPORT + "\ntimeline:\n14:03 deploy\n"), SPEC)
-    assert measures["n_unexpected_fields"] == 1
+    assert measures["field_coverage"] == 1.0
+    assert "timeline" not in measures["fields_present"]
+
+
+def test_a_phantom_header_does_not_truncate_the_section_above_it() -> None:
+    wrapped = REPORT.replace(
+        "- payments-svc - error_rate flat at 0.00.",
+        "- checkout - serves inventory reads from a local\n"
+        "  cache: error_rate flat at 0.01.\n"
+        "- payments-svc - error_rate flat at 0.00.",
+    )
+    measures = derive(record(response=wrapped), SPEC)
+    assert measures["field_coverage"] == 1.0
+    assert measures["enum_confidence"] == "high"
 
 
 def test_enum_value_extracted_from_its_own_field() -> None:
@@ -193,7 +206,6 @@ def test_shape_is_selected_by_request_type() -> None:
     measures = derive(record(response=SET_ANSWER, request_type="blast_radius"), SHAPED)
     assert measures["shape_expected"] == "service_set"
     assert measures["field_coverage"] == 1.0
-    assert measures["n_unexpected_fields"] == 0
 
 
 def test_shape_mismatch_is_recorded_not_rewarded() -> None:

@@ -53,17 +53,22 @@ def normalize_label(label: str) -> str:
     return re.sub(r"[ \-]+", "_", label.strip().lower())
 
 
-def split_sections(response: str) -> dict[str, str]:
+def split_sections(response: str, known: set[str] | None = None) -> dict[str, str]:
     """Split a response into {normalized_label: body} on section headers.
 
     A section's body runs from its header (including any inline text after the
     colon) up to the next header or end of text. Text before the first header is
     dropped - only labeled sections are addressable. Repeated headers merge.
+
+    `known` is the caller's field vocabulary, and passing one makes a header a
+    declared label and nothing else.
     """
     sections: dict[str, list[str]] = {}
     current: str | None = None
     for line in response.splitlines():
         header = _match_header(line)
+        if header and known is not None and normalize_label(header[0]) not in known:
+            header = None
         if header:
             label, inline = header
             current = normalize_label(label)

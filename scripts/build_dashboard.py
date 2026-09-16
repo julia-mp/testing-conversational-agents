@@ -58,7 +58,6 @@ DRIFT_MEASURES = [
     ("response_words_mean", "Response length", "num", "Words per response"),
     ("n_lines_mean", "Response structure", "num", "Lines per response"),
     ("field_coverage_mean", "Format adherence", "pct", "Required fields present"),
-    ("n_unexpected_fields_mean", "Unexpected fields", "num", "Sections outside the spec"),
     ("n_tool_calls_mean", "Tool calls", "num", "Calls per run"),
     ("n_distinct_tools_mean", "Tool breadth", "num", "Distinct tools per run"),
     ("warn_rate", "Warning rate", "pct", "Runs raising a soft warning"),

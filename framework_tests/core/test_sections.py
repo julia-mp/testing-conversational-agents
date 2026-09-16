@@ -178,3 +178,34 @@ def test_compact_form_does_not_swallow_prose_with_an_inline_colon() -> None:
 def test_compact_form_still_requires_a_label_shaped_prefix() -> None:
     sections = split_sections("summary:\nErrors began.\n14:05 error_rate rose\n")
     assert set(sections) == {"summary"}
+
+
+# `known` vocabulary: a header is a declared label and nothing else
+
+
+VOCAB = {"summary", "root_cause", "supporting_evidence", "ruled_out", "confidence"}
+
+
+def test_known_vocabulary_keeps_the_permissive_parse_for_declared_labels() -> None:
+    assert split_sections(REPORT, VOCAB) == split_sections(REPORT)
+
+
+def test_undeclared_label_is_body_not_a_section() -> None:
+    sections = split_sections(REPORT + "\nnext_steps:\nPage the checkout team.\n", VOCAB)
+    assert "next_steps" not in sections
+    assert "Page the checkout team." in sections["confidence"]
+
+
+def test_phantom_headers_do_not_terminate_the_section_above_them() -> None:
+    for phantom in (
+        "  cache: error_rate flat at 0.01 across the window",  # wrapped bullet
+        "Note: the rebuild finishes around 16:00",
+        "connection pool exhausted: 200/200 connections in use",  # quoted log
+        "https://runbooks.internal/checkout",
+        "checkout: its local cache absorbs the inventory reads",  # wrapped prose
+    ):
+        body = f"ruled_out:\n- payments-svc - flat at 0.00.\n{phantom}\n\nconfidence:\nhigh\n"
+        sections = split_sections(body, VOCAB)
+        assert set(sections) == {"ruled_out", "confidence"}, f"phantom parsed: {phantom!r}"
+        assert phantom.strip() in sections["ruled_out"]
+        assert "payments-svc" in sections["ruled_out"]

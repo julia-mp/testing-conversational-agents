@@ -54,6 +54,14 @@ class MeasuresSpec(BaseModel):
     def shaped(self) -> bool:
         return bool(self.shapes)
 
+    @property
+    def field_vocabulary(self) -> set[str]:
+        """Every field name this agent's answers can carry, across all shapes."""
+        names = set(self.fields) | set(self.conditional)
+        for shape in self.shapes.values():
+            names |= set(shape.fields) | set(shape.conditional)
+        return names
+
     def shape_for(self, request_type: str | None) -> tuple[str | None, ResponseShape] | None:
         """The (name, shape) this request type calls for, or None if it has no declared shape.
         """

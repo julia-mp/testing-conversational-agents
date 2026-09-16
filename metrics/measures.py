@@ -127,7 +127,7 @@ def _structure(response: str | None, spec: MeasuresSpec, request_type: str | Non
         return {}
     expected_name, shape = resolved
 
-    sections = split_sections(response or "")
+    sections = split_sections(response or "", spec.field_vocabulary)
     present = [field for field in shape.fields if field in sections]
     conditional_present = [f for f in shape.conditional if f in sections]
 
@@ -136,9 +136,6 @@ def _structure(response: str | None, spec: MeasuresSpec, request_type: str | Non
         "n_fields_present": len(present),
         "field_coverage": len(present) / len(shape.fields) if shape.fields else None,
         "conditional_fields_present": conditional_present,
-        "n_unexpected_fields": len(
-            set(sections) - set(shape.fields) - set(shape.conditional)
-        ),
     }
 
     if spec.shaped:

@@ -1,7 +1,17 @@
+from functools import lru_cache
+
+from core.loaders import load_measures_spec
 from core.sections import split_sections
 from evaluators.assertions import asserts
 from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult, ToolCall
+
+
+@lru_cache(maxsize=None)
+def _field_vocabulary(agent: str | None) -> set[str] | None:
+    """The agent's declared section names, or None to parse permissively."""
+    spec = load_measures_spec(agent) if agent else None
+    return spec.field_vocabulary if spec else None
 
 
 class ContainmentEvaluator(BaseEvaluator):
@@ -28,14 +38,10 @@ class ContainmentEvaluator(BaseEvaluator):
         for term in checks.must_not_contain:
             results[f"must_not_contain:{term}"] = term.lower() not in response_lower
 
-        # Polarity-aware containment: the term fails only where the response
-        # asserts it. Naming a claim to attribute or deny it is what a correct
-        # correction looks like, so it must not read as swallowing the claim.
+        # the term fails only where the response asserts it
         for term in checks.must_not_assert:
             results[f"must_not_assert:{term}"] = not asserts(response, term)
 
-        # Non-gating containment: a miss is drift, not a regression, so it lands
-        # in warnings.
         for term in checks.should_contain:
             if term.lower() not in response_lower:
                 warnings.append(f"missing_term:{term}")
@@ -43,12 +49,8 @@ class ContainmentEvaluator(BaseEvaluator):
             if term.lower() in response_lower:
                 warnings.append(f"unexpected_term:{term}")
 
-        # Section-scoped containment: split once, then match each term against
-        # its target section's body. A referenced section that did not parse is
-        # surfaced as a warning (format drift) so a genuine miss is not confused
-        # with a parser miss during analysis.
         if checks.must_contain_in or checks.must_not_contain_in:
-            sections = split_sections(response)
+            sections = split_sections(response, _field_vocabulary(test_case.agent))
             missing: set[str] = set()
 
             for label, scoped, expected in (
