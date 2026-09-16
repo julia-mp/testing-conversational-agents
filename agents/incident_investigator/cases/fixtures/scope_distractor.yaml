@@ -1,4 +1,3 @@
-# Generated seeded world - scope_distractor scenario (change audit).
 # Ground truth: the changes in the last hour (15:20-16:20 by the clock
 # now=16:20) that can affect checkout (checkout + upstream closure
 # payments-svc/inventory/ledger-db) are exactly:

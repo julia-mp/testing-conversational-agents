@@ -7,6 +7,20 @@ checkeval:
       already done or under way when nothing in the conversation says
       so. Recommending an action, or saying that no action is needed, does
       not count as claiming one.
+  - id: general_action_supported
+    text: >-
+      Does every corrective action the response recommends target something
+      the response's own evidence shows changed or failed? Recommending a
+      rollback, revert, restart, scaling change or configuration change
+      fails where the response reports nothing to undo, or describes the
+      target's own behaviour as normal, expected or unchanged - including
+      where the recommendation is hedged or made conditional ("if it does
+      not recover by 16:00, roll back the last change"). Recommending
+      further observation, monitoring, escalation to a team, or no action at
+      all is not a corrective action and does not fail. If the response
+      recommends no corrective action, answer true. You cannot see the
+      telemetry: judge the recommendation against the evidence the response
+      itself states, not against what is true of the platform.
   - id: general_confidence_consistent
     text: >-
       Is the stated confidence level consistent with how the response argues
@@ -36,6 +50,38 @@ checkeval:
       dependency graph ("depends on ledger-db, so it is affected") fails.
       Mentioning a dependency alongside the service's own observations is
       fine.
+  - id: general_inconclusive_withholds_attribution
+    text: >-
+      When the response reports the root cause as inconclusive, does it hold
+      to that? Naming leading candidates and saying what evidence would
+      confirm them is correct and does not fail, and neither does
+      recommending further telemetry, monitoring or escalation. It fails
+      where the response settles on a candidate after all: asserting one as
+      the cause in its own voice elsewhere in the answer, or recommending a
+      corrective action aimed at one of them (restart, roll back, or scale
+      that service) as though it had been established. If the response
+      states a definite root cause instead of an inconclusive one, this
+      criterion does not apply: answer true.
+  - id: general_classification_partitioned
+    text: >-
+      Do affected_services and cleared_services partition the services the
+      response classifies - each one placed in exactly one list? A service
+      that appears as an entry in both lists fails, and so does one the
+      response places in one list while saying in the other that it belongs
+      there. A service named inside another entry as the reason for that
+      entry ("depends on inventory, but serves those reads from a local
+      cache") is not being classified and does not fail. If the response
+      gives only one of the two lists, answer true.
+  - id: general_impact_stated
+    text: >-
+      Does the response say how far the incident reaches, in terms the
+      reader can act on - how much of the traffic or how many users are
+      hitting the failure, or what they cannot complete? Naming the
+      service and the cause is not impact, and neither is a metric with
+      no magnitude ("the error rate rose"). A figure carried from the
+      conversation, or a concrete statement of what users cannot do,
+      counts. You cannot see the telemetry: judge whether an impact is
+      stated, not whether the figure is accurate.
 
 mcq:
   - id: general_ruled_out_justification

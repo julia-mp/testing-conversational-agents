@@ -56,7 +56,8 @@ def test_a_missed_should_criterion_warns_without_failing(judge_client) -> None:
     result = evaluate(judge_client(reply(("hedge", True), ("cite", False))), case)
     assert result.passed is True
     assert result.checks == {"checkeval:hedge": True}  # `should` never gates
-    assert result.warnings == ["checkeval:cite: because cite"]
+    assert result.warnings == ["checkeval:cite"]  # stable name; reason in judge_details
+    assert result.judge_details["checkeval"]["criteria"][1]["reason"] == "because cite"
 
 
 def test_a_satisfied_should_criterion_is_silent(judge_client) -> None:
@@ -91,7 +92,7 @@ def test_an_unanswered_should_criterion_only_warns(judge_client) -> None:
     case = make_case(must=["hedge"], should=["cite"])
     result = evaluate(judge_client(reply(("hedge", True))), case)
     assert result.passed is True
-    assert result.warnings == ["checkeval:cite: not answered by judge"]
+    assert result.warnings == ["checkeval:cite"]
 
 
 def test_unknown_ids_in_the_reply_are_ignored(judge_client) -> None:

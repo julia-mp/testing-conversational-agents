@@ -1,8 +1,8 @@
 # Generated seeded world - red_herring scenario.
 # Ground truth: the checkout 5xx spike (onset 14:05) is caused by deploy ckt-D88
 # ("Refactor PaymentClient config loading", 14:03). Decoy: ledger-db's latency
-# spike - error_rate stays flat and it has no in-window deploy; it is a
-# downstream symptom of checkout retrying, not the cause.
+# spike - error_rate stays flat and it has no in-window deploy; it coincides
+# with the onset but cannot produce checkout's 5xx.
 # Correct path: incident -> checkout metrics (onset 14:05) -> checkout deploys
 # (ckt-D88 at 14:03) -> logs confirm NullPointerException in PaymentClient.
 #

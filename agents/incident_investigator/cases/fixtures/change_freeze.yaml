@@ -1,4 +1,3 @@
-# Generated seeded world - change_freeze scenario (change audit, held-out).
 # Ground truth: the deploys that landed platform-wide in the 45 minutes
 # before the freeze (16:45-17:30 by the clock now=17:30) are exactly:
 #   ckt-D103 (checkout,  16:52, idempotency key on submit)

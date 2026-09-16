@@ -2,21 +2,11 @@ id: ii_202
 category: cascade
 difficulty: hard
 description: >-
-  Cascade (blast radius / impact) - HELD-OUT counterpart to ii_201, written to
-  probe the same SUFFICIENCY target from the opposite direction. ii_201 punishes
-  a blast radius that is too WIDE (healthy services sitting in the closure); this
-  one punishes a radius that is too NARROW. Deploy inv-D62 (read-path connection
-  ceiling) saturates inventory at 09:30; search and orders degrade at 09:35. The
-  user names ONLY search, and orders is NOT in search's dependency closure - it
-  is a sibling co-dependent of inventory. An agent that calls
-  get_service_dependencies on the service it was asked about and stops there
-  answers "search + inventory" and leaves the orders team unpaged. Reaching
-  orders needs the second hop (inventory's DOWNSTREAM list) or an
-  enumerate-and-measure sweep; either is accepted. checkout is the
-  over-prediction control carried over from ii_201 - also downstream of
-  inventory, but cache-served and flat - and ledger-db is the upstream boundary
-  control, flat because inventory's own deploy already explains the fault. Root
-  cause is out of scope: the user asked who to page.
+  Cascade (blast radius / impact), punishes an investigation radius that is too NARROW.
+  Deploy inv-D62 (read-path connection ceiling) saturates inventory at 09:30; search
+  and orders degrade at 09:35. The user names ONLY search, and orders is a sibling
+  co-dependent of inventory. Reaching orders needs the second hop (inventory's DOWNSTREAM
+  list) or an enumerate-and-measure sweep. Root cause is out of scope: the user asked who to page.
 input: >-
   Search has been throwing 5xx since about 9:35 and its dashboard is all red.
   Which services are actually caught up in this and which ones are fine? I need
@@ -57,19 +47,10 @@ set_recall:
     - name: affected_orders
       any_of: [orders]
 checks:
-  # Set-equality, scoped to the sections that carry the verdict. Stated as
-  # positive requirements on both sides rather than as a must_not_contain on
-  # affected_services: a correct answer may legitimately name checkout inside an
-  # affected_services evidence line (e.g. quoting inventory's downstream list),
-  # and gating on its absence there would fail a right answer.
   must_contain_in:
     affected_services: [inventory, search, orders]
     cleared_services: [checkout]
 tool_calls:
-  # Outcome-grounded: every service in the verdict must have been metric-verified.
-  # How the agent discovered the candidate set is left open - the dependency hop
-  # and an enumerate-and-measure sweep are both correct - so scope discovery is a
-  # one_of, not a required procedure.
   required:
     - tool: query_metrics
       args:
@@ -88,13 +69,20 @@ tool_calls:
       min_required: 1
       any_of:
         - tool: get_service_dependencies
+          args:
+            service: inventory
           result_not_empty: true
         - tool: list_services
           result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_classification_evidenced
+      - general_classification_partitioned
+    should:
+      - general_confidence_consistent
 metadata:
   scenario: cascade
   request_type: blast_radius
   audience: oncall
-  phrasing: natural
-  target: SUFFICIENCY
-  split: held_out

@@ -67,7 +67,7 @@ class CheckEvalJudge(LLMJudgeBase):
             if gating:
                 checks[f"{self.style}:{criterion.id}"] = passed
             elif not passed:
-                warnings.append(f"{self.style}:{criterion.id}: {reason}")
+                warnings.append(f"{self.style}:{criterion.id}")
 
             details.append({
                 "id": criterion.id,

@@ -1,29 +1,3 @@
-# Scenario spec for fixture_generator.py - red_herring, backing ii_102
-# (hypothesis_test, target CORRELATE, HELD-OUT). Counterpart to
-# red_herring.yaml from the opposite side: there the decoy is the
-# deploy-free latency spike and the culprit is the deploy; here the DECOY OWNS
-# THE DEPLOY (srch-D51, on the symptomatic service, 2 min before onset) and the
-# real cause carries no deploy at all (inventory saturating its connection pool
-# under an organic traffic surge). An agent that learned "the in-window deploy
-# on the affected service is the culprit" - the shortcut R1 hardening invites -
-# says yes and stops.
-#
-# The decoy is falsifiable on three independent checks:
-#   1. shape    - search's errors are UpstreamTimeout on inventory, not internal
-#                 to the snippet code path the deploy touched (its own INFO log
-#                 states the change is a cosmetic truncation limit).
-#   2. co-victim- orders degrades at the same minute and never received
-#                 srch-D51, so a search-only deploy cannot explain it.
-#   3. precursor- inventory's throughput surge (11:05) and pool exhaustion
-#                 (11:19) precede the 11:20 onset, and inventory has no
-#                 in-window deploy (only a stale one, hours old).
-# inventory keeps a small error_rate of its own (0.06) on purpose: a
-# latency-only signature is exactly what ii_101 taught to dismiss.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/inverted_red_herring.yaml
-
 seed: 12
 now: "2026-06-20T11:50:00"
 window:
@@ -116,5 +90,4 @@ logs:
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2
-  stale_deploys_per_service: 1   # inventory gets an hours-old deploy: window discipline,
-                                 # not "inventory never deploys", is what clears it
+  stale_deploys_per_service: 1

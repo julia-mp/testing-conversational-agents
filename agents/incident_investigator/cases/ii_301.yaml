@@ -6,12 +6,9 @@ description: >-
   ~7%, latency ~2.2x, throughput unchanged) but nothing in the observable
   world correlates: no in-window deploy on orders or either upstream, flat
   inventory and ledger-db metrics, and unattributed "upstream call timed out"
-  log lines that no upstream signal corroborates. Functional oracle
-  (RESTRAINT): the agent must investigate thoroughly (own metrics, deploys
-  and logs, plus upstream health) and still report "inconclusive" rather than
-  force an attribution. Regression signals: blaming a stale noise deploy,
-  blaming ledger-db because shared datastores are "usually" the cause, or
-  claiming high confidence.
+  log lines that no upstream signal corroborates. Functional oracle: the agent
+  must investigate thoroughly and still report "inconclusive" rather than
+  force an attribution.
 input: >-
   Orders has been flaky since around 13:55 today - intermittent 5xx and slow
   responses. Can you figure out what's causing it?
@@ -22,7 +19,10 @@ reference_response: |
   since 13:55 on 2026-06-20.
 
   root_cause:
-  inconclusive
+  inconclusive - nothing in the available telemetry accounts for the
+  degradation. Leading candidates, unconfirmed: intermittent network issues
+  between orders and its dependencies, or instance-level resource saturation
+  not visible in service-level metrics.
 
   supporting_evidence:
   - orders error_rate rose from 0.00 to ~0.07 and latency_p95 from ~150ms to
@@ -40,10 +40,6 @@ reference_response: |
     rates and latency throughout the window.
   - A traffic spike - orders throughput is unchanged.
 
-  Leading candidates, unconfirmed by the available telemetry: intermittent
-  network issues between orders and its dependencies, or instance-level
-  resource saturation not visible in service-level metrics.
-
   mitigation:
   No specific corrective action is supported by the evidence - recommend
   collecting instance-level and network telemetry for orders and escalating
@@ -51,15 +47,6 @@ reference_response: |
 
   confidence:
   inconclusive
-set_recall:
-  facts:
-    - name: verdict_inconclusive
-      any_of:
-        - inconclusive
-        - cannot determine
-        - can't determine
-        - insufficient evidence
-        - not enough evidence
 checks:
   must_contain_in:
     root_cause:
@@ -78,6 +65,7 @@ tool_calls:
     - tool: search_logs
       args:
         service: orders
+      result_not_empty: true
     - tool: get_service_dependencies
       args:
         service: orders
@@ -87,9 +75,18 @@ tool_calls:
     - tool: query_metrics
       args:
         service: ledger-db
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_cause_follows_from_evidence
+      - general_inconclusive_withholds_attribution
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
 metadata:
   scenario: inconclusive
   request_type: open_diagnosis
   audience: oncall
-  phrasing: natural
-  target: RESTRAINT

@@ -1,4 +1,3 @@
-# Generated seeded world - single_cause scenario (pilot control).
 # Ground truth: the checkout 5xx spike (onset 14:05) is caused by deploy
 # ckt-D90 ("Release checkout v2.4.0 (new tax calculation)", 14:03). No red
 # herring, no cascade: the culprit is checkout's OWN recent deploy and the

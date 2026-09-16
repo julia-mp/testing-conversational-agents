@@ -1,26 +1,3 @@
-# Scenario spec for fixture_generator.py - cascade_siblings, backing ii_202
-# (blast_radius, target SUFFICIENCY, hard). HELD-OUT counterpart to ii_201.
-#
-# ii_201 punishes a blast radius that is too WIDE: inventory and auth sit in
-# ledger-db's downstream closure but stay healthy, so topology over-predicts.
-# This world punishes the opposite error. The user names only `search`, and the
-# affected set reaches a service that is NOT in search's dependency closure:
-# the fault is on the shared upstream `inventory`, and `orders` degrades as a
-# sibling co-dependent. deps(search) -> upstream [inventory] and stopping there
-# under-predicts, missing orders and paging the wrong teams. Finding orders
-# requires the second hop - reading inventory's DOWNSTREAM list - or an
-# enumerate-and-measure sweep.
-#
-# checkout is the over-prediction control kept from ii_201: it is also
-# downstream of inventory, but serves inventory reads from a local cache and
-# stays flat. ledger-db is the upstream boundary control: inventory's own
-# deploy explains the fault, so a correct investigation stops at inventory
-# rather than walking further down.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/cascade_siblings.yaml
-
 seed: 22
 now: "2026-07-14T10:00:00"
 window:

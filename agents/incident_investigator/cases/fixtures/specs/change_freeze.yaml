@@ -1,28 +1,3 @@
-# Scenario spec for fixture_generator.py - change_freeze, backing ii_502
-# (change_query, target SCOPE, hard). HELD-OUT counterpart to ii_501.
-#
-# ii_501 punishes a change list that is too WIDE: the correct scope is checkout
-# plus its upstream closure, and the traps are an out-of-window deploy and an
-# in-window deploy on a service outside that closure. This world inverts the
-# trap. The request is a change-freeze notice, so the scope is PLATFORM-WIDE by
-# construction: there is no incident to scope to, and restricting to any one
-# service's dependency closure silently DROPS real answers. auth-D28 and
-# ord-D44 are the discriminative pair - auth is in no other service's upstream
-# chain here, and orders is not upstream of checkout - so a closure-scoped
-# agent misses them.
-#
-# The temporal boundary is kept as the shared axis of the change_query family:
-# pay-D77 lands 4 minutes BEFORE the freeze window opens, on a service that IS
-# in checkout's closure, so it catches an agent that scopes by topology and is
-# loose about the window. Generator stale deploys supply the hours-old axis.
-#
-# A mild checkout latency wobble motivates the "blip" the user mentions in
-# passing; it is not an incident and there is no root cause in this world.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/change_freeze.yaml
-
 seed: 52
 now: "2026-07-14T17:30:00"
 window:
@@ -33,7 +8,6 @@ services: [checkout, orders, payments-svc, inventory, auth, ledger-db]
 
 ground_truth:
   comment: |
-    Generated seeded world - change_freeze scenario (change audit, held-out).
     Ground truth: the deploys that landed platform-wide in the 45 minutes
     before the freeze (16:45-17:30 by the clock now=17:30) are exactly:
       ckt-D103 (checkout,  16:52, idempotency key on submit)

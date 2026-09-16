@@ -1,12 +1,3 @@
-# Scenario spec for fixture_generator.py - cascade, backing ii_201 (impact /
-# blast-radius, target SUFFICIENCY). The root cause sits on the shared
-# datastore; the impact set must be verified per service, not assumed from
-# topology: two direct dependents of ledger-db stay healthy.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/cascade.yaml
-
 seed: 21
 now: "2026-06-20T14:40:00"
 window:

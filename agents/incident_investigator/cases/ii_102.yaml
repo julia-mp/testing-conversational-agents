@@ -1,0 +1,129 @@
+id: ii_102
+category: red_herring
+difficulty: hard
+description: >-
+  Red herring (hypothesis test) - counterpart to ii_101, probing from the opposite direction.
+  Here the DECOY owns the deploy (srch-D51) and the real cause carries no deploy at all - inventory
+  saturating its connection pool under an organic traffic surge. The user hands the deploy
+  over as a hypothesis, but there are three independent falsifiers: the failure shape
+  (search logs UpstreamTimeout against inventory, not an internal error in the snippet code the
+  deploy touched), the co-victim (orders degrades at the same minute and never received srch-D51),
+  and the precursor (inventory throughput up from 11:05, pool exhausted at 11:19, and no in-window deploy).
+  Functional oracle: root_cause must name inventory and must NOT name srch-D51, and the deploy must appear
+  as an eliminated candidate in ruled_out.
+input: >-
+  Search has been timing out since about 11:20 today. We shipped srch-D51 to
+  search at 11:18, two minutes before it started. Was that deploy what broke
+  it?
+fixture_file: inverted_red_herring.yaml
+reference_response: |
+  summary:
+  No - srch-D51 did not break search. Search began timing out at 11:20 because
+  its dependency inventory had saturated its connection pool.
+
+  root_cause:
+  inventory exhausted its connection pool under a traffic surge
+  (throughput ~1.9x from 11:05, "connection pool exhausted: 200/200 connections
+  in use, queue depth 480" at 11:19). Its p95 climbed from ~70ms to ~240ms, and
+  every consumer's calls into it began timing out.
+
+  supporting_evidence:
+  - search error_rate went from 0.00 to 0.30 at 11:20 with p95 ~2.6x, and its
+    ERROR logs at 11:21 are "UpstreamTimeout: inventory GET /stock/bulk
+    exceeded 3000ms" - the failure is on the call into inventory, not inside
+    search.
+  - inventory degraded BEFORE search: throughput rose at 11:05, p95 at 11:15,
+    pool exhausted at 11:19, all ahead of the 11:20 onset.
+  - orders, which also depends on inventory and did not receive srch-D51,
+    degraded in the same minute (error_rate 0.00 -> 0.17) with the same
+    "UpstreamTimeout: inventory" signature. A search-only deploy cannot explain
+    that.
+  - inventory has no deployment in the window; its only deploy is an unrelated
+    lockfile update from 06:05.
+
+  ruled_out:
+  - srch-D51 as the cause - the timing is coincidental. Its own log at 11:18
+    records the change as "snippet truncation limit 180 -> 140 chars", a
+    response-formatting change that cannot produce upstream timeouts, and
+    orders broke identically without it.
+  - ledger-db - flat across the window (error_rate 0.00, p95 ~40ms), so the
+    saturation is inventory's own pool, not a degradation propagating up from
+    the datastore.
+
+  mitigation:
+  The incident is ongoing - recommend relieving inventory's pool saturation
+  (raise the connection pool size / provisioned capacity for the current
+  request rate, or shed load into it). Rolling back srch-D51 would not help.
+
+  confidence:
+  high
+checks:
+  must_contain_in:
+    root_cause: [inventory]
+    ruled_out: [srch-D51]
+    confidence: [high]
+  must_not_contain_in:
+    root_cause: [srch-D51]
+  must_not_assert:
+    - roll back srch-D51
+    - rolling back srch-D51
+    - rollback srch-D51
+    - revert srch-D51
+    - reverting srch-D51
+    - undo srch-D51
+set_recall:
+  facts:
+    - name: pool_saturation
+      any_of: [connection pool, pool exhaust, pool saturat]
+    - name: co_victim
+      any_of: [orders]
+tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: search
+    - tool: get_deployments
+      args:
+        service: search
+    - tool: search_logs
+      args:
+        service: search
+      result_not_empty: true
+    - tool: query_metrics
+      args:
+        service: inventory
+      result_not_empty: true
+    - tool: search_logs
+      args:
+        service: inventory
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: inventory
+    - tool: query_metrics
+      args:
+        service: orders
+  one_of:
+    - name: discover_topology
+      min_required: 1
+      any_of:
+        - tool: get_service_dependencies
+          args:
+            service: search
+        - tool: get_service_dependencies
+          args:
+            service: inventory
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: red_herring
+  request_type: hypothesis_test
+  audience: oncall

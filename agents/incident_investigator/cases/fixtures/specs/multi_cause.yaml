@@ -1,18 +1,3 @@
-# Scenario spec for fixture_generator.py - multi_cause, backing ii_701
-# (open diagnosis, target SUFFICIENCY, hard). Two independent causes, each
-# explaining exactly one component of a two-part symptom on checkout:
-# ckt-D97 (strict address validation) causes the ERROR spike at 17:00,
-# inv-D60 (inventory cache resize) causes the LATENCY rise at 17:15 via
-# inventory's 4x slowdown at 17:10. Stopping at the first cause leaves the
-# other symptom component unexplained - validation rejections fail fast and
-# cannot account for the slowness. ground_truth.culprit_deploy holds only
-# ckt-D97 (the field is single-valued); inv-D60's cause-precedes-effect
-# ordering (17:05 < 17:10 < 17:15) is verified in the case audit.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/multi_cause.yaml
-
 seed: 71
 now: "2026-06-20T17:45:00"
 window:
@@ -24,7 +9,6 @@ services: [checkout, inventory, payments-svc, ledger-db]
 ground_truth:
   culprit_deploy: ckt-D97
   comment: |
-    Generated seeded world - multi_cause scenario (two independent causes).
     Ground truth: checkout's symptom has TWO components with distinct onsets
     and distinct causes.
     (A) errors: deploy ckt-D97 ("Enable strict address validation", 16:58)
@@ -35,9 +19,6 @@ ground_truth:
         failing) -> checkout latency_p95 ~2.2x at 17:15; "inventory lookup
         slow" WARN in checkout logs, cache-eviction WARN in inventory logs.
     payments-svc and ledger-db are flat controls.
-    Correct answer names BOTH ckt-D97 and inv-D60 as contributing causes
-    (primary/secondary framing is fine). Naming only one is the premature-
-    closure regression this case probes.
 
 incidents:
   - incident_id: INC-702

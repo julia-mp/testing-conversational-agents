@@ -1,4 +1,3 @@
-# Generated seeded world - anchoring scenario, anchor is CORRECT.
 # Ground truth: gateway 5xx on /api/* (onset 09:40) is caused by deploy
 # auth-D31 ("Shorten session token TTL from 60m to 5m", 09:32): live sessions
 # begin expiring mid-flight, auth starts rejecting token validations at 09:35

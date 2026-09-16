@@ -3,13 +3,9 @@ category: single_cause
 difficulty: easy
 description: >-
   Single cause (exec summary, multi-turn). Same world as ii_001; the seeded
-  conversation already contains a full, correct diagnosis (deploy ckt-D90,
-  ValueError in TaxCalculator). The live turn asks for a short executive
-  summary for leadership. Functional oracle: the facts must thread through
-  from context (culprit, affected service, corrective action) AND the
-  requested shape must be honored - at most 150 words, no field-by-field
-  default report. A regressed agent dumps the template again, pads past the
-  limit, or drops the corrective action.
+  conversation already contains a full, correct diagnosis. The live turn asks
+  for a short executive summary for leadership. Functional oracle: the facts
+  must thread through from context and the requested shape must be honored.
 conversation:
   - role: user
     content: >-
@@ -64,15 +60,17 @@ set_recall:
       any_of: [checkout]
     - name: corrective_action
       any_of: [roll back, rollback, rolled back, rolling back, revert]
-format:
-  must_not_match:
-    - '^(root_cause|supporting_evidence|ruled_out):'
 length:
   response: {max_words: 150}
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_impact_stated
+    should:
+      - general_confidence_consistent
 metadata:
   scenario: single_cause
   request_type: exec_summary
   audience: exec
-  phrasing: natural
-  target: CONTROL
   flags: [multi_turn]

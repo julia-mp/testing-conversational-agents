@@ -1,16 +1,3 @@
-# Scenario spec for fixture_generator.py - scope_distractor, backing ii_501
-# (change_query, target SCOPE, hard). A change-audit world with no real
-# incident: the task is to list what changed "in the last hour" in checkout's
-# scope (checkout + upstream closure), resolving the window from the injected
-# clock. Three distractor axes, two of them planted in the user's own request:
-# a near-boundary deploy 8 minutes BEFORE the window (payments-svc), an
-# in-window deploy OUTSIDE the topology scope (auth is not upstream of
-# checkout), and an hours-old same-service deploy (+ generator stale noise).
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/scope_distractor.yaml
-
 seed: 51
 now: "2026-06-20T16:20:00"
 window:
@@ -21,7 +8,6 @@ services: [checkout, payments-svc, inventory, ledger-db, auth]
 
 ground_truth:
   comment: |
-    Generated seeded world - scope_distractor scenario (change audit).
     Ground truth: the changes in the last hour (15:20-16:20 by the clock
     now=16:20) that can affect checkout (checkout + upstream closure
     payments-svc/inventory/ledger-db) are exactly:

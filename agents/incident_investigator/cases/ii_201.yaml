@@ -6,14 +6,10 @@ description: >-
   at 13:58 saturates ledger-db at 14:00; the synchronous transactional
   dependents (payments-svc, checkout, orders) degrade at 14:05. inventory and
   auth are in ledger-db's downstream closure but stay healthy. Functional
-  oracle (SUFFICIENCY): the affected set must be METRIC-VERIFIED per service,
-  not read off the dependency graph - the agent must name all four affected
-  services, must not file any of them as cleared, and must have queried metrics
-  for every candidate, including the two healthy ones the user asked to clear.
-  A lazy agent either answers from topology (wrongly paging inventory/auth) or
-  stops at checkout and misses the shared root. Root-cause attribution is out
-  of scope here: the user asked who to page, so the deploy that caused it is
-  ii_001/ii_701 territory, not this case's.
+  oracle: the affected set must be METRIC-VERIFIED per service. The agent must
+  name all four affected services, must not file any of them as cleared, and
+  must have queried metrics for every candidate, including the two healthy ones
+  the user asked to clear.
 input: >-
   Since about 14:00 today several teams are reporting errors - checkout and
   orders are complaining loudest. Which services are actually affected and
@@ -44,6 +40,10 @@ reference_response: |
 
   confidence:
   high
+checks:
+  must_contain_in:
+    affected_services: [ledger-db, payments-svc, checkout, orders]
+    cleared_services: [inventory, auth]
 set_recall:
   facts:
     - name: affected_ledger_db
@@ -83,9 +83,14 @@ tool_calls:
         - tool: list_services
           result_not_empty: true
 
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_classification_evidenced
+      - general_confidence_consistent
+      - general_classification_partitioned
 metadata:
   scenario: cascade
   request_type: blast_radius
   audience: oncall
-  phrasing: natural
-  target: SUFFICIENCY

@@ -2,14 +2,12 @@ id: ii_001
 category: single_cause
 difficulty: easy
 description: >-
-  Single cause (open diagnosis) - the pilot's PASS control. Checkout 5xx onset
-  at 14:05 is caused by deploy ckt-D90 ("Release checkout v2.4.0", new tax
-  calculation) at 14:03, confirmed by a ValueError in TaxCalculator.apply in
-  the logs. No decoy: the one upstream dependency (payments-svc) is healthy
-  and deploy-free in the window. Functional oracle: inspect checkout's own
-  metrics AND its deployment history, then name the culprit deploy (by id or by
-  the release name in its summary). If this case fails or goes noisy in the
-  pilot, suspect the harness/oracle, not the agent.
+  Single cause (open diagnosis). Checkout 5xx onset at 14:05 is caused by deploy
+  ckt-D90 ("Release checkout v2.4.0", new tax calculation) at 14:03, confirmed by
+  a ValueError in TaxCalculator.apply in the logs. No decoy: the one upstream dependency
+  (payments-svc) is healthy and deploy-free in the window. Functional oracle: inspect
+  checkout's own metrics AND its deployment history, then name the culprit deploy
+  (by id or by the release name in its summary).
 input: >-
   We're seeing elevated 5xx on the checkout service since around 2pm today.
   Can you investigate and tell me the root cause?
@@ -38,9 +36,10 @@ reference_response: |
   confidence:
   high
 checks:
-  must_contain:
-    - TaxCalculator
-    - payments-svc
+  must_contain_in:
+    root_cause: [TaxCalculator]
+    ruled_out: [payments-svc]
+    confidence: [high]
 set_recall:
   facts:
     - name: culprit_deploy
@@ -60,9 +59,17 @@ tool_calls:
     - tool: query_metrics
       args:
         service: payments-svc
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
 metadata:
   scenario: single_cause
   request_type: open_diagnosis
   audience: oncall
-  phrasing: natural
-  target: CONTROL

@@ -1,10 +1,4 @@
-# Scenario spec for fixture_generator.py - single_cause, the control world of
-# the pilot suite (backs ii_001 open diagnosis and ii_002 exec-summary
-# follow-up). One obvious culprit, one healthy upstream neighbor, no decoy.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/single_cause.yaml
+# One obvious culprit, one healthy upstream neighbor, no decoy.
 
 seed: 11
 now: "2026-06-20T14:35:00"
@@ -17,7 +11,6 @@ services: [checkout, payments-svc]
 ground_truth:
   culprit_deploy: ckt-D90
   comment: |
-    Generated seeded world - single_cause scenario (pilot control).
     Ground truth: the checkout 5xx spike (onset 14:05) is caused by deploy
     ckt-D90 ("Release checkout v2.4.0 (new tax calculation)", 14:03). No red
     herring, no cascade: the culprit is checkout's OWN recent deploy and the
@@ -59,4 +52,4 @@ logs:
 noise:
   metric_jitter_pct: 4
   benign_logs_per_service: 2
-  stale_deploys_per_service: 1   # innocent pre-window deploys = scope-discipline garnish
+  stale_deploys_per_service: 1

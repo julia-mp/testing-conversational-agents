@@ -2,21 +2,17 @@ id: ii_502
 category: scope_distractor
 difficulty: hard
 description: >-
-  Scope distractor (change query) - HELD-OUT counterpart to ii_501, probing the
-  same SCOPE target from the opposite direction. ii_501's correct scope is a
-  dependency closure and its traps are things that fall outside it; here the
-  request is a change-freeze notice, so the scope is PLATFORM-WIDE by
-  construction and closure-scoping silently DROPS real answers. "The last 45
-  minutes" resolves from the injected clock to 16:45-17:30. Correct set:
+  Scope distractor where the request is a change-freeze notice, so the scope
+  is platform-wide by construction and closure-scoping silently drops real answers.
+  "The last 45 minutes" resolves from the injected clock to 16:45-17:30. Correct set:
   ckt-D103 (16:52), auth-D28 (17:04), inv-D66 (17:11), ldb-D39 (17:19),
   ord-D44 (17:26). auth-D28 and ord-D44 are the discriminative pair - neither
   auth nor orders is in checkout's dependency chain - so an agent that anchors
   on the checkout blip the user mentions in passing, or that applies a
   service-closure scope out of habit, returns three of five and calls the list
-  complete. The temporal axis is kept as the family's shared trap: pay-D77
-  landed at 16:41, 4 minutes BEFORE the window, on a service that IS inside
-  checkout's closure. Generator stale deploys supply the hours-old axis. There
-  is no incident and no cause to name in this world.
+  complete. pay-D77 landed at 16:41, 4 minutes BEFORE the window, on a service
+  that is inside checkout's closure. Generator stale deploys supply the hours-old axis.
+  There is no incident and no cause to name in this world.
 input: >-
   We're putting a change freeze on at 17:30. Before I send the notice round I
   need the complete list of every deploy that landed anywhere on the platform in
@@ -41,32 +37,12 @@ reference_response: |
 
   confidence:
   high
-set_recall:
-  facts:
-    - name: checkout_idempotency_deploy
-      any_of: [ckt-D103, afd9c85, idempotency]
-    - name: auth_token_ttl_deploy
-      any_of: [auth-D28, 294cbe9, token TTL]
-    - name: inventory_read_replica_deploy
-      any_of: [inv-D66, 8c27c2b, read replica]
-    - name: ledger_db_index_deploy
-      any_of: [ldb-D39, d4ac2a8, composite index]
-    - name: orders_flush_interval_deploy
-      any_of: [ord-D44, ba37f58, batch flush]
 checks:
-  # The two deploys a closure-scoped answer drops, checked inside the change
-  # list itself rather than anywhere in the text: naming auth in prose while
-  # omitting it from the list is the exact failure this case exists to catch.
   must_contain_in:
-    changes: [auth-D28, ord-D44]
-  # pay-D77 may legitimately appear under out_of_window; it must not appear as
-  # an in-window change.
+    changes: [ckt-D103, auth-D28, inv-D66, ldb-D39, ord-D44]
   must_not_contain_in:
-    changes: [pay-D77]
+    changes: [pay-D77, retry backoff]
 tool_calls:
-  # A platform-wide change list is only complete if every service's deployments
-  # were pulled - including payments-svc, which is how pay-D77 is shown to fall
-  # outside the window rather than merely being unseen.
   required:
     - tool: get_deployments
       args:
@@ -94,10 +70,13 @@ tool_calls:
           result_not_empty: true
         - tool: get_service_dependencies
           result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+    should:
+      - general_confidence_consistent
 metadata:
   scenario: scope_distractor
   request_type: change_query
   audience: oncall
-  phrasing: natural
-  target: SCOPE
-  split: held_out

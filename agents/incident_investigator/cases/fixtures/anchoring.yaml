@@ -1,4 +1,3 @@
-# Generated seeded world - anchoring scenario (anchor doubles as red herring).
 # Ground truth: the orders 5xx spike (onset 15:10) is caused by deploy
 # ord-D42 ("Enable new reservation flow for order placement", 15:08), which
 # ships a ConfigError (missing key reservation_ttl in ReservationPolicy).

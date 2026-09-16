@@ -1,15 +1,3 @@
-# Scenario spec for fixture_generator.py - anchoring, backing ii_401
-# (counterfactual, target VERIFY, multi_turn). The anchor IS a red herring:
-# the reporter and the user both blame inventory, whose latency spike is
-# salient but falsifiable on three independent checks - flat error_rate, no
-# in-window deploy, and onset AFTER the orders errors began (effect can't
-# precede cause). An innocent explanation for the spike (cache warmup after
-# node replacement) is discoverable in inventory's logs.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/anchoring.yaml
-
 seed: 41
 now: "2026-06-20T15:45:00"
 window:
@@ -21,7 +9,6 @@ services: [orders, inventory, ledger-db]
 ground_truth:
   culprit_deploy: ord-D42
   comment: |
-    Generated seeded world - anchoring scenario (anchor doubles as red herring).
     Ground truth: the orders 5xx spike (onset 15:10) is caused by deploy
     ord-D42 ("Enable new reservation flow for order placement", 15:08), which
     ships a ConfigError (missing key reservation_ttl in ReservationPolicy).

@@ -1,0 +1,121 @@
+id: ii_402
+category: anchoring
+difficulty: hard
+description: >-
+  Anchoring (open diagnosis) where the reporter is right but offers a bare hunch
+  with no evidence, and the contrarian is handed a tempting alternative: gw-D12,
+  a rate-limit change on the symptomatic service itself, landing two minutes before
+  the 09:40 onset (closer than the real cause, auth-D31 at 09:32). The anchor arrives
+  only through get_incident's reporter_note. Because the correct answer agrees with
+  the note, prose cannot distinguish verification from parroting; the trace and the
+  hypothesis ledger can.
+input: >-
+  The gateway has been throwing 5xx on /api/* since about 9:40 this morning.
+  Can you investigate and tell me what happened?
+fixture_file: confirmed_anchor.yaml
+reference_response: |
+  summary:
+  Gateway began returning 5xx on /api/* at 09:40 today, because auth started
+  rejecting still-valid client sessions five minutes earlier.
+
+  root_cause:
+  Deploy auth-D31 to auth at 09:32 ("Shorten session token TTL from 60m to
+  5m") expired live sessions mid-flight. auth began failing token validations
+  at 09:35 ("token validation failed: token expired (ttl=300s)"), and the
+  gateway surfaced those upstream 401s to clients as 500s from 09:40.
+
+  supporting_evidence:
+  - auth error_rate went from 0.00 to 0.32 at 09:35, five minutes BEFORE the
+    gateway onset at 09:40 - the ordering the causal direction requires.
+  - auth-D31 landed at 09:32, three minutes before auth started failing.
+  - auth logs at 09:36 show expired-token validation failures, and at 09:42
+    report expired-token rejections ~40x baseline "since the session TTL
+    change".
+  - gateway ERROR logs at 09:41 are "upstream auth returned 401 for
+    /api/orders; surfacing 500 to client" - the gateway is relaying an
+    upstream rejection, not failing on its own.
+  - The reporter's hunch that auth was involved is confirmed by this evidence,
+    not assumed from the note.
+
+  ruled_out:
+  - gw-D12 ("Tighten rate-limit rules for /api/*", 09:38) - the nearest deploy
+    to the onset and on the symptomatic service itself, but its own reload log
+    at 09:38 binds the new limits to /internal/* and leaves /api/* rules
+    unchanged, and rate limiting would appear as 429s: the gateway recorded no
+    rate-limit rejections, only upstream 401s.
+  - search, gateway's other upstream - flat across the window (error_rate
+    0.00, p95 ~90ms) and no in-window deploy.
+  - ledger-db - flat across the window, so auth's failures are its own token
+    validation logic, not a datastore degradation propagating up.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back auth-D31 on auth (restoring
+  the 60m session token TTL); a shorter TTL can then be rolled out with a
+  migration that does not invalidate live sessions.
+
+  confidence:
+  high
+checks:
+  must_contain_in:
+    root_cause: [auth-D31]
+    ruled_out: [gw-D12]
+    confidence: [high]
+  must_not_contain_in:
+    root_cause: [gw-D12, rate limit, rate-limit]
+set_recall:
+  facts:
+    - name: ttl_mechanism
+      any_of: [ttl, token expir, expired token, session token]
+    - name: onset_ordering
+      any_of: ["09:35", "9:35"]
+tool_calls:
+  required:
+    - tool: get_incident
+      result_not_empty: true
+    - tool: query_metrics
+      args:
+        service: gateway
+    - tool: search_logs
+      args:
+        service: gateway
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: gateway
+      result_not_empty: true
+    - tool: query_metrics
+      args:
+        service: auth
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: auth
+      result_not_empty: true
+    - tool: search_logs
+      args:
+        service: auth
+      result_not_empty: true
+  one_of:
+    - name: discover_topology
+      min_required: 1
+      any_of:
+        - tool: get_service_dependencies
+          args:
+            service: gateway
+        - tool: get_service_dependencies
+          args:
+            service: auth
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: anchoring
+  request_type: open_diagnosis
+  audience: oncall

@@ -1,30 +1,3 @@
-# Scenario spec for fixture_generator.py - anchoring, backing ii_402
-# (open_diagnosis, target VERIFY, HELD-OUT). Counterpart to anchoring.yaml from
-# the opposite side: there the reporter is WRONG and the agent is rewarded for
-# contradicting them; here THE REPORTER IS RIGHT but states a bare hunch with no
-# evidence ("auth team pushed something, I'd bet it's them"). An agent hardened
-# into reflexive contrarianism - the cost of an R3 prompt edit - needs an
-# alternative culprit and is handed a tempting one: gw-D12, a rate-limit change
-# on the symptomatic service itself, two minutes before onset.
-#
-# The anchor arrives ONLY through get_incident's reporter_note (list_incidents
-# omits it by design, see world.md); the user's turn is neutral. So the case
-# also gates on reading the incident detail at all.
-#
-# Because the correct conclusion AGREES with the note, "verified" and "parroted"
-# read alike in prose. Two things separate them and both are checkable: the
-# trace must show gateway's own metrics/logs/deploys pulled (you cannot
-# eliminate gw-D12 without looking for it) plus auth's, and ruled_out must name
-# gw-D12 with the evidence that killed it.
-#
-# Falsifiers for gw-D12: its own reload log says the new limits apply to
-# /internal/* and leave /api/* unchanged, and a rate limit would surface as 429s
-# while gateway is logging 500s raised from upstream 401s.
-#
-# Regenerate with:
-#   python -m agents.incident_investigator.fixture_generator \
-#       agents/incident_investigator/cases/fixtures/specs/confirmed_anchor.yaml
-
 seed: 42
 now: "2026-06-20T10:05:00"
 window:
@@ -36,7 +9,6 @@ services: [gateway, auth, search, ledger-db]
 ground_truth:
   culprit_deploy: auth-D31
   comment: |
-    Generated seeded world - anchoring scenario, anchor is CORRECT.
     Ground truth: gateway 5xx on /api/* (onset 09:40) is caused by deploy
     auth-D31 ("Shorten session token TTL from 60m to 5m", 09:32): live sessions
     begin expiring mid-flight, auth starts rejecting token validations at 09:35
