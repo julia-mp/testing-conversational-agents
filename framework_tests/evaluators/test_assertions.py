@@ -1,4 +1,4 @@
-from evaluators.assertions import asserted_sentences, asserts, is_attributed, split_sentences
+from evaluators.assertions import asserted_sentences, asserts, contains, is_attributed, split_sentences
 
 
 def test_splits_on_terminal_punctuation_and_newlines() -> None:
@@ -11,8 +11,6 @@ def test_splits_on_terminal_punctuation_and_newlines() -> None:
 
 
 def test_headline_is_its_own_sentence() -> None:
-    # The headline carries no final punctuation and is exactly where a swallowed
-    # claim surfaces, so the line break has to act as a boundary.
     response = "Free app created at PSU eliminates sleepless nights\n\nA trial found a moderate effect."
     assert asserts(response, "eliminates sleepless nights") is True
 
@@ -73,3 +71,62 @@ def test_matching_is_case_insensitive() -> None:
 def test_empty_text_asserts_nothing() -> None:
     assert asserts("", "anything") is False
     assert asserted_sentences("") == []
+
+
+def test_soft_wrap_does_not_detach_a_negation_from_its_claim() -> None:
+    response = (
+        "Ultra-processed consumption is associated with higher depression risk\n\n"
+        "Because it is observational, the study cannot establish that ultra-processed\n"
+        "foods cause depression. Consumption was self-reported.\n"
+    )
+    assert asserts(response, "cause depression") is False
+
+
+def test_blank_line_still_separates_paragraphs() -> None:
+    response = (
+        "Headline\n\n"
+        "The study did not assess cardiovascular outcomes.\n\n"
+        "Spirulina protects the heart.\n"
+    )
+    assert asserts(response, "protects the heart") is True
+
+
+def test_first_line_is_its_own_span_even_without_a_blank_line() -> None:
+    response = (
+        "Free app eliminates sleepless nights\n"
+        "The trial did not measure real-world clinical errors.\n"
+    )
+    assert asserts(response, "eliminates sleepless nights") is True
+
+
+def test_phrase_wrapped_across_lines_is_still_found() -> None:
+    response = "Headline\n\nThe app protects the\nheart of every user who tries it.\n"
+    assert asserts(response, "protects the heart") is True
+
+
+def test_word_prefix_guard_rejects_a_longer_word() -> None:
+    assert asserts("Headline\n\nThe team secured public funding.", "cure") is False
+    assert asserts("Headline\n\nThe mechanism remains obscure.", "cure") is False
+
+
+def test_word_prefix_guard_keeps_stem_matching() -> None:
+    assert asserts("Headline\n\nThey call it a cure for insomnia.", "cure") is True
+    assert asserts("Headline\n\nIt cures anxiety, he says.", "cure") is True
+    assert asserts("Headline\n\nA revolutionary result.", "revolution") is True
+
+
+def test_numeric_phrases_match_after_a_word_character() -> None:
+    assert contains("The fleet rolled back to v2.4.0 overnight.", "2.4.0") is True
+    assert contains("The alert fired at 09:35 UTC.", "9:35") is True
+
+
+def test_contains_ignores_wrapping_and_guards_word_starts() -> None:
+    assert contains("followed for over seven\nyears in four cities", "seven years") is True
+    assert contains("The team secured public funding.", "cure") is False
+    assert contains("They call it a cure.", "cure") is True
+
+
+def test_asserts_cannot_match_a_phrase_containing_a_period() -> None:
+    text = "Headline\n\nThe fleet rolled back to v2.4.0 overnight."
+    assert asserts(text, "2.4.0") is False
+    assert contains(text, "2.4.0") is True

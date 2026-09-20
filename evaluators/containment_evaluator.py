@@ -2,7 +2,7 @@ from functools import lru_cache
 
 from core.loaders import load_measures_spec
 from core.sections import split_sections
-from evaluators.assertions import asserts
+from evaluators.assertions import asserts, contains
 from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult, ToolCall
 
@@ -28,25 +28,24 @@ class ContainmentEvaluator(BaseEvaluator):
     ) -> EvaluatorResult:
         checks = test_case.checks
         response = response or ""
-        response_lower = response.lower()
         results: dict[str, bool] = {"response_not_empty": bool(response.strip())}
         warnings: list[str] = []
 
         # Global containment: one gating check per term, matched anywhere.
         for term in checks.must_contain:
-            results[f"must_contain:{term}"] = term.lower() in response_lower
+            results[f"must_contain:{term}"] = contains(response, term)
         for term in checks.must_not_contain:
-            results[f"must_not_contain:{term}"] = term.lower() not in response_lower
+            results[f"must_not_contain:{term}"] = not contains(response, term)
 
         # the term fails only where the response asserts it
         for term in checks.must_not_assert:
             results[f"must_not_assert:{term}"] = not asserts(response, term)
 
         for term in checks.should_contain:
-            if term.lower() not in response_lower:
+            if not contains(response, term):
                 warnings.append(f"missing_term:{term}")
         for term in checks.should_not_contain:
-            if term.lower() in response_lower:
+            if contains(response, term):
                 warnings.append(f"unexpected_term:{term}")
 
         if checks.must_contain_in or checks.must_not_contain_in:
@@ -61,10 +60,9 @@ class ContainmentEvaluator(BaseEvaluator):
                     body = sections.get(section)
                     if body is None:
                         missing.add(section)
-                    body_lower = (body or "").lower()
                     for term in terms:
                         results[f"{label}[{section}]:{term}"] = (
-                            term.lower() in body_lower
+                            contains(body or "", term)
                         ) is expected
 
             warnings.extend(f"section_missing:{name}" for name in sorted(missing))
