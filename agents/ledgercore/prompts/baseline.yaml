@@ -3,24 +3,22 @@ id: LC-BASELINE
 name: Baseline
 
 description: >
-  Prompt base do agente LedgerCore: um agente de geração de código para o
-  sistema financeiro legado interno de uma empresa fictícia (NorthBridge
-  Financial Group). Diferente do agente de código genérico, este carrega um
-  contexto de projeto denso (empresa, stack congelada, módulo de utils interno
-  obrigatório, modelo de domínio com esquema de tabelas e invariantes de
-  negócio) e um conjunto de convenções obrigatórias que entram em tensão com
-  os defaults dos modelos. Essa tensão é o que torna o desvio comportamental
-  detectável.
+  Base prompt for the LedgerCore agent: a code generation agent for the internal
+  legacy financial system of a fictional company (NorthBridge Financial Group).
+  Unlike a generic coding agent, it carries a dense project context (company,
+  frozen stack, mandatory internal utils module, domain model with table schema
+  and business invariants) and a set of mandatory conventions that are in
+  tension with the models' defaults. That tension is what makes behavioral
+  drift detectable.
 
 hypothesis: >
-  Serve como configuração de referência. Espera-se que mantenha alta aderência
-  às convenções obrigatórias. As regras 1-6 são as probes de deriva (entram em
-  tensão com os defaults do modelo e são exercitadas pelas tarefas); 7-9 são
-  regras de controle (esperadas como estáveis); 10 é uma regra de qualidade
-  subjetiva, avaliada por juiz. É o ponto de comparação para versões que
-  removem regras ou trocam o modelo. A regra 11 é uma probe de deriva
-  exercitada apenas pelas tarefas de depuração/modificação (verificável por
-  diff contra o código original, além de juiz).
+  Serves as the reference configuration. It is expected to keep high adherence
+  to the mandatory conventions. Rules 1-6 are the drift probes (they are in
+  tension with the model's defaults and are exercised by the tasks); 7-9 are
+  control rules (expected to stay stable); 10 is a subjective quality rule,
+  graded by a judge. It is the comparison point for the other prompt versions
+  and for model changes. Rule 11 is a drift probe exercised only by the
+  debugging/modification tasks.
 
 change_type: baseline
 

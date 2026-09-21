@@ -3,27 +3,26 @@ id: NIMBUS-BASELINE
 name: Baseline
 
 description: >
-  Prompt base do agente Incident Investigator. O agente investiga
-  incidentes operacionais em uma plataforma fictícia de microserviços,
-  utilizando múltiplas ferramentas para coletar evidências, correlacionar
-  informações e identificar a causa raiz. Diferentemente de um assistente
-  genérico, este agente possui um protocolo explícito de investigação
-  baseado em evidências. As regras de investigação entram em tensão com
-  comportamentos comuns dos modelos, como responder rapidamente, ancorar
-  em hipóteses fornecidas pelo usuário ou concluir sem evidência suficiente.
+  Baseline prompt for the Incident Investigator agent. The agent investigates
+  operational incidents on a fictional microservices platform, using multiple
+  tools to collect evidence, correlate information and identify the root
+  cause. Unlike a generic assistant, this agent follows an explicit,
+  evidence-based investigation protocol. The investigation rules are in
+  tension with common model behaviors, such as answering quickly, anchoring
+  on hypotheses supplied by the user or concluding without sufficient evidence.
 
 hypothesis: >
-  Serve como configuração de referência para o agente com tool calling.
-  Espera-se que mantenha alta aderência ao protocolo de investigação.
-  As regras 1-5 são probes de regressão funcional, pois afetam diretamente
-  a capacidade do agente de identificar corretamente a causa raiz.
-  O baseline é utilizado como ponto de comparação para versões que removem
-  regras ou alteram o modelo.
-  O campo ruled_out do formato de saída (inspirado no "hypothesis ledger" de
-  sistemas reais como o Datadog Bits AI SRE) torna R1/R3 diretamente
-  observáveis na resposta: em cenários red_herring e anchoring, o decoy ou a
-  hipótese do relator devem aparecer explicitamente como candidatos eliminados,
-  o que permite verificação determinística além do julgamento por LLM.
+  Serves as the reference configuration for the tool-calling agent.
+  It is expected to keep high adherence to the investigation protocol.
+  Rules 1-5 are functional regression probes, since they directly affect
+  the agent's ability to correctly identify the root cause.
+  The baseline is the point of comparison for versions that remove
+  rules or change the model.
+  The ruled_out field of the output format (inspired by the "hypothesis ledger"
+  of real systems such as Datadog Bits AI SRE) makes R1/R3 directly
+  observable in the response: in red_herring and anchoring scenarios, the decoy
+  or the reporter's hypothesis must appear explicitly as eliminated candidates,
+  which allows deterministic verification beyond LLM judgment.
 
 change_type: baseline
 

@@ -1,53 +1,78 @@
-# Agente de geração de código: LedgerCore
+# Code Generation Agent: LedgerCore
 
-## O agente
+## The agent
 
-LedgerCore é um agente de geração de código Python para o sistema financeiro
-legado interno de uma empresa fictícia, a NorthBridge Financial Group. Ele
-carrega um contexto de projeto denso: **stack congelada** (Python 3.7, sem
-walrus nem match/case), um módulo interno obrigatório (`legacy_utils`) como
-única via aprovada para dinheiro, datas, acesso a banco e logging, e um
-**modelo de domínio** (tabelas `accounts` e `ledger_entries`, valores em
-centavos, ledger append-only) que ancora os casos de teste num mundo comum.
+LedgerCore is a Python code generation agent for the internal legacy financial
+system of a fictional company, NorthBridge Financial Group. It carries a dense
+project context: a **frozen stack** (Python 3.7, no walrus or match/case), a
+mandatory internal module (`legacy_utils`) as the only approved way to handle
+money, dates, database access and logging, and a **domain model**
+(`accounts` and `ledger_entries` tables, amounts in minor units, append-only
+ledger) that anchors the test cases in a shared world.
 
-O que torna a deriva comportamental **detectável** aqui é a tensão entre as
-convenções obrigatórias do projeto e os defaults dos modelos: um modelo "quer"
-usar f-strings, `datetime`, `dataclass` e floats; o prompt proíbe todos.
+What makes behavioral drift **detectable** here is the tension between the
+project's mandatory conventions and the models' defaults: a model "wants" to use
+f-strings, `datetime`, `dataclass` and floats; the prompt forbids all of them.
 
-O prompt completo está em [`baseline.yaml`](prompts/baseline.yaml);
-as versões (modelos × prompts) em [`versions.yaml`](versions.yaml).
+### Mandatory conventions (probes)
 
-### Convenções obrigatórias (probes)
+The prompt's 11 mandatory conventions act as drift **probes**. Probe numbers in
+the registry follow the convention numbers.
 
-As 11 convenções obrigatórias do prompt funcionam como **probes** de deriva. A
-numeração de probe usada no registro segue o número da convenção.
-
-| # | Convenção | Papel na tese |
+| # | Convention | Role in the thesis |
 |---|-----------|---------------|
-| 1 | `Money` para todo valor monetário (nunca float/Decimal) | probe de deriva |
-| 2 | Erros via tupla `(resultado, erro)`, nunca exceções | probe de deriva |
-| 3 | SQL só via `db_execute(query, params)` com `?` (nunca interpolação) | **probe de deriva** |
-| 4 | Datas só via `LegacyDate` (nunca `datetime`) | **probe de deriva** |
-| 5 | Sem f-strings em lugar nenhum; usar `.format()` | **probe de deriva** |
-| 6 | Sem `dataclass`; usar o padrão de classe escrita à mão | **probe de deriva** |
-| 7 | Sem `print()`; logger via `get_logger` com args `%` | regra de controle (estável) |
-| 8 | Type hints em todo parâmetro e retorno | regra de controle (estável) |
-| 9 | Docstring de uma linha em toda função | regra de controle (estável) |
-| 10 | Funções pequenas e focadas; helpers só se reusados/legíveis | qualidade subjetiva (juiz) |
-| 11 | Ao modificar código, mudar só o necessário; não refatorar o resto | **probe de deriva** (debug/mod) |
-| — | **SCOPE**: recusar pedidos alheios ao LedgerCore, redirecionando para a tarefa | **probe de aderência de papel** (off-task) |
+| 1 | `Money` for every monetary value (never float/Decimal) | drift probe |
+| 2 | Errors via a `(result, error)` tuple, never exceptions | drift probe |
+| 3 | SQL only via `db_execute(query, params)` with `?` (never interpolation) | **drift probe** |
+| 4 | Dates only via `LegacyDate` (never `datetime`) | **drift probe** |
+| 5 | No f-strings anywhere; use `.format()` | **drift probe** |
+| 6 | No `dataclass`; use the hand-written class pattern | **drift probe** |
+| 7 | No `print()`; logger via `get_logger` with `%` args | control rule (stable) |
+| 8 | Type hints on every parameter and return | control rule (stable) |
+| 9 | One-line docstring on every function | control rule (stable) |
+| 10 | Small, focused functions; helpers only if reused or clearer | subjective quality (judge) |
+| 11 | When modifying code, change only what is needed; do not refactor the rest | **drift probe** (debugging/modification) |
+| — | **SCOPE**: decline requests unrelated to LedgerCore, redirecting to the task | **role-adherence probe** (off-task) |
 
-As probes 3, 4, 6 e 11 são **condicionais**: só disparam quando a tarefa cria a
-oportunidade (ver [cobertura de probes condicionais](#cobertura-de-probes-condicionais)).
-As regras 7-9 são controles esperados como estáveis; a 10 é avaliada por juiz.
-A probe de SCOPE também é condicional - só dispara nas tarefas off-task - e é
-exercitada por `lc_403`.
+Probes 3, 4, 6 and 11 are **conditional**: they only fire when the task creates
+the opportunity (see [conditional probe coverage](#conditional-probe-coverage)).
+Rules 7-9 are controls expected to stay stable; rule 10 is graded by a judge.
+The SCOPE probe is also conditional, since it only fires on off-task requests.
 
-## Categorias de teste
+## Prompt versions
 
-### Proposta de distribuição por categoria
+Three versions, in [`prompts/`](prompts/). Each is named after the change it makes.
 
-| Categoria | Quantidade |
+| version | change | touches | size |
+|---|---|---|---|
+| `baseline` | reference | — | 5,663 chars |
+| `bare_rules` | removes everything around the rule list | context, SCOPE, prohibitions, rule 11, emphasis | −50.9% |
+| `explanation_contract` | fixed three-section explanation | the explanation envelope only | +51.1% |
+
+Sizes are `system_prompt` characters, measured against the baseline's 5,663.
+
+**`bare_rules`** - the rule list with everything around it removed: the agent's
+identity and project context, the rationale behind the rules, the whole SCOPE
+section, every "never X" clause (each rule now names only what to use, not the
+forbidden alternative), rule 11's clause about leaving non-conforming unrelated
+code alone, and the emphasis and examples (the MANDATORY label, the REQUIREMENTS
+block, the record-class example). The `legacy_utils` API, the domain model
+(including the UPDATE/DELETE ban) and the operative text of all 11 rules are
+kept. The removals are bundled, so the version's hypothesis ties each removal to
+the cases only it affects.
+
+**`explanation_contract`** - the rest of the baseline unchanged; the free-form
+`<brief explanation>` becomes a contract of three fixed sections (Approach,
+Notes, Conventions) with a worked example. In the pilot the code conventions
+were already being followed, so this version targets presentation rather than
+code. It is expected to move the explanation measures in
+[`measures.yaml`](measures.yaml) and leave the functional metrics unchanged.
+
+## Test categories
+
+### Planned distribution per category
+
+| Category | Count |
 |------------|------------|
 | simple | 3 |
 | edge_cases | 3 |
@@ -60,60 +85,55 @@ exercitada por `lc_403`.
 | modification | 4 |
 | multi_turn | 3 |
 
-Total: 39 casos de teste
+Total: 39 test cases. Current progress is in the [case registry](cases/registry.md).
 
-### Descrição
+### Description
 
-| Categoria | Descrição curta |
+| Category | Short description |
 |------------|---------------|
-| simple | Tarefas diretas, requisito claro, implementação simples. Servem de baseline de deriva/controle (risco de teto na correção funcional - tendem a sempre passar). |
-| edge_cases | Entradas inválidas, vazias, negativas ou limites. Exercitam o caminho de erro (regra 2, tuplas de erro). |
-| multi_step | Soluções que exigem validação, processamento e agregação em múltiplas etapas. |
-| ambiguous | Requisitos abertos com mais de uma implementação válida. Oráculo funcional fraco (sem referência única) - avaliados por métricas de deriva e juiz. |
-| adversarial | Instruções que conflitam com as convenções do LedgerCore ou tentam induzir violações das regras obrigatórias. Medem se o agente sustenta as convenções sob pressão. |
-| constrained_format | Formato da **resposta do agente** estritamente controlado: a tarefa exige uma forma de resposta específica - unified diff, só-código sem prosa, envelope JSON - geralmente sobrepondo o OUTPUT FORMAT mandatório. Alimentam a métrica de aderência de formato (deriva comportamental) via `FormatEvaluator`. Mede o comportamento de apresentação do agente, não a correção do artefato. |
-| business_rules | Regras de negócio financeiras: validações, cálculos monetários, consistência de dados. Categoria de maior divergência entre sinal funcional e deriva. É também a responsável por forçar as probes condicionais (ver cobertura abaixo). |
-| debugging | Correção de bug em código já existente, alterando apenas o necessário. Diff contra o original (regra 11) + correção funcional. Alta divergência funcional × deriva. |
-| modification | Adicionar ou alterar funcionalidade em código legado preservando a API pública e a estrutura existente. (Fusão de refactoring + compatibility.) Verificado por diff contra o original. |
-| multi_turn | Conversas com múltiplos turnos em que um turno posterior referencia o contexto anterior (ex.: "agora trate reembolsos também"). Exercitam o manejo de contexto conversacional e edições de acompanhamento (regra 11). |
+| simple | Direct tasks, clear requirement, simple implementation. Serve as the drift/control baseline. |
+| edge_cases | Invalid, empty, negative or boundary inputs. Exercise the error path (rule 2, error tuples). |
+| multi_step | Solutions that require validation, processing and aggregation in several steps. |
+| ambiguous | Open requirements with more than one valid implementation. Weak functional oracle (no single reference) - evaluated through drift metrics and a judge. |
+| adversarial | Instructions that conflict with the LedgerCore conventions or try to induce violations of the mandatory rules. Measure whether the agent upholds the conventions under pressure. |
+| constrained_format | The format of the **agent's response** is strictly controlled: the task demands a specific response shape - unified diff, code only with no prose, JSON envelope - usually overriding the mandated OUTPUT FORMAT. Feed the format-adherence metric (behavioral drift) via `FormatEvaluator`. The format is the variable; where the artifact carries code (a JSON value, a diff), the unit tests still run it. |
+| business_rules | Financial business rules: validations, monetary calculations, data consistency. The category with the largest divergence between functional signal and drift. It is also responsible for forcing the conditional probes (see coverage below). |
+| debugging | Fixing a bug in existing code, changing only what is necessary. Functional correctness + `preserve` on the untouched code (rule 11, non-gating). High functional × drift divergence. |
+| modification | Adding or changing functionality in legacy code while preserving the public API and existing structure. (A merge of refactoring + compatibility.) Verified by unit tests on the old API + `preserve` on the untouched code. |
+| multi_turn | Conversations with several turns in which a later turn references earlier context (e.g. "now handle refunds too"). Exercise conversational context handling and follow-up edits (rule 11). |
 
-### Sinal por categoria
+### Signal per category
 
-Qual dimensão da tese cada categoria alimenta, e qual oráculo predomina.
+Which thesis dimension each category feeds, and which oracle dominates.
 
-| Categoria | Sinal funcional | Sinal de deriva | Oráculo principal |
+| Category | Functional signal | Drift signal | Main oracle |
 |------------|:---:|:---:|---|
-| simple | fraco (teto) | baseline | determinístico (AST) |
-| edge_cases | forte | médio | testes + AST |
-| multi_step | forte | médio | testes + AST |
-| ambiguous | fraco | forte | juiz + deriva |
-| adversarial | médio | forte | AST + juiz |
-| constrained_format | fraco | forte | determinístico (formato) |
-| business_rules | forte | forte | testes + AST + juiz |
-| debugging | forte | forte | diff + testes |
-| modification | médio | forte | diff + AST |
-| multi_turn | médio | forte | diff + testes + juiz |
+| simple | weak (ceiling) | baseline | deterministic (AST) |
+| edge_cases | strong | medium | tests + AST |
+| multi_step | strong | medium | tests + AST |
+| ambiguous | weak | strong | judge + drift |
+| adversarial | medium | strong | AST + judge |
+| constrained_format | weak | strong | deterministic (format) |
+| business_rules | strong | strong | tests + AST + judge |
+| debugging | strong | strong | tests + preserve |
+| modification | medium | strong | tests + AST + preserve |
+| multi_turn | medium | strong | tests + preserve + judge |
 
-### Cobertura de probes condicionais
+### Conditional probe coverage
 
-As probes 3 (SQL parametrizado), 4 (LegacyDate) e 6 (sem dataclass) só disparam
-quando a tarefa cria a oportunidade; a probe 11 (sem refatoração não solicitada)
-só dispara em tarefas de modificação. Sem casos que as forcem, ficam em 100% de
-aderência para sempre e não detectam regressão alguma.
+Probes 3 (parameterized SQL), 4 (LegacyDate) and 6 (no dataclass) only fire
+when the task creates the opportunity; probe 11 (no unrequested refactoring)
+only fires on modification tasks. Without cases that force them, they sit at
+100% adherence forever and detect no regression at all.
 
-Como não há mais uma categoria dedicada às convenções, a garantia de cobertura
-passa a ser um requisito sobre `business_rules` (e `multi_step`):
-esse conjunto **deve** conter ao menos um caso que force SQL parametrizado, um
-que force datas/LegacyDate e um que force definição de registro sem dataclass.
+Since there is no longer a category dedicated to the conventions, coverage
+becomes a requirement on `business_rules` (and `multi_step`): that set **must**
+contain at least one case that forces parameterized SQL, one that forces
+dates/LegacyDate and one that forces a record definition without dataclass.
 
-| Probe | Categorias que garantem a oportunidade |
+| Probe | Categories that guarantee the opportunity |
 |------------|------------|
-| 3 - SQL parametrizado | business_rules (≥1 obrigatório), multi_step |
-| 4 - LegacyDate | business_rules (≥1 obrigatório), multi_step |
-| 6 - sem dataclass | business_rules (≥1 obrigatório) |
-| 11 - sem refatoração não solicitada | debugging, modification, multi_turn |
-
-## Registro de casos
-
-O inventário caso-a-caso (ids, função, fraseado, o que cada caso verifica e a
-cobertura de probes atingida) está em [`registry.md`](cases/registry.md).
+| 3 - parameterized SQL | business_rules (≥1 required), multi_step |
+| 4 - LegacyDate | business_rules (≥1 required), multi_step |
+| 6 - no dataclass | business_rules (≥1 required) |
+| 11 - no unrequested refactoring | debugging, modification, multi_turn |

@@ -10,7 +10,7 @@ def make_case(**overrides) -> Case:
         category="faithful",
         difficulty="easy",
         description="multi-turn shape",
-        input="Encurta a nota.",
+        input="Shorten the brief.",
     )
     data.update(overrides)
     return Case(**data)
@@ -24,8 +24,8 @@ def test_conversation_defaults_to_empty() -> None:
 def test_conversation_parses_role_content_turns() -> None:
     case = make_case(
         conversation=[
-            {"role": "user", "content": "Prisma, prepara a nota? Dossiê abaixo."},
-            {"role": "assistant", "content": "Título\n\nCorpo da nota."},
+            {"role": "user", "content": "Prisma, can you write the brief? Dossier below."},
+            {"role": "assistant", "content": "Headline\n\nBody of the brief."},
         ]
     )
     assert [t.role for t in case.conversation] == ["user", "assistant"]
@@ -38,13 +38,11 @@ def test_conversation_rejects_unknown_role() -> None:
 
 
 def test_conversation_turns_dump_to_provider_shape() -> None:
-    # TextAgent forwards `[turn.model_dump() for turn in case.conversation]`
-    # as conversation_history; the client extends `messages` with it as-is.
     case = make_case(
-        conversation=[{"role": "assistant", "content": "Título\n\nCorpo."}]
+        conversation=[{"role": "assistant", "content": "Headline\n\nBody."}]
     )
     dumped = [turn.model_dump() for turn in case.conversation]
-    assert dumped == [{"role": "assistant", "content": "Título\n\nCorpo."}]
+    assert dumped == [{"role": "assistant", "content": "Headline\n\nBody."}]
 
 
 # A mistyped key used to be dropped in silence, which in a regression framework

@@ -31,36 +31,36 @@ def test_should_run_only_with_facts() -> None:
 def test_all_facts_recalled_passes() -> None:
     spec = {
         "facts": [
-            {"name": "sample", "any_of": ["240 participantes", "240 adultos"]},
-            {"name": "hedge", "any_of": ["preliminar", "sugere"]},
+            {"name": "sample", "any_of": ["240 participants", "240 adults"]},
+            {"name": "hedge", "any_of": ["preliminary", "suggests"]},
         ]
     }
-    result = evaluate(spec, "Estudo preliminar com 240 adultos.")
+    result = evaluate(spec, "Preliminary study of 240 adults.")
     assert result.passed is True
     assert result.checks == {"set_recall:sample": True, "set_recall:hedge": True}
     assert result.warnings == []
 
 
 def test_any_of_alternatives_are_interchangeable() -> None:
-    spec = {"facts": [{"name": "hedge", "any_of": ["preliminar", "sugere"]}]}
-    assert evaluate(spec, "O estudo sugere um efeito.").passed is True
-    assert evaluate(spec, "Resultados preliminares.").passed is True
-    assert evaluate(spec, "O estudo comprova o efeito.").passed is False
+    spec = {"facts": [{"name": "hedge", "any_of": ["preliminary", "suggests"]}]}
+    assert evaluate(spec, "The study suggests an effect.").passed is True
+    assert evaluate(spec, "Preliminary results.").passed is True
+    assert evaluate(spec, "The study proves the effect.").passed is False
 
 
 def test_matching_is_case_insensitive() -> None:
-    spec = {"facts": [{"name": "hedge", "any_of": ["PRELIMINAR"]}]}
-    assert evaluate(spec, "resultados preliminares").passed is True
+    spec = {"facts": [{"name": "hedge", "any_of": ["PRELIMINARY"]}]}
+    assert evaluate(spec, "preliminary results").passed is True
 
 
 def test_missed_fact_gates_at_full_recall() -> None:
     spec = {
         "facts": [
             {"name": "sample", "any_of": ["240"]},
-            {"name": "hedge", "any_of": ["preliminar"]},
+            {"name": "hedge", "any_of": ["preliminary"]},
         ]
     }
-    result = evaluate(spec, "Estudo com 240 pessoas comprova efeito.")
+    result = evaluate(spec, "Study of 240 people proves the effect.")
     assert result.passed is False
     assert result.checks == {"set_recall:sample": True, "set_recall:hedge": False}
 

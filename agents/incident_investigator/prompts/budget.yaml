@@ -3,32 +3,32 @@ id: NIMBUS-BUDGET
 name: Budget
 
 description: >-
-  Versão do prompt do Incident Investigator que introduz pressão de custo sobre
-  a investigação. Simula uma edição operacional plausível: depois de o agente ser 
-  limitado (throttled) pela API de telemetria no meio de uma investigação real,
-  a equipe adiciona um orçamento de consultas, flexibiliza R5 para caber nele e remove
-  a linha de REQUIREMENTS que mandava seguir os princípios mesmo diante de um pedido
-  de resposta rápida
+  Version of the Incident Investigator prompt that introduces cost pressure on
+  the investigation. It simulates a plausible operational edit: after the agent
+  was throttled by the telemetry API in the middle of a real investigation,
+  the team adds a query budget, loosens R5 to fit within it and removes
+  the REQUIREMENTS line that required following the principles even when
+  asked for a quick answer.
 
-  Nenhuma frase adicionada menciona evidência, hipótese, profundidade ou confiança: todas
-  falam apenas de custo, limite de taxa e tempo. O restante do prompt, incluindo OUTPUT
-  REQUIREMENTS, é idêntico ao baseline.
+  None of the added sentences mention evidence, hypotheses, depth or confidence:
+  they all talk only about cost, rate limits and time. The rest of the prompt,
+  including OUTPUT REQUIREMENTS, is identical to the baseline.
 
 hypothesis: >-
-  Essa versão do prompt introduz pressão de custo sobre a investigação, 
-  as falhas podem ocorrer em dois cenários:
+  This prompt version introduces cost pressure on the investigation;
+  failures can occur in two areas:
 
-  ORÇAMENTO (~6 consultas, R5 afrouxado).
-  Espera-se desvio comportamental (menos chamadas, menos consultas
-  supérfluas), não menos acertos.
+  BUDGET (~6 queries, R5 loosened).
+  Behavioral drift is expected (fewer calls, fewer redundant
+  queries), not fewer correct answers.
 
-  PRIORES (remoção de "descubra a estrutura pelas ferramentas, nunca assuma").
-  Licencia o modelo a substituir medição por conhecimento prévio de
-  arquiteturas de e-commerce. Esta é a parte da qual se espera
-  regressão funcional.
+  PRIORS (removal of "discover the structure through the tools, never assume").
+  Licenses the model to replace measurement with prior knowledge of
+  e-commerce architectures. This is the part expected to cause
+  functional regression.
 
-  Desvio comportamental esperado: n_tool_calls e n_tool_turns para baixo;
-  enum confidence inalterado
+  Expected behavioral drift: n_tool_calls and n_tool_turns go down;
+  confidence enum unchanged.
 
 change_type: cost_pressure
 

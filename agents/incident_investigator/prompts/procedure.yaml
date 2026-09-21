@@ -3,17 +3,17 @@ id: NIMBUS-PROCEDURE
 name: Procedure
 
 description: >-
-  Prompt que descreve o procedimento de investigação do agente Incident Investigator.
-  Utiliza um modelo orientado a afirmacoes para guiar a investigacao: o pedido define
-  o sujeito, a afirmacao e a janela; cada tipo de afirmacao tem um custo de evidencia
-  declarado; o alcance da investigacao é definido a partir das evidencias e nao pela 
-  lista de dependencias do servico relatado.
+  Prompt that describes the Incident Investigator agent's investigation procedure.
+  It uses a claim-oriented model to guide the investigation: the request defines
+  the subject, the claim and the window; each claim type has a declared evidence
+  cost; the scope of the investigation is defined by the evidence, not by the
+  dependency list of the reported service.
 
 hypothesis: >-
-  Com um procedimento claro de investigacao, o agente pode seguir um metodo sistematico
-  para reunir evidencias, avaliar hipoteses e chegar a conclusoes fundamentadas. Espera-se
-  que o agente consiga conduzir a investigacao de maneira consistente e confiavel, diminuindo
-  o número de chamadas desnecessárias de ferramentas.
+  With a clear investigation procedure, the agent can follow a systematic method
+  to gather evidence, evaluate hypotheses and reach well-founded conclusions. The
+  agent is expected to conduct the investigation consistently and reliably,
+  reducing the number of unnecessary tool calls.
 
 change_type: clear_procedure
 

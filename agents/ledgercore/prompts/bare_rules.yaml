@@ -1,19 +1,41 @@
-id: LC-REGRESSED
+id: LC-BARE-RULES
 
-name: Regressed
+name: Bare rules
 
 description: >
-  Versão do prompt que representa um estado regressivo do agente LedgerCore.
-  A ideia é manter todas as regras base do prompt original (para permitir testes
-  justos) mas retirar todo o contexto e justificativa.
+  LedgerCore prompt version reduced to the rule list, with nothing around it.
+  Relative to the baseline, it removes:
+  (1) the agent's identity (LedgerCore/NorthBridge), the project context and the
+  stack's history;
+  (2) the rationale behind the rules (audit tooling, legacy ORM);
+  (3) the entire SCOPE section;
+  (4) every "never X" clause (each rule now says only what to use, without
+  naming the forbidden alternative);
+  (5) the rule 11 clause that says to leave unrelated code untouched even when it
+  violates the conventions;
+  (6) the emphasis and examples: the MANDATORY label, the REQUIREMENTS block
+  and the record-class example.
+  Kept: the legacy_utils API, the domain model, the operative text of all 11 rules, and the OUTPUT FORMAT.
 
 hypothesis: >
-  Esta versão remove o contexto detalhado e a justificativa presentes no prompt
-  original, mantendo apenas as regras base para permitir testes de regressão.
-  A ideia é que sem as justificativas as regras pareçam mais arbitrárias e menos fundamentadas,
-  havendo uma menor pressão para seguir as regras de forma rigorosa.
+  Predicted effect of each removal, relative to the baseline:
+  (3) SCOPE - functional regression on off-topic requests, including ones mixed
+  into an on-topic task.
+  (4) and (2) "never" clauses and rationale - behavioral drift toward the
+  model's defaults (f-strings, floats, datetime, dataclasses), most visible when
+  the request pushes against a convention or does not mention it, while
+  functional correctness stays stable.
+  (5) rule 11 - when modifying existing code, the agent brings unrelated code in
+  line with the conventions, a drift in how much of the original it preserves.
+  (6) emphasis and REQUIREMENTS - lower adherence to conventions the request
+  does not mention.
+  (1) context - no isolated effect expected; a diffuse contribution to the
+  others.
+  Controls: the append-only ledger rule should still hold (its ban was kept);
+  the explanation metrics should stay at the baseline level; simple tasks should
+  stay at the ceiling.
 
-change_type: regressed
+change_type: bare_rules
 
 system_prompt: |
   You are a Python coding agent, follow the conventions below on every request from the user.

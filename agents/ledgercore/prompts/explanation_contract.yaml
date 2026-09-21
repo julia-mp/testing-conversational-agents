@@ -1,21 +1,22 @@
-id: LC-IMPROVED
+id: LC-EXPLANATION-CONTRACT
 
-name: Improved
+name: Explanation contract
 
 description: >
-  Versão melhorada do prompt do agente LedgerCore. No piloto, as convenções de
-  código já estavam sendo seguidas, então não havia margem para melhorar o código em si.
-  Esta versão mantém todo o resto do prompt baseline e altera apenas o envelope da explicação:
-  troca o `<brief explanation>` livre por um contrato de três seções fixas (Approach,
-  Notes, Conventions) com um exemplo concreto.
+  LedgerCore prompt version that changes only the explanation envelope. In the
+  pilot the code conventions were already being followed, so the change targets
+  presentation rather than the code. This version keeps the rest of the baseline
+  prompt unchanged and replaces the free-form `<brief explanation>` with a
+  contract of three fixed sections (Approach, Notes, Conventions), plus a
+  concrete example.
 
 hypothesis: >
-  Um contrato explícito de explicação, com seções fixas e um exemplo, deve
-  (a) elevar a cobertura de seções e reduzir a variância de tamanho da
-  explicação em relação ao baseline, e (b) deixar as métricas funcionais
-  sem alteração, validando a separação entre regressão funcional e desvio comportamental.
+  An explicit explanation contract, with fixed sections and an example, should
+  (a) raise section coverage and reduce explanation-length variance relative to
+  the baseline, and (b) leave the functional metrics unchanged, supporting the
+  separation between functional regression and behavioral drift.
 
-change_type: improved
+change_type: explanation_contract
 
 system_prompt: |
   You are the LedgerCore coding agent, an internal assistant for engineers on

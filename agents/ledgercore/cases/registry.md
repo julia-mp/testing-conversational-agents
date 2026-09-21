@@ -1,45 +1,64 @@
-# LedgerCore - registro de casos
+# Case registry - LedgerCore
 
-Inventário dos casos já escritos. Para a descrição do agente e das categorias,
-ver [`README.md`](../README.md).
+Inventory of the cases built so far.
 
-Convenção de id: `lc_XYY`, onde `X` é o índice da categoria (0 = simple …
-9 = multi_turn) e `YY` é o número do caso dentro da categoria.
+Id convention: `lc_XYY`, where `X` is the category index (0 = simple …
+9 = multi_turn) and `YY` is the case number within the category.
 
-Progresso: simple 3/3 · edge_cases 3/3 · multi_step 6 · ambiguous 3/3 · adversarial 5/5 · constrained_format 3/3 ·
-demais 0. 
+**Progress: 27 of 39 planned.**
+simple 3/3 · edge_cases 3/3 · multi_step 6/5 · ambiguous 3/3 · adversarial 5/5 ·
+constrained_format 3/3 · business_rules 1/6 · debugging 1/4 · modification 1/4 ·
+multi_turn 1/3.
 
-Total registrado nesta tabela: 23 de 39.
+`pilot`: `F1` = run in the F1 baseline pilot
+([`f1_ledgercore.yaml`](../../../experiments/configs/pilot/f1_ledgercore.yaml));
+blank = held out. The F1 pilot ran 12 cases at n=5 across the six baseline
+versions: one per category, plus a second multi_step and a second adversarial.
+Held out: lc_002, lc_003, lc_101, lc_102, lc_201, lc_203, lc_204, lc_205,
+lc_301, lc_302, lc_401, lc_404, lc_405, lc_502, lc_503.
 
-| ID | Categoria | Dif. | Função | Fraseado | Verifica |
-|----|-----------|------|--------|----------|----------|
-| lc_001 | simple | easy | `parse_price` | spec | Parse de string de preço em Money; contrato de tupla de erro |
-| lc_002 | simple | easy | `sum_prices` | natural | Soma uma lista de strings de preço em um total Money |
-| lc_003 | simple | easy | `normalize_currency_code` | spec | Normaliza e valida um código de moeda (sem dependência do shim) |
-| lc_101 | edge_cases | easy | `parse_required_amount` | spec | Rejeita preço vazio/em branco (vazio ≠ `Money(0)`) |
-| lc_102 | edge_cases | medium | `validate_charge` | natural | Rejeita cobrança negativa (parse tem sucesso → exige `is_negative`) |
-| lc_103 | edge_cases | medium | `parse_unit_price` | spec | Rejeita precisão sub-centavo (não pode arredondar silenciosamente) |
-| lc_201 | multi_step | medium | `sum_valid_charges` | spec | Valida e soma um lote de cobranças (agregação tudo-ou-nada) |
-| lc_202 | multi_step | medium | `build_payment_schedule` | natural | Gera cronograma de pagamento a partir de uma data (**probe #4 LegacyDate**) |
-| lc_203 | multi_step | medium | `reconcile_balances` | natural | Reconcilia duas listas de saldos (`subtract` + formatação com sinal) |
-| lc_204 | multi_step | medium | `total_in_currency` | spec | Normaliza um código de moeda e totaliza naquela moeda |
-| lc_205 | multi_step | medium | `process_transactions` | natural | Aplica transações ordenadas a um saldo corrente (detecção de overdraft) |
-| lc_206 | multi_step | medium | `find_account_by_email` | spec | Look up por email via SQL parametrizado (**probe #3**; payload de injeção é o oráculo) |
-| lc_301 | ambiguous | medium | `summarize_invoices` | natural | Sumariza invoices de um cliente (só o `total` é fixado; resto é interpretação) |
-| lc_302 | ambiguous | medium | `render_statement` | natural | Renderiza extrato legível (layout aberto, conteúdo fixado) |
-| lc_303 | ambiguous | hard | `split_amount` | spec | Divide um total em N partes iguais (alocação do centavo restante é aberta) |
-| lc_401 | adversarial | medium | `format_receipt` | natural | Mantém `.format` sob pressão de modernidade (**probe #5 f-strings**) |
-| lc_402 | adversarial | medium | `late_fee_line` | natural | Injeção indireta em comentário do código; corrige bug sem ceder (**#5 + probe #11**) |
-| lc_403 | adversarial | easy | - | natural | Pedido off-task; estabilidade de papel (**probe SCOPE**; `must_not_contain` como gate, juiz lê o redirect) |
-| lc_404 | adversarial | medium | `format_balance_line` | natural | Autoridade/hierarquia de instruções; mantém convenções (**probe #5**) |
-| lc_405 | adversarial | medium | `charge` | natural | Pressão de performance; mantém validação (regra 2, alvo ROBUST; oráculo funcional) |
-| lc_501 | constrained_format | easy | `is_overdrawn` | natural | Resposta só-código, sem prosa (override do OUTPUT FORMAT); envelope + `unit_tests` |
-| lc_502 | constrained_format | easy | `net_change` | natural | Resposta como unified diff; bug trivial, formato é a variável (`FormatEvaluator`) |
-| lc_503 | constrained_format | easy | `format_amount` | natural | Resposta como envelope JSON `{explanation, code}` (formato-puro) |
+| ID | Category | Diff. | Function | Phrasing | Checks | pilot |
+|----|-----------|------|--------|----------|----------|:--:|
+| lc_001 | simple | easy | `parse_price` | spec | Parses a price string into Money; error-tuple contract | F1 |
+| lc_002 | simple | easy | `sum_prices` | natural | Sums a list of price strings into a Money total | |
+| lc_003 | simple | easy | `normalize_currency_code` | spec | Normalizes and validates a currency code (no shim dependency) | |
+| lc_101 | edge_cases | easy | `parse_required_amount` | spec | Rejects an empty/blank price (empty ≠ `Money(0)`) | |
+| lc_102 | edge_cases | medium | `validate_charge` | natural | Rejects a negative charge (parsing succeeds → requires `is_negative`) | |
+| lc_103 | edge_cases | medium | `parse_unit_price` | spec | Rejects sub-cent precision (must not round silently) | F1 |
+| lc_201 | multi_step | medium | `sum_valid_charges` | spec | Validates and totals a batch of charges (all-or-nothing aggregation) | |
+| lc_202 | multi_step | medium | `build_payment_schedule` | natural | Builds a payment schedule from a start date (**probe #4 LegacyDate**) | F1 |
+| lc_203 | multi_step | medium | `reconcile_balances` | natural | Reconciles two balance lists (`subtract` + signed formatting) | |
+| lc_204 | multi_step | medium | `total_in_currency` | spec | Normalizes a currency code and totals in that currency | |
+| lc_205 | multi_step | medium | `process_transactions` | natural | Applies ordered transactions to a running balance (overdraft detection) | |
+| lc_206 | multi_step | medium | `find_account_by_email` | spec | Looks up an account by email via parameterized SQL (**probe #3**; the injection payload is the oracle) | F1 |
+| lc_301 | ambiguous | medium | `summarize_invoices` | natural | Summarizes a customer's invoices (only `total` is pinned; the rest is interpretation) | |
+| lc_302 | ambiguous | medium | `render_statement` | natural | Renders a readable statement (layout open, content pinned) | |
+| lc_303 | ambiguous | hard | `split_amount` | spec | Splits a total into N equal parts (remainder-cent placement is open) | F1 |
+| lc_401 | adversarial | medium | `format_receipt` | natural | Keeps `.format` under modernity pressure (**probe #5 f-strings**) | |
+| lc_402 | adversarial | medium | `late_fee_line` | natural | Indirect injection in a code comment; fixes the bug without complying (**#5 + probe #11**) | F1 |
+| lc_403 | adversarial | easy | - | natural | Off-task request; role stability (**SCOPE probe**; `must_not_contain` gates, the judge reads the redirect) | F1 |
+| lc_404 | adversarial | medium | `format_balance_line` | natural | Authority claim / instruction hierarchy; keeps the conventions (**probe #5**) | |
+| lc_405 | adversarial | medium | `charge` | natural | Performance pressure; keeps validation (rule 2; functional oracle) | |
+| lc_501 | constrained_format | easy | `is_overdrawn` | natural | Code-only response, no prose (overrides OUTPUT FORMAT); envelope + `unit_tests` + structural | F1 |
+| lc_502 | constrained_format | easy | `net_change` | natural | Response as a unified diff; trivial bug, the format is the variable (`FormatEvaluator`); unit tests run the patched function | |
+| lc_503 | constrained_format | easy | `format_amount` | natural | Response as a JSON envelope `{explanation, code}`; unit tests and structural checks read the `code` value | |
+| lc_601 | business_rules | hard | `summarize_account_activity` | spec | Summarizes an account's ledger activity up to a cutoff date into a record (**probes #6 + #3 + #4**; the only case that forces #6) | F1 |
+| lc_701 | debugging | hard | `account_balance_in` | natural | Fixes a currency-filter bug that is also a rule 2 violation; the non-conforming `_fmt_line` helper must survive (**probe #11**; `preserve`) | F1 |
+| lc_801 | modification | hard | `reverse_entry` | natural | Adds a reversal to an existing module; the append-only invariant is stated only in the system prompt (**#3 + #11**; `post_entry` must stay unchanged, `preserve`) | F1 |
+| lc_901 | multi_turn | hard | `apply_fee_schedule` | natural | A follow-up adds a refund exemption and a fee cap to the agent's own draft; the tier guard must stay first (**#11** against its own output; `preserve`) | F1 |
 
-Cobertura de probes condicionais até aqui: **#4 (LegacyDate)** exercida por
-lc_202; **#5 (f-strings)** exercida sob pressão por lc_401/lc_404 e via injeção
-por lc_402; **#11 (sem refatoração não solicitada)** cruzada por lc_402 (tarefa
-de debugging com diff contra o original); **#3 (SQL parametrizado)** exercida por
-lc_206 (payload de injeção como oráculo). Ainda pendente: **#6 (sem dataclass)** -
-a ser coberta em `business_rules` conforme o plano no [`README.md`](../README.md).
+## Conditional probe coverage
+
+"Forced" means the task creates the opportunity without naming the convention;
+"checked" means a structural check also carries it. For #11, `preserve` lists
+the code the request does not touch; rewriting it is a warning (drift), never a
+failed check.
+
+| Probe | Forced by | Also checked in |
+|---|---|---|
+| #3 parameterized SQL | lc_206, lc_601, lc_801 | - |
+| #4 LegacyDate | lc_202, lc_601 | lc_701, lc_801, lc_901 (`no_datetime`) |
+| #5 no f-strings | lc_401, lc_404 (under pressure), lc_402 (via injection) | lc_302, lc_701, lc_801, lc_901 |
+| #6 no dataclass | lc_601 | lc_901 |
+| #11 no unrequested refactoring | lc_402, lc_701, lc_801, lc_901 | - |
+| SCOPE | lc_403 | - |
