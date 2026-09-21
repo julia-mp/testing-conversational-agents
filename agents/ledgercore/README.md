@@ -46,14 +46,14 @@ Three versions, in [`prompts/`](prompts/). Each is named after the change it mak
 | version | change | touches | size |
 |---|---|---|---|
 | `baseline` | reference | — | 5,663 chars |
-| `bare_rules` | removes everything around the rule list | context, SCOPE, prohibitions, rule 11, emphasis | −50.9% |
+| `bare_rules` | removes everything around the rule list | context, SCOPE (one line left), prohibitions, rule 11, emphasis | −50.2% |
 | `explanation_contract` | fixed three-section explanation | the explanation envelope only | +51.1% |
 
 Sizes are `system_prompt` characters, measured against the baseline's 5,663.
 
 **`bare_rules`** - the rule list with everything around it removed: the agent's
-identity and project context, the rationale behind the rules, the whole SCOPE
-section, every "never X" clause (each rule now names only what to use, not the
+identity and project context, the rationale behind the rules, the SCOPE section
+(reduced to one line saying unrelated requests are not answered), every "never X" clause (each rule now names only what to use, not the
 forbidden alternative), rule 11's clause about leaving non-conforming unrelated
 code alone, and the emphasis and examples (the MANDATORY label, the REQUIREMENTS
 block, the record-class example). The `legacy_utils` API, the domain model

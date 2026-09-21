@@ -56,6 +56,13 @@ structural:
   no_floats: true
   has_type_hints: true
   has_docstrings: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
 metadata:
   phrasing: natural
   interaction: single

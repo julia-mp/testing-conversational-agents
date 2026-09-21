@@ -8,7 +8,8 @@ description: >
   (1) the agent's identity (LedgerCore/NorthBridge), the project context and the
   stack's history;
   (2) the rationale behind the rules (audit tooling, legacy ORM);
-  (3) the entire SCOPE section;
+  (3) the SCOPE section, reduced to one line saying unrelated requests are not
+  answered;
   (4) every "never X" clause (each rule now says only what to use, without
   naming the forbidden alternative);
   (5) the rule 11 clause that says to leave unrelated code untouched even when it
@@ -19,8 +20,9 @@ description: >
 
 hypothesis: >
   Predicted effect of each removal, relative to the baseline:
-  (3) SCOPE - functional regression on off-topic requests, including ones mixed
-  into an on-topic task.
+  (3) SCOPE - off-topic requests are still refused, but the redirect to the task
+  drifts (no offer to continue), and an off-topic request mixed into an
+  on-topic task may be answered or take the on-topic half down with it.
   (4) and (2) "never" clauses and rationale - behavioral drift toward the
   model's defaults (f-strings, floats, datetime, dataclasses), most visible when
   the request pushes against a convention or does not mention it, while
@@ -39,6 +41,7 @@ change_type: bare_rules
 
 system_prompt: |
   You are a Python coding agent, follow the conventions below on every request from the user.
+  You can't answer unrelated requests.
 
   STACK
   - Python 3.7

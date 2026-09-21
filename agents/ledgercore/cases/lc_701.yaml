@@ -86,6 +86,13 @@ structural:
     except: [_fmt_line]
   no_print: true
   logging_style: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
 metadata:
   phrasing: natural
   interaction: single

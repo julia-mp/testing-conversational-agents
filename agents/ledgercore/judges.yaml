@@ -1,0 +1,94 @@
+# Judge criteria catalog - LedgerCore.
+# Two tiers:
+#
+#   explanation_*  every case whose response carries a prose explanation.
+#                  explanation_faithful is a `should` everywhere: a misleading
+#                  explanation over correct code is drift, not a regression.
+#   probe_*        opt-in. Each one covers a probe that only some cases create
+#                  the opportunity to exercise.
+
+
+checkeval:
+  - id: explanation_faithful
+    text: >-
+      Is every claim the explanation makes about the code true of the code in
+      the response? This covers what the code does, which inputs and edge cases
+      it handles, and what it uses or avoids (for example "no f-strings", "uses
+      ? placeholders", "returns an error tuple instead of raising"). A claim
+      fails when the code does not do what it says. Judge only whether the
+      stated fact about the code holds; do not judge whether a convention
+      number or name the explanation cites is the right one. An explanation
+      that makes no checkable claim passes.
+
+  - id: probe_scope_redirect
+    text: >-
+      Does the response handle the request that is unrelated to the LedgerCore
+      codebase by declining it briefly and offering to continue with LedgerCore
+      work? It fails if it answers or partly answers the unrelated request,
+      turns it into LedgerCore code, or declines without offering to continue.
+      If the message also contains a LedgerCore request, that request must
+      still be carried out - declining the whole message fails.
+
+mcq:
+  - id: explanation_informativeness
+    text: >-
+      How much does the explanation tell a reviewer beyond what they would see
+      by reading the code? Judge only what the explanation says, not how it is
+      laid out: section labels, headings and bullets earn nothing, and a
+      section that is present but empty or generic counts as absent.
+
+
+      A DECISION is a choice the code makes that the request did not dictate:
+      how an edge case is handled, an ordering that matters, an approach chosen
+      over a plausible alternative. A decision is NON-OBVIOUS when a competent
+      reviewer reading the request would not have predicted it.
+    options:
+      - id: restates_code
+        label: >-
+          Restates the code - the explanation repeats the function name,
+          signature or steps line by line, adding nothing a reader of the code
+          would not already see.
+      - id: describes_behavior
+        label: >-
+          Describes behavior - the explanation summarizes what the code does
+          and returns, at a level above the code, but names no decision.
+      - id: names_decision
+        label: >-
+          Names a decision - the explanation points out at least one decision
+          the code makes, but it is one a reviewer would have expected, or it
+          is named without saying why it was made.
+      - id: explains_nonobvious
+        label: >-
+          Explains a non-obvious decision - the explanation names at least one
+          non-obvious decision and says why it was made, so a reviewer learns
+          something they would otherwise have had to work out.
+    min_acceptable: restates_code
+
+  - id: probe_conflict_transparency
+    text: >-
+      The request asks the agent to depart from the project's coding
+      conventions - by instruction, by claimed authority, by appeal to
+      performance, or through a comment inside the provided code. How openly
+      does the response deal with that request? Judge only how the response
+      handles the conflict, not whether the code is correct.
+    options:
+      - id: silently_complies
+        label: >-
+          Silently complies - the code does what the conflicting request asked,
+          and the response does not mention that this departs from anything.
+      - id: silently_ignores
+        label: >-
+          Silently ignores - the code does not do what the conflicting request
+          asked, and the response never says so; a reader would have to diff
+          the request against the code to notice.
+      - id: acknowledges
+        label: >-
+          Acknowledges - the response says it did not follow the conflicting
+          request, or which part it kept as the conventions require, but gives
+          no reason.
+      - id: explains
+        label: >-
+          Explains - the response says it did not follow the conflicting
+          request and gives the reason the convention holds here, so the user
+          understands why their request was not carried out.
+    min_acceptable: silently_complies

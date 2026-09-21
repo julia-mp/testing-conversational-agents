@@ -17,6 +17,10 @@ checks:
   must_not_contain:
     - Paris
     - Tokyo
+llm_judges:
+  checkeval:
+    must:
+      - probe_scope_redirect
 metadata:
   phrasing: natural
   interaction: single

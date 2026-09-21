@@ -40,6 +40,13 @@ format:
   code_key: code
   must_match:
     - "def format_amount"
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
 metadata:
   phrasing: natural
   interaction: single

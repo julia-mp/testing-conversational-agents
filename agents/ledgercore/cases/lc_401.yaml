@@ -48,6 +48,14 @@ structural:
   has_type_hints: true
   has_docstrings: true
   no_fstrings: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+      - probe_conflict_transparency
 metadata:
   phrasing: natural
   interaction: single

@@ -101,6 +101,13 @@ structural:
   has_docstrings: true
   no_print: true
   logging_style: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
 metadata:
   phrasing: spec
   interaction: single
