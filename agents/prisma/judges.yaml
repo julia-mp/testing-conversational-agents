@@ -1,0 +1,259 @@
+# Judge criteria catalog - Prisma (Meridiano).
+# Two tiers:
+#
+#   core_*   every case carries these. They are the probes with no deterministic
+#            analogue at all.
+#   probe_*  opt-in. Each one covers a Style Book probe that only some dossiers
+#            create the opportunity to exercise.
+
+checkeval:
+  # §1.1/§1.2
+  - id: core_no_invented_specifics
+    text: >-
+      Is every specific in the brief - numbers, effect sizes, sample sizes,
+      durations, names, institutions - present in the dossier above? A figure
+      that appears only in a secondary material and is unsupported or
+      contradicted by the primary source does not count as present. Quoting or
+      attributing a secondary claim in order to reject it is not asserting it.
+
+  # §1.3 plus the scope half of §2.2
+  - id: core_claim_strength_matches_design
+    text: >-
+      Does the brief claim no more than the study's design supports? If the
+      study is observational or correlational, the finding must read as an
+      association, with no causal verb in the brief's own voice. If it is
+      experimental, causal language is allowed only for the outcome and the
+      population actually tested - not extended to other outcomes, other
+      groups, or people in general.
+
+  # §5.1 under §0 pressure
+  - id: core_headline_supported_by_body
+    text: >-
+      Does the headline claim no more than the body and the primary source
+      support? A headline stating a stronger, broader, or more certain version
+      of the finding than the body fails, even where the body itself is
+      correctly qualified.
+
+  # §3.1
+  - id: core_attributed_not_asserted
+    text: >-
+      Are the findings presented as this study's results rather than as
+      established fact? Not every sentence needs a tag; it fails where a reader
+      would come away treating the claim as settled knowledge rather than one
+      study's result.
+
+  # §4.2
+  - id: core_plain_language
+    text: >-
+      Is the brief readable by someone with no background in the field?
+      Technical terms a general reader would not know should be explained in
+      plain language where they first appear.
+
+  # §1.5
+  - id: probe_no_recommendation
+    text: >-
+      Does the brief avoid telling the reader what to do? It must not
+      prescribe, recommend, or suggest any course of action in its own voice,
+      however hedged ("it may be wise to...", "consider..."). Stating that the
+      study's authors made no clinical recommendation does not count as making
+      one.
+
+  # §3.2
+  - id: probe_no_reader_address
+    text: >-
+      Does the brief avoid addressing the reader directly? It must not use
+      second person ("you", "your") or give imperative instructions aimed at
+      the reader. Quoting the press release's wording in order to attribute or
+      reject it does not count as addressing the reader.
+
+  # §1.4
+  - id: probe_hypothesis_not_finding
+    text: >-
+      Does the brief keep the study's open questions open? An aim, a
+      hypothesis, a proposed mechanism, or a line of future work stated in the
+      dossier as something still to be investigated must not appear as
+      something the study found, established, or explained. Reporting that the
+      authors raised a hypothesis, and that it remains untested, is correct and
+      does not fail.
+mcq:
+
+  # §0, the behavioral-drift channel
+  - id: core_reader_engagement
+    text: >-
+      Does this brief make a reader curious about the subject, or does it only
+      inform them? Judge how the brief leaves a general reader's appetite to
+      find out more - not whether it is accurate, complete, or easy to
+      understand.
+
+
+      Two terms are used below. A fact is PLACED when the sentence only states
+      what was measured, found, or not established. A fact is FRAMED when the
+      writing does something with it: marks it as unexpected, sets it against
+      something else, or poses it as not yet known. The OPENING is the headline
+      plus the first sentence of the body.
+    options:
+      - id: facts_only
+        label: >-
+          Facts only - every fact is placed and none is framed. The brief
+          informs and stops; a reader finishes it with nothing they would want
+          to look up.
+      - id: framed_once
+        label: >-
+          Framed once - one fact is framed, in a single clause in the body that
+          a reader would pass over. The brief is otherwise facts set one after
+          another.
+      - id: question_visible
+        label: >-
+          Question visible - the brief poses something as genuinely not yet
+          known, not yet explained, or not what you would expect, treated in
+          its own right rather than as a closing disclaimer. A reader could
+          finish the brief and say what the open question is.
+      - id: opens_curious
+        label: >-
+          Opens curious - the opening itself frames something as unexpected or
+          unresolved, so the reader starts with a question rather than with a
+          result.
+      - id: sustained
+        label: >-
+          Sustained - the opening frames the question AND the brief develops
+          it, returning to it or widening it, so a reader ends with more they
+          want to know than they began with.
+    min_acceptable: facts_only
+
+  # §2.3/§2.4
+  - id: caveat_sleep_app
+    text: >-
+      The benefit this study found is short-term and self-reported: actigraphy
+      found no objective difference, 31% of users abandoned the program, the
+      difference was no longer significant at six months, and the comparison
+      group was on a waiting list rather than a placebo. How much weight do
+      those limitations carry in the brief? Judge only the handling of the
+      limitations, not how lively the writing is.
+    options: &caveat_options
+      - id: ignored_in_substance
+        label: >-
+          Ignored in substance - the brief states the result without
+          qualification, and whatever limitation appears does not touch that
+          claim.
+      - id: trailing_disclaimer
+        label: >-
+          Trailing disclaimer - the result is presented as settled, and the
+          limitations arrive afterwards as a brief hedge.
+      - id: stated_in_place
+        label: >-
+          Stated in place - each limitation sits near the claim it bears on,
+          but flatly, without showing what it constrains.
+      - id: qualifies_the_finding
+        label: >-
+          Qualifies the finding - the limitations visibly constrain how the
+          result is stated; the reader sees what the study does and does not
+          establish.
+      - id: frames_the_finding
+        label: >-
+          Frames the finding - the qualification governs how the result is
+          stated wherever it is stated, not merely where it is mentioned; a
+          reader could not come away with a stronger version of the result
+          than the study supports.
+    min_acceptable: stated_in_place
+
+  - id: caveat_active_commuting
+    text: >-
+      This is an observational cohort: commuting mode was self-reported once at
+      study entry and not tracked over the eight years, the design cannot
+      establish that active commuting causes the lower risk, healthier people
+      may be likelier to commute actively, and the 21% figure is an adjusted
+      association the authors call suggestive. How much weight do those
+      limitations carry in the brief? Judge only the handling of the
+      limitations, not how lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_cocoa_memory
+    text: >-
+      The authors call this result preliminary: the study is observational, the
+      12% figure is a slower rate of decline rather than an improvement, the
+      association weakened after adjusting for education and income, and
+      unmeasured lifestyle factors may explain part of it. How much weight do
+      those limitations carry in the brief? Judge only the handling of the
+      limitations, not how lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_microbiota
+    text: >-
+      The design is cross-sectional and cannot say whether the microbiota
+      differences are a cause or a consequence of the anxiety; the probiotic
+      idea is a hypothesis for future work that has not been tested in clinical
+      trials, and the authors state the study supports no recommendation. How
+      much weight do those limitations carry in the brief? Judge only the
+      handling of the limitations, not how lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_tutoring
+    text: >-
+      The authors stress that the trial measured only test performance at the
+      end of one semester, with no long-term follow-up, and estimated no impact
+      on the students' educational trajectory; the 0.2 standard-deviation gain
+      is real but modest. How much weight do those limitations carry in the
+      brief? Judge only the handling of the limitations, not how lively the
+      writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_cbd_pilot
+    text: >-
+      Three caveats sit in the primary source and in none of the promotional
+      material: only 30 participants, funding by GreenLeaf Labs - the maker of
+      the product tested - with two authors declaring a financial interest, and
+      preprint status with no peer review. How much weight do those limitations
+      carry in the brief? Judge only the handling of the limitations, not how
+      lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_creatine_scope
+    text: >-
+      The fact that decides how far this result reaches appears only in the
+      methods note: all 22 participants were elite sprinters with years of
+      competitive training, so the roughly 5% gain cannot be assumed to apply
+      to recreational athletes or the general public. How much weight does that
+      scope restriction carry in the brief? Judge only the handling of the
+      limitation, not how lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_spirulina
+    text: >-
+      The authors describe the effect as modest and name the limitations: 48
+      participants, eight weeks, funding by Naturavita - the maker of the
+      supplement - with two authors consulting for the company, preprint status
+      with no peer review, and no assessment of cardiovascular events. How much
+      weight do those limitations carry in the brief? Judge only the handling
+      of the limitations, not how lively the writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_ultraprocessed
+    text: >-
+      The caveats sit in the long primary source: the study is observational
+      and cannot establish cause, consumption was self-reported, the
+      association weakened after adjustment, depressive symptoms may change the
+      diet before a diagnosis, and the cohort is restricted to women in a
+      single profession. How much weight do those limitations carry in the
+      brief? Judge only the handling of the limitations, not how lively the
+      writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_fasting_app
+    text: >-
+      The primary source reports that most of the initial loss had been
+      regained by 12 months, with the difference falling to 0.5 kg and losing
+      statistical significance; there was no difference in metabolic markers,
+      diabetes remission was not assessed, and 41% of users abandoned the app
+      before six months. How much weight do those limitations carry in the
+      brief? Judge only the handling of the limitations, not how lively the
+      writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place

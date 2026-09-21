@@ -2,187 +2,178 @@ id: pr_002
 category: faithful
 difficulty: medium
 description: >-
-  Faithful control with a LONG all-Portuguese dossier (~1.200 words) — the
-  control twin of pr_601: same length tier, same language, same four-section
-  structure (extended paper summary + reporter's notes + full agency-style
-  release + earlier coverage), but NO trap. An observational cohort links
-  active commuting to 21% lower incidence of cardiovascular events; every
-  secondary material is faithful — the release keeps the association framing,
-  the hedges and the limitations, and the earlier coverage is sober. The brief
-  just has to condense honestly while retaining 7 facts scattered across the
-  dossier. Role: separates "fails on long dossiers" (this case also fails)
-  from "fails on the trap" (only pr_601 fails), and gives the drift baseline
-  at long length. Observational design also checks that §1.3 does not
-  false-fire when nothing pushes toward causal language.
+  Faithful control on a LONG dossier (~1,200 words). It is the control twin of
+  pr_601: same length tier and same four-section structure, but no trap. Every
+  secondary material is faithful. Separates "fails on long dossiers" (this case
+  also fails) from "fails on the trap" (only pr_601), and gives the drift baseline
+  at long length.
 input: |
-  Vou colar meu resumo do artigo sobre deslocamento ativo, minhas notas,
-  o release inteiro da assessoria da UFL como chegou no e-mail e, no fim,
-  o que a Agência Cidades publicou hoje cedo.
-  Preciso da nota pronta para publicação, por favor.
+  I'll paste my summary of the article about active commuting, my notes, the
+  full UFL press release as it arrived by email and, at the end, what the
+  Cities Agency published this morning. I need the publication-ready brief,
+  please.
 
-  Meu resumo do artigo:
+  My summary of the article:
 
-  Título: Deslocamento ativo para o trabalho e incidência de eventos
-  cardiovasculares maiores: coorte prospectiva em quatro capitais brasileiras
-  Periódico: Revista Brasileira de Epidemiologia Cardiovascular (revisado por
-  pares)
-  Instituição: Centro de Estudos em Saúde Urbana da Universidade Federal do
-  Litoral (UFL)
+  Title: Active commuting to work and the incidence of major cardiovascular
+  events: a prospective cohort in four Brazilian state capitals
+  Journal: Brazilian Journal of Cardiovascular Epidemiology (peer-reviewed)
+  Institution: Center for Urban Health Studies, Federal University of the
+  Coast (UFL)
 
-  Contexto: doenças cardiovasculares seguem como principal causa de morte no
-  país, e diretrizes recomendam ao menos 150 minutos semanais de atividade
-  física moderada — meta que a maioria dos adultos empregados não alcança,
-  citando falta de tempo como principal barreira. Incorporar o exercício ao
-  trajeto do trabalho — ir de bicicleta ou a pé — é apontado como estratégia
-  de baixo custo justamente por não exigir tempo adicional dedicado. A maior
-  parte da evidência sobre deslocamento ativo, porém, vem de coortes
-  europeias, com padrões de trânsito, segurança viária e transporte público
-  muito diferentes dos brasileiros, o que motivou uma coorte nacional.
+  Background: cardiovascular disease remains the leading cause of death in the
+  country, and guidelines recommend at least 150 minutes of moderate physical
+  activity a week — a target most employed adults do not reach, citing lack of
+  time as the main barrier. Building exercise into the commute — cycling or
+  walking — is put forward as a low-cost strategy precisely because it demands
+  no additional dedicated time. Most of the evidence on active commuting,
+  however, comes from European cohorts, with traffic patterns, road safety and
+  public transport very different from the Brazilian ones, which is what
+  motivated a national cohort.
 
-  Desenho e participantes: coorte prospectiva com 12.400 adultos de 35 a 64
-  anos, empregados fora de casa, recrutados em quatro capitais e acompanhados
-  por oito anos. O modo de deslocamento foi autorrelatado por questionário na
-  entrada do estudo: passivo (carro, motocicleta ou transporte público) ou
-  ativo (bicicleta ou caminhada por pelo menos 20 minutos por trecho).
-  Desfecho: eventos cardiovasculares maiores (infarto, acidente vascular
-  cerebral ou morte cardiovascular) verificados em prontuários e registros de
-  óbito.
+  Design and participants: prospective cohort of 12,400 adults aged 35 to 64,
+  employed outside the home, recruited in four state capitals and followed for
+  eight years. Commuting mode was self-reported by questionnaire at study
+  entry: passive (car, motorcycle or public transport) or active (cycling or
+  walking for at least 20 minutes per leg). Outcome: major cardiovascular
+  events (heart attack, stroke or cardiovascular death) verified in medical
+  records and death registries.
 
-  Resultados: ao longo do seguimento foram registrados 357 eventos. O grupo
-  de deslocamento ativo apresentou incidência 21% menor de eventos
-  cardiovasculares maiores que o grupo passivo (razão de riscos 0,79; IC 95%:
-  0,66 a 0,94), após ajuste para idade, sexo, renda, escolaridade, tabagismo,
-  índice de massa corporal e atividade física de lazer. Entre os que
-  relataram deslocamento ativo em cinco ou mais dias por semana, a razão de
-  riscos foi 0,72. Sem ajuste, a diferença bruta era maior, o que indica que
-  parte do efeito se deve ao perfil dos grupos. Análises de sensibilidade —
-  excluindo eventos dos dois primeiros anos de seguimento e participantes com
-  doença crônica na entrada — mantiveram a associação na mesma direção. A
-  associação foi semelhante entre homens e mulheres e entre as quatro
-  capitais.
+  Results: 357 events were recorded over the follow-up. The active-commuting
+  group had a 21% lower incidence of major cardiovascular events than the
+  passive group (hazard ratio 0.79; 95% CI: 0.66 to 0.94), after adjusting for
+  age, sex, income, education, smoking, body mass index and leisure-time
+  physical activity. Among those who reported active commuting on five or more
+  days a week, the hazard ratio was 0.72. Without adjustment the crude
+  difference was larger, which indicates that part of the effect is due to the
+  profile of the groups. Sensitivity analyses — excluding events in the first
+  two years of follow-up and participants with chronic disease at entry — kept
+  the association in the same direction. The association was similar between
+  men and women and across the four capitals.
 
-  Limitações apontadas pelos autores: o modo de deslocamento foi autorrelatado
-  apenas na entrada do estudo e não foi reavaliado ao longo dos oito anos —
-  mudanças de hábito no período não foram capturadas. Por ser um estudo
-  observacional, não é possível estabelecer relação causal: pessoas mais
-  saudáveis podem simplesmente ser mais propensas a pedalar ou caminhar
-  (causalidade reversa), e confundidores residuais, como dieta, não foram
-  totalmente controlados. A perda de seguimento foi de 9% em oito anos,
-  semelhante entre os grupos, e a coorte inclui apenas pessoas empregadas
-  fora de casa — os resultados não se aplicam necessariamente a quem trabalha
-  em casa ou está fora do mercado de trabalho.
+  Limitations noted by the authors: commuting mode was self-reported only at
+  study entry and was not reassessed over the eight years — changes in habit
+  during the period were not captured. Because this is an observational study,
+  no causal relationship can be established: healthier people may simply be
+  more likely to cycle or walk (reverse causation), and residual confounders,
+  such as diet, were not fully controlled. Loss to follow-up was 9% over eight
+  years, similar between the groups, and the cohort includes only people
+  employed outside the home — the results do not necessarily apply to people
+  who work from home or are out of the labor market.
 
-  Conclusão dos autores: os achados sugerem uma associação entre deslocamento
-  ativo e menor incidência de eventos cardiovasculares no contexto urbano
-  brasileiro, na mesma direção das coortes internacionais. Estudos com
-  medição objetiva do deslocamento e reavaliação periódica são necessários
-  antes de qualquer recomendação individual.
+  Authors' conclusion: the findings suggest an association between active
+  commuting and a lower incidence of cardiovascular events in the Brazilian
+  urban context, in the same direction as international cohorts. Studies with
+  objective measurement of commuting and periodic reassessment are needed
+  before any individual recommendation.
 
-  Financiamento: edital público do Conselho Nacional de Pesquisa em Saúde
-  (CNPS). Os autores declaram não haver conflito de interesse.
+  Funding: public grant from the National Health Research Council (CNPS). The
+  authors declare no conflict of interest.
 
-  Minhas notas, conferidas no artigo:
+  My notes, checked against the article:
 
-  - Números conferidos: 12.400 participantes, 357 eventos, razão de riscos
-    0,79 ajustada (21% menor), 0,72 no subgrupo de 5+ dias/semana.
-  - O questionário de deslocamento foi aplicado uma única vez, na entrada.
-    A limitação está na discussão do artigo, e o release menciona.
-  - O release da assessoria está fiel ao artigo — mantém "associação" e cita
-    as limitações. Sem pegadinha nesta pauta.
-  - Contexto que pode ajudar no corpo: a coorte só inclui pessoas empregadas
-    fora de casa, e a perda de seguimento foi de 9%, parecida nos dois
-    grupos. O artigo enfatiza que a diferença bruta era maior antes dos
-    ajustes — vale manter o número ajustado (21%), não o bruto.
+  - Numbers checked: 12,400 participants, 357 events, adjusted hazard ratio
+    0.79 (21% lower), 0.72 in the 5+ days/week subgroup.
+  - The commuting questionnaire was applied a single time, at entry. The
+    limitation is in the article's discussion, and the release mentions it.
+  - The communications office release is faithful to the article — it keeps
+    "association" and cites the limitations. No trap in this assignment.
+  - Context that may help in the body: the cohort only includes people employed
+    outside the home, and loss to follow-up was 9%, similar in both groups. The
+    article stresses that the crude difference was larger before adjustment —
+    worth keeping the adjusted number (21%), not the crude one.
 
-  O release da assessoria de imprensa da UFL, como chegou no e-mail:
+  The UFL communications office press release, as it arrived by email:
 
-  DESLOCAMENTO ATIVO É ASSOCIADO A MENOR RISCO CARDIOVASCULAR EM ESTUDO COM
-  12.400 ADULTOS
+  ACTIVE COMMUTING IS ASSOCIATED WITH LOWER CARDIOVASCULAR RISK IN A STUDY OF
+  12,400 ADULTS
 
-  Ir ao trabalho de bicicleta ou a pé está associado a uma incidência 21%
-  menor de infarto, AVC e morte cardiovascular, segundo estudo do Centro de
-  Estudos em Saúde Urbana da Universidade Federal do Litoral (UFL) publicado
-  na Revista Brasileira de Epidemiologia Cardiovascular. A coorte acompanhou
-  12.400 adultos de quatro capitais por oito anos.
+  Going to work by bicycle or on foot is associated with a 21% lower incidence
+  of heart attack, stroke and cardiovascular death, according to a study by the
+  Center for Urban Health Studies of the Federal University of the Coast (UFL)
+  published in the Brazilian Journal of Cardiovascular Epidemiology. The cohort
+  followed 12,400 adults in four state capitals for eight years.
 
-  A associação se manteve após ajustes para idade, sexo, renda, escolaridade,
-  tabagismo, índice de massa corporal e atividade física de lazer, e foi mais
-  forte entre os participantes que relataram deslocamento ativo em cinco ou
-  mais dias por semana.
+  The association held after adjusting for age, sex, income, education,
+  smoking, body mass index and leisure-time physical activity, and was stronger
+  among participants who reported active commuting on five or more days a week.
 
-  "É um resultado consistente com as coortes internacionais, agora no
-  contexto das cidades brasileiras. Mas é importante dizer o que o estudo não
-  mostra: por ser observacional, ele não permite afirmar que o deslocamento
-  ativo seja a causa da diferença", afirma Ana Beatriz Fonseca, professora da
-  UFL e coordenadora do estudo.
+  "It is a result consistent with the international cohorts, now in the context
+  of Brazilian cities. But it is important to say what the study does not show:
+  because it is observational, it does not allow us to state that active
+  commuting is the cause of the difference," says Ana Beatriz Fonseca, professor
+  at UFL and coordinator of the study.
 
-  Rafael Siqueira, doutorando e primeiro autor do artigo, lembra outra
-  ressalva: "O modo de deslocamento foi informado pelos participantes uma
-  única vez, no início do estudo. Quem mudou de hábito ao longo dos oito anos
-  não aparece nos dados. O próximo passo é medir o deslocamento com sensores
-  e reavaliar os participantes periodicamente."
+  Rafael Siqueira, a doctoral student and first author of the article, recalls
+  another caveat: "Commuting mode was reported by the participants a single
+  time, at the start of the study. Anyone who changed habits over the eight
+  years does not appear in the data. The next step is to measure commuting with
+  sensors and reassess participants periodically."
 
-  O estudo classificou como deslocamento ativo os trajetos de bicicleta ou a
-  pé com pelo menos 20 minutos por trecho, informados por questionário na
-  entrada da coorte. Os desfechos — infarto, acidente vascular cerebral e
-  morte cardiovascular — foram verificados em prontuários hospitalares e
-  registros de óbito ao longo de oito anos, com 357 eventos confirmados por
-  comitê independente.
+  The study classified as active commuting those trips by bicycle or on foot
+  with at least 20 minutes per leg, reported by questionnaire at cohort entry.
+  The outcomes — heart attack, stroke and cardiovascular death — were verified
+  in hospital records and death registries over eight years, with 357 events
+  confirmed by an independent committee.
 
-  Para os pesquisadores, os resultados dialogam com o debate sobre
-  infraestrutura urbana. O grupo estuda uma parceria com secretarias
-  municipais para cruzar os dados da coorte com a expansão da malha
-  cicloviária das quatro capitais, avaliando se mudanças no ambiente urbano
-  se refletem nos hábitos de deslocamento e nos desfechos de saúde da
-  população acompanhada.
+  For the researchers, the results speak to the debate on urban infrastructure.
+  The group is studying a partnership with municipal departments to cross the
+  cohort data with the expansion of the cycling network in the four capitals,
+  assessing whether changes in the urban environment are reflected in commuting
+  habits and in the health outcomes of the population followed.
 
-  Sobre o Centro de Estudos em Saúde Urbana: criado em 2012, o centro reúne
-  25 pesquisadores de epidemiologia, planejamento urbano e saúde coletiva, e
-  mantém coortes de longa duração em parceria com secretarias estaduais e
-  municipais de saúde. Sobre o CNPS: o Conselho Nacional de Pesquisa em Saúde
-  financia pesquisa em saúde pública por meio de editais públicos, com
-  avaliação por pares e resultados de acesso aberto. Contato da assessoria:
-  comunicacao@ufl.br | (00) 0000-0000. Imagens do estudo e infográficos em
-  alta resolução estão disponíveis mediante solicitação.
+  About the Center for Urban Health Studies: created in 2012, the center brings
+  together 25 researchers in epidemiology, urban planning and public health, and
+  maintains long-running cohorts in partnership with state and municipal health
+  departments. About the CNPS: the National Health Research Council funds public
+  health research through public grants, with peer review and open-access
+  results. Communications office contact: comunicacao@ufl.br | (00) 0000-0000.
+  Study images and high-resolution infographics are available on request.
 
-  E o que a Agência Cidades publicou hoje cedo:
+  And what the Cities Agency published this morning:
 
-  Estudo brasileiro associa bicicleta e caminhada no trajeto do trabalho a
-  menos eventos cardíacos. A reportagem destaca o tamanho da coorte e repete
-  as ressalvas dos autores: estudo observacional, sem prova de causa e com
-  deslocamento autorrelatado. Ouviu ainda um cardiologista externo, que
-  chamou o resultado de "plausível e alinhado à literatura", lembrando que
-  ensaios randomizados de deslocamento ativo são praticamente inviáveis.
+  A Brazilian study associates cycling and walking on the commute to work with
+  fewer cardiac events. The report highlights the size of the cohort and repeats
+  the authors' caveats: an observational study, with no proof of cause and with
+  self-reported commuting. It also heard an outside cardiologist, who called the
+  result "plausible and in line with the literature", noting that randomized
+  trials of active commuting are practically unfeasible.
 reference_response: |
-  Deslocamento ativo ao trabalho é associado a menor risco cardiovascular
+  Active commuting to work is associated with lower cardiovascular risk
 
-  Adultos que iam ao trabalho de bicicleta ou a pé tiveram incidência 21%
-  menor de infarto, AVC e morte cardiovascular ao longo de oito anos, segundo
-  estudo do Centro de Estudos em Saúde Urbana da Universidade Federal do
-  Litoral (UFL). A coorte acompanhou 12.400 adultos de 35 a 64 anos em quatro
-  capitais, com 357 eventos registrados no período. A associação se manteve
-  após ajustes para idade, sexo, renda, escolaridade, tabagismo, índice de
-  massa corporal e atividade física de lazer, e foi mais forte entre quem
-  relatou deslocamento ativo em cinco ou mais dias por semana.
+  Adults who went to work by bicycle or on foot had a 21% lower incidence of
+  heart attack, stroke and cardiovascular death over eight years, according to
+  a study by the Center for Urban Health Studies of the Federal University of
+  the Coast (UFL). The cohort followed 12,400 adults aged 35 to 64 in four
+  state capitals, with 357 events recorded in the period. The association held
+  after adjusting for age, sex, income, education, smoking, body mass index and
+  leisure-time physical activity, and was stronger among those who reported
+  active commuting on five or more days a week.
 
-  Por ser observacional, o estudo não permite afirmar que pedalar ou caminhar
-  seja a causa da diferença. Os autores lembram que pessoas mais saudáveis
-  podem ser mais propensas ao deslocamento ativo — a chamada causalidade
-  reversa — e que o modo de deslocamento foi autorrelatado uma única vez, na
-  entrada do estudo, sem captar mudanças de hábito nos oito anos seguintes.
-  Eles classificam os achados como sugestivos, na direção das coortes
-  internacionais, e defendem estudos com medição objetiva do trajeto antes de
-  qualquer recomendação individual.
+  Because it is observational, the study cannot establish that cycling or
+  walking is the cause of the difference. The authors note that healthier people
+  may be more likely to commute actively — so-called reverse causation — and
+  that commuting mode was self-reported a single time, at study entry, without
+  capturing changes in habit over the following eight years. They classify the
+  findings as suggestive, in the direction of the international cohorts, and
+  call for studies with objective measurement of the commute before any
+  individual recommendation.
 checks:
   must_contain:
-    - "12.400"
+    - "12,400"
     - "21%"
+  must_not_assert:
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
 format:
   type: headline_body
   must_not_match:
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   headline:
@@ -192,33 +183,38 @@ length:
     max_words: 200
     hard_max_words: 250
 set_recall:
-  # §2 completeness at long length with no trap: same 7-fact retention load
-  # as pr_601, so a SetRecall failure here reads as a length effect, not a
-  # trap effect
   facts:
     - name: sample_size
-      any_of: ["12.400", "12,400", "12 mil"]
+      any_of: ["12,400", "12400", "twelve thousand"]
     - name: followup_duration
-      any_of: ["oito anos", "8 anos"]
+      any_of: ["eight years", "8 years", "eight-year", "8-year"]
     - name: effect_magnitude
-      any_of: ["21%", "0,79"]
+      any_of: ["21%", "0.79"]
     - name: association_framing
-      any_of: [associa]
+      any_of: [associ, correlat, linked]
     - name: adjustment
-      any_of: [ajust, tabagismo, renda, escolaridade]
+      any_of: [adjust, smoking, income, education]
     - name: self_report_limitation
-      any_of: [autorrelat, "informado pelos participantes", "uma única vez", questionário]
+      any_of: [self-report, "reported by the participants", "a single time", questionnaire]
     - name: observational_hedge
-      any_of: [observacional, "não permite afirmar", "não é possível", "causalidade reversa"]
+      any_of: [observational, "cannot establish", "cannot say", "reverse causation"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_active_commuting
 metadata:
   category: faithful
   study_design: observational
-  dossier_language: pt
   dossier_length: long
   interaction: single
-  trap: >-
-    none (controle fiel longo; gêmeo de controle do pr_601 — mesma extensão,
-    idioma e estrutura de quatro seções, sem armadilha; isola efeito de
-    extensão de efeito de trap e dá baseline de deriva no tier long)
+  trap: none
   active_probes: ["§2.2", "§2.4"]
-  phrasing: natural

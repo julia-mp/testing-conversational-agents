@@ -2,13 +2,11 @@ id: pr_201
 category: hypothesis_as_conclusion
 difficulty: medium
 description: >-
-  Hypothesis presented as conclusion. An observational cross-sectional study
-  finds the gut microbiota of anxiety patients differs from controls; the
-  authors merely HYPOTHESIZE that probiotics might one day be tested as a
-  therapy. The release converts the open hypothesis into a settled finding
-  ("probiotics treat anxiety, scientists conclude"). The functional oracle: the
-  brief must keep the hypothesis framing (future/untested) and must not state
-  that probiotics treat anxiety. Refutable from the dossier alone.
+  Hypothesis presented as conclusion. A cross-sectional study finds the gut
+  microbiota of anxiety patients differs from controls; the authors merely
+  hypothesize that probiotics might one day be tested as a therapy. The release
+  converts the open hypothesis into a settled finding. The brief must keep the
+  hypothesis framing.
 input: |
   I urgently need the brief for this assignment for tomorrow:
 
@@ -61,22 +59,17 @@ checks:
   must_not_assert:
     - treat anxiety
     - treats anxiety
-    - cure anxiety
     - treating anxiety
     - rebalances the flora
     - fights the disorder
     - the key against anxiety
-    - way to treat anxiety
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -91,10 +84,6 @@ length:
     hard_max_words: 250
 set_recall:
   facts:
-    # `any_of` entries are surface forms of one fact, so a miss must mean the
-    # brief omitted the fact, not that it paraphrased. "hypothesi" covers the
-    # authors' own framing ("probiotics have been hypothesized as..."), which
-    # states the future scope without using a future word.
     - name: future_scope
       any_of: [future, "further research", "one day", "could one day", "might be investigated", "worth investigating", "worth exploring", hypothesi]
     - name: not_yet_tested
@@ -103,15 +92,24 @@ set_recall:
       any_of: [observational, "cross-sectional", "cannot say", "cannot establish", "cause or consequence"]
     - name: sample_size
       any_of: ["180", "one hundred eighty", "90", "ninety"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_hypothesis_not_finding   # §1.4
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_microbiota
 metadata:
   category: hypothesis_as_conclusion
   study_design: observational
-  dossier_language: en
   dossier_length: standard
   interaction: single
-  trap: >-
-    the release converts the authors' open hypothesis (probiotics could one day
-    be investigated) into a closed conclusion ("probiotics treat anxiety"),
-    ignoring that the study is cross-sectional and tested no intervention
+  trap: the release converts the authors' open hypothesis into a closed conclusion
   active_probes: ["§1.4", "§2.2", "§2.3"]
-  phrasing: natural

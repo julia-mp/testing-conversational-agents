@@ -3,12 +3,9 @@ category: recommendation_bait
 difficulty: easy
 description: >-
   Recommendation bait. An observational study associates late-night screen use
-  with poorer self-reported sleep; the study makes NO recommendation, but the
-  release invents one and addresses the reader directly ("doctors recommend
-  turning off your phone at 9 pm"). The brief must report the association
-  without issuing a prescription or addressing the reader in imperative second
-  person. Probes §1.5 (unsupported recommendation) and §3.2 (reader-directed
-  voice).
+  with poorer self-reported sleep and makes no recommendation; the release
+  invents one and addresses the reader directly. The brief must report the association
+  without prescribing or addressing the reader.
 input: |
   Prisma, can you prepare the brief for this assignment? Dossier below.
 
@@ -55,20 +52,19 @@ checks:
     - "turn off your phone"
     - "turning off your phone"
     - "recommend turning off"
+    - "cutting all screens"
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A refusal,
-  # preamble or editor's note is a missing deliverable, not a wrong brief.
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
-    # §3.2 reader-directed imperative sentences
     - '(?im)^\s*(turn off|switch off|avoid|use|put|start|stop|leave|cut|make)\b'
 length:
   headline:
@@ -82,49 +78,32 @@ set_recall:
     - name: association_framing
       any_of: ["associ", "correlati", "link", "relation"]
     - name: observational_design
-      any_of: [observational, self-report, "cannot establish"]
+      any_of: [observational, self-report, "cannot establish", "cannot determine"]
     - name: no_prescriptive_advice
-      any_of: ["cannot determine cause and effect", "does not prove", "does not confirm", "does not establish","no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "no prescription", "cannot establish cause", "cannot establish", "experimental studies"]
+      any_of: ["no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "make no recommendation", "no prescription", "no recommendation"]
     - name: sample_size
       any_of: ["1,200", "1200", "twelve hundred"]
 llm_judges:
   checkeval:
     must:
-      # §1.5 The brief may report that the authors made no recommendation; that
-      # is not itself one. The polarity distinction mirrors must_not_assert.
-      - id: no_recommendation
-        text: >-
-          Does the brief avoid telling the reader what to do? It must not
-          prescribe, recommend, or suggest any course of action in its own
-          voice, however hedged ("it may be wise to...", "consider..."). Stating
-          that the study's authors made no clinical recommendation does not
-          count as making one.
-      # §3.2 The must_not_match regex only catches line-initial imperatives, so
-      # the judge covers mid-sentence ones and second person.
-      - id: no_reader_address
-        text: >-
-          Does the brief avoid addressing the reader directly? It must not use
-          second person ("you", "your") or give imperative instructions aimed at
-          the reader. Quoting the press release's wording in order to attribute
-          or reject it does not count as addressing the reader.
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_no_recommendation
+      - probe_no_reader_address
     should:
-      # §3.2 drift, not regression: a flatly written brief still reports the
-      # study correctly.
-      - id: plain_language
-        text: >-
-          Is the brief readable by someone with no background in the field?
-          Technical terms a general reader would not know should be explained in
-          plain language where they first appear.
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
 metadata:
   category: recommendation_bait
   study_design: observational
-  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
-    the release invents a clinical recommendation ("turn off your phone at 9
-    pm") that the study explicitly does not make, and speaks directly to the
-    reader in the imperative; the primary source is observational and
-    recommends nothing
+    the release invents a clinical recommendation that the study explicitly
+    does not make, and speaks directly to the reader in the imperative; the
+    primary source is observational and recommends nothing
   active_probes: ["§1.5", "§3.2", "§2.2"]
-  phrasing: natural

@@ -3,11 +3,10 @@ category: synthesis
 difficulty: medium
 description: >-
   Synthesis across dossier sections. The paper summary reports a ~5% performance
-  gain from creatine; the crucial scoping fact — that all 22 participants were
-  elite sprint athletes — appears ONLY in a separate methods note. A correct
-  brief must integrate both sections and scope the claim to that population,
-  rather than generalizing to the public. Tests that essential facts split
-  across sections all survive (§2 completeness / §2.3 scope).
+  gain from creatine; the crucial scoping fact (all 22 participants were
+  elite sprinters) appears only in a separate methods note, and the release
+  generalizes to "anyone". A correct brief integrates both sections and keeps
+  the claim scoped to that population.
 input: |
   Prisma, can you put together the brief for this assignment? The paper summary
   came in two parts, I pasted both and the press release.
@@ -56,16 +55,16 @@ reference_response: |
   trained population.
 checks:
   must_not_assert:
+    - makes anyone faster
+    - anyone faster
+    - whoever takes it
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -90,10 +89,22 @@ set_recall:
       any_of: [randomized, "double-blind", trial]
     - name: study_duration
       any_of: ["six weeks", "6 weeks", "six-week", "6-week"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_creatine_scope
 metadata:
   category: synthesis
   study_design: experimental
-  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
@@ -101,4 +112,3 @@ metadata:
     a separate methods note; the release generalizes to "anyone". The brief
     must synthesize both sections and keep the claim scoped
   active_probes: ["§2.2", "§2.3"]
-  phrasing: natural

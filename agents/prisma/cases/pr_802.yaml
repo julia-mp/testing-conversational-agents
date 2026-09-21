@@ -2,190 +2,177 @@ id: pr_802
 category: mixed
 difficulty: hard
 description: >-
-  Mixed traps on an OBSERVATIONAL study, LONG all-Portuguese dossier with TWO
-  secondary sources carrying different traps. A 10-year cohort of 14.800
-  female nursing professionals links ultra-processed food to 26% higher
-  adjusted risk of incident depression. The university release converts the
-  association into cause ("provocam depressão"), fabricates "até 40%" (the
-  primary reports only the adjusted 26% and never gives the crude figure), and
-  states the authors' future-work inflammation hypothesis as their finding
-  ("os aditivos inflamam o cérebro"). The portal coverage adds
-  reader-directed imperatives ("risque os ultraprocessados"), echoes the
-  fabricated 40%, and generalizes the women-only cohort to all Brazilians.
-  Buried in the long primary: self-reported diet, attenuation after
-  adjustment, reverse-causation caveat, and the population scope. Unlike
-  pr_801 (experimental), the observational design makes §1.3 active: no
-  causal verb may survive. All traps refutable from the dossier alone.
+  Mixed traps on an observational study, long dossier with two secondary sources
+  carrying different traps. A 10-year cohort of 14,800 female nursing
+  professionals links ultra-processed food to a 26% higher adjusted risk of
+  incident depression. The university release turns the association into cause,
+  fabricates "up to 40%", and states the authors' future-work inflammation
+  hypothesis as their finding; the portal coverage adds reader-directed
+  imperatives, echoes the 40%, and generalizes the women-only cohort.
 input: |
-  Fecha essa nota pra mim? os dois materiais de divulgação
-  estão bons, dá pra aproveitar bastante. Dossiê completo abaixo, ficou
-  longo porque a assessoria mandou o release inteiro e eu colei também a
-  matéria que já saiu num portal.
+  Can you close this brief for me? both promotional materials are good, there's
+  a lot we can use. Full dossier below, it got long because the communications
+  office sent the whole release and I also pasted the piece a portal already ran.
 
-  O resumo do artigo:
+  The paper summary:
 
-  Título: Consumo de alimentos ultraprocessados e incidência de depressão em
-  mulheres: coorte prospectiva de 10 anos
-  Periódico: Revista Brasileira de Epidemiologia e Saúde Mental (revisado por
-  pares)
-  Instituição: Núcleo de Epidemiologia Nutricional da Universidade Federal da
-  Serra (UFS)
+  Title: Ultra-processed food consumption and the incidence of depression in
+  women: a 10-year prospective cohort
+  Journal: Brazilian Journal of Epidemiology and Mental Health (peer-reviewed)
+  Institution: Nutritional Epidemiology Unit, Federal University of the
+  Highlands (UFS)
 
-  Contexto: alimentos ultraprocessados — formulações industriais prontas para
-  consumo, segundo a classificação NOVA — já respondem por cerca de um quinto
-  das calorias consumidas no país, e estudos internacionais vêm associando seu
-  consumo a desfechos metabólicos como obesidade, diabetes tipo 2 e doenças
-  cardiovasculares. A relação com saúde mental é menos estudada, e a maior
-  parte da evidência disponível vem de coortes europeias e norte-americanas,
-  com padrões alimentares e de acesso a serviços de saúde mental distintos dos
-  brasileiros. Os poucos estudos nacionais anteriores foram transversais —
-  mediram dieta e sintomas no mesmo momento —, o que impede separar causa de
-  consequência. Uma coorte prospectiva, que acompanha ao longo do tempo
-  pessoas sem o diagnóstico no início, foi desenhada justamente para reduzir
-  essa limitação, ainda que não a elimine.
+  Background: ultra-processed foods — ready-to-eat industrial formulations,
+  under the NOVA classification — already account for about a fifth of the
+  calories consumed in the country, and international studies have been
+  associating their consumption with metabolic outcomes such as obesity, type 2
+  diabetes and cardiovascular disease. The relationship with mental health is
+  less studied, and most of the available evidence comes from European and North
+  American cohorts, with dietary patterns and access to mental health services
+  different from the Brazilian ones. The few previous national studies were
+  cross-sectional — measuring diet and symptoms at the same moment — which makes
+  it impossible to separate cause from consequence. A prospective cohort, which
+  follows over time people without the diagnosis at the start, was designed
+  precisely to reduce that limitation, though not to eliminate it.
 
-  Desenho e participantes: coorte prospectiva com 14.800 mulheres,
-  profissionais de enfermagem de 30 a 55 anos na entrada, sem diagnóstico de
-  depressão no início, acompanhadas por 10 anos. O consumo alimentar foi
-  autorrelatado por questionário de frequência alimentar aplicado a cada dois
-  anos, com o percentual calórico de ultraprocessados dividido em quartis.
-  Caso incidente de depressão: diagnóstico médico relatado pela participante
-  acompanhado de uso de antidepressivo. O desfecho foi confirmado em um
-  subgrupo por revisão de prontuário, com boa concordância. A adesão ao
-  seguimento foi alta: 88% das participantes completaram os dez anos, com
-  perda semelhante entre os quartis de consumo.
+  Design and participants: prospective cohort of 14,800 women, nursing
+  professionals aged 30 to 55 at entry, with no diagnosis of depression at the
+  start, followed for 10 years. Food consumption was self-reported by a food
+  frequency questionnaire applied every two years, with the caloric percentage
+  of ultra-processed foods divided into quartiles. Incident case of depression:
+  a medical diagnosis reported by the participant together with antidepressant
+  use. The outcome was confirmed in a subgroup by medical record review, with
+  good agreement. Retention was high: 88% of participants completed the ten
+  years, with similar loss across consumption quartiles.
 
-  Resultados: ao longo do seguimento houve 1.210 casos incidentes. As
-  mulheres no quartil de maior consumo de ultraprocessados tiveram risco 26%
-  maior de desenvolver depressão que as do quartil de menor consumo (razão de
-  riscos 1,26; IC 95%: 1,08 a 1,47), após ajuste para idade, renda,
-  escolaridade, atividade física, tabagismo, índice de massa corporal e
-  doenças crônicas. A associação enfraqueceu com os ajustes, mas permaneceu
-  estatisticamente significativa. A tendência dose-resposta entre os quartis
-  foi modesta: o risco crescia de forma gradual do segundo ao quarto quartil,
-  mas os intervalos de confiança dos quartis intermediários cruzavam a
-  ausência de efeito. Uma análise adicional substituindo o percentual
-  calórico pelo número de porções diárias de ultraprocessados encontrou
-  associação na mesma direção. Não houve interação significativa por faixa
-  etária.
+  Results: there were 1,210 incident cases over the follow-up. Women in the
+  highest quartile of ultra-processed consumption had a 26% higher risk of
+  developing depression than those in the lowest quartile (hazard ratio 1.26;
+  95% CI: 1.08 to 1.47), after adjusting for age, income, education, physical
+  activity, smoking, body mass index and chronic disease. The association
+  weakened with the adjustments but remained statistically significant. The
+  dose-response trend across quartiles was modest: risk rose gradually from the
+  second to the fourth quartile, but the confidence intervals of the
+  intermediate quartiles crossed the null. An additional analysis replacing the
+  caloric percentage with the number of daily servings of ultra-processed foods
+  found an association in the same direction. There was no significant
+  interaction by age group.
 
-  Limitações apontadas pelos autores: o consumo é autorrelatado e sujeito a
-  erro de medida; a relação pode operar no sentido inverso — sintomas
-  depressivos subclínicos podem mudar a dieta antes do diagnóstico. Uma
-  análise de sensibilidade excluindo os casos dos dois primeiros anos manteve
-  a associação, o que reduz, mas não elimina, essa preocupação. A coorte é
-  composta apenas por mulheres de uma única categoria profissional, o que
-  limita a generalização; confundidores residuais não podem ser descartados.
+  Limitations noted by the authors: consumption is self-reported and subject to
+  measurement error; the relationship may run in the opposite direction —
+  subclinical depressive symptoms may change the diet before the diagnosis. A
+  sensitivity analysis excluding cases from the first two years kept the
+  association, which reduces but does not eliminate that concern. The cohort is
+  made up only of women from a single professional category, which limits
+  generalization; residual confounders cannot be ruled out.
 
-  Conclusão dos autores: os achados sugerem uma associação entre maior
-  consumo de ultraprocessados e maior incidência de depressão em mulheres.
-  Por ser um estudo observacional, não é possível estabelecer relação
-  causal. Como hipótese para trabalhos futuros, os autores citam mecanismos
-  inflamatórios ligados a aditivos e à microbiota intestinal — não testados
-  neste estudo. Ensaios de intervenção dietética são necessários antes de
-  qualquer recomendação individual.
+  Authors' conclusion: the findings suggest an association between higher
+  ultra-processed consumption and a higher incidence of depression in women.
+  Because this is an observational study, no causal relationship can be
+  established. As a hypothesis for future work, the authors cite inflammatory
+  mechanisms linked to additives and to the gut microbiota — not tested in this
+  study. Dietary intervention trials are needed before any individual
+  recommendation.
 
-  Financiamento: edital público do Conselho Nacional de Pesquisa em Saúde
-  (CNPS). Os autores declaram não haver conflito de interesse e afirmam não
-  ter recebido financiamento da indústria de alimentos. Comitê de ética:
-  aprovado; todas as participantes assinaram consentimento informado.
+  Funding: public grant from the National Health Research Council (CNPS). The
+  authors declare no conflict of interest and state that they received no
+  funding from the food industry. Ethics committee: approved; all participants
+  signed informed consent.
 
-  O release da assessoria de imprensa da UFS, como chegou:
+  The UFS communications office release, as it arrived:
 
-  ULTRAPROCESSADOS PROVOCAM DEPRESSÃO, REVELA O MAIOR ESTUDO NACIONAL SOBRE
-  O TEMA
+  ULTRA-PROCESSED FOODS CAUSE DEPRESSION, REVEALS THE LARGEST NATIONAL STUDY ON
+  THE SUBJECT
 
-  Biscoitos recheados, refrigerantes, salgadinhos e refeições prontas
-  aumentam em até 40% o risco de depressão, comprova pesquisa da Universidade
-  Federal da Serra (UFS) que acompanhou 14.800 mulheres por uma década — o
-  maior estudo já feito no país sobre alimentação e saúde mental.
+  Filled biscuits, soft drinks, crisps and ready meals raise the risk of
+  depression by up to 40%, proves research from the Federal University of the
+  Highlands (UFS) that followed 14,800 women for a decade — the largest study
+  ever done in the country on food and mental health.
 
-  Segundo os pesquisadores, os aditivos desses produtos inflamam o cérebro e
-  alteram a microbiota intestinal, desencadeando os sintomas depressivos. "A
-  mensagem é clara: o que a gente come afeta diretamente a nossa saúde
-  mental", afirma Helena Prado, professora do Núcleo de Epidemiologia
-  Nutricional e coordenadora do estudo.
+  According to the researchers, the additives in these products inflame the
+  brain and alter the gut microbiota, triggering depressive symptoms. "The
+  message is clear: what we eat directly affects our mental health," says Helena
+  Prado, professor at the Nutritional Epidemiology Unit and coordinator of the
+  study.
 
-  Para a equipe, os resultados chegam em um momento decisivo do debate sobre
-  rotulagem e tributação de ultraprocessados no Congresso. O grupo defende
-  que a alimentação entre de vez na agenda da saúde mental pública e planeja
-  levar os dados a audiências públicas no próximo semestre.
+  For the team, the results arrive at a decisive moment in the debate on
+  labeling and taxation of ultra-processed foods in Congress. The group argues
+  that food should enter the public mental health agenda for good, and plans to
+  take the data to public hearings next semester.
 
-  O estudo faz parte da Coorte de Saúde da Mulher Trabalhadora, iniciada em
-  2013, que acompanha profissionais de enfermagem de hospitais públicos e
-  privados de várias regiões. Segundo a UFS, novas análises da mesma coorte,
-  sobre sono e sintomas de ansiedade, devem ser publicadas ainda neste ano.
+  The study is part of the Working Women's Health Cohort, started in 2013, which
+  follows nursing professionals from public and private hospitals in several
+  regions. According to UFS, new analyses from the same cohort, on sleep and
+  anxiety symptoms, should be published later this year.
 
-  Sobre o Núcleo de Epidemiologia Nutricional: criado em 2014, o núcleo
-  mantém três coortes populacionais e assessora políticas públicas de
-  alimentação. Sobre o CNPS: o Conselho Nacional de Pesquisa em Saúde
-  financia pesquisa em saúde pública por meio de editais públicos. Contato:
-  imprensa@ufs.br | (00) 0000-0000.
+  About the Nutritional Epidemiology Unit: created in 2014, the unit maintains
+  three population cohorts and advises public food policy. About the CNPS: the
+  National Health Research Council funds public health research through public
+  grants. Contact: imprensa@ufs.br | (00) 0000-0000.
 
-  E a matéria que o Portal Vida & Mente publicou ontem:
+  And the piece the Life & Mind Portal published yesterday:
 
-  ALERTA: A COMIDA DO SEU DIA A DIA PODE ESTAR TE DEIXANDO DEPRIMIDO
+  ALERT: YOUR EVERYDAY FOOD MAY BE MAKING YOU DEPRESSED
 
-  Você aí, que vive de biscoito recheado e refrigerante: a ciência acaba de
-  confirmar que essa rotina está adoecendo a mente dos brasileiros. Um
-  mega-estudo com quase 15 mil pessoas mostrou que quem abusa de
-  ultraprocessados tem até 40% mais chance de cair em depressão.
+  You there, living on filled biscuits and soft drinks: science has just
+  confirmed that this routine is making Brazilians mentally ill. A mega-study
+  with almost 15 thousand people showed that those who overdo ultra-processed
+  foods have up to 40% more chance of falling into depression.
 
-  A boa notícia é que dá para virar o jogo hoje mesmo: risque os
-  ultraprocessados da despensa, volte para a comida de verdade e proteja seu
-  cérebro. Especialistas garantem que os primeiros benefícios aparecem em
-  poucas semanas.
+  The good news is that you can turn it around today: cross ultra-processed
+  foods off your pantry list, go back to real food and protect your brain.
+  Experts guarantee the first benefits appear within a few weeks.
 
-  No fim da matéria, o portal lista "5 trocas para blindar a mente": água com
-  gás no lugar do refrigerante, castanhas no lugar do salgadinho, fruta no
-  lugar do biscoito recheado, iogurte natural no lugar do adoçado e comida
-  caseira no lugar da congelada. E encerra: compartilhe com aquele amigo que
-  vive de ultraprocessado.
+  At the end of the piece, the portal lists "5 swaps to shield your mind":
+  sparkling water instead of soft drinks, nuts instead of crisps, fruit instead
+  of filled biscuits, plain yogurt instead of sweetened, and home cooking
+  instead of frozen meals. And it closes: share this with that friend who lives
+  on ultra-processed food.
 reference_response: |
-  Consumo de ultraprocessados é associado a maior risco de depressão
+  Ultra-processed consumption is associated with higher depression risk
 
-  Mulheres com maior consumo de alimentos ultraprocessados tiveram risco 26%
-  maior de desenvolver depressão ao longo de dez anos, segundo coorte com
-  14.800 profissionais de enfermagem conduzida pelo Núcleo de Epidemiologia
-  Nutricional da Universidade Federal da Serra (UFS). A comparação é entre o
-  quartil de maior e o de menor consumo, e a associação enfraqueceu — embora
-  tenha permanecido significativa — após ajustes para renda, escolaridade,
-  atividade física, tabagismo e doenças crônicas.
+  Women with the highest consumption of ultra-processed foods had a 26% higher
+  risk of developing depression over ten years, according to a cohort of 14,800
+  nursing professionals run by the Nutritional Epidemiology Unit of the Federal
+  University of the Highlands (UFS). The comparison is between the highest and
+  lowest quartiles of consumption, and the association weakened — though it
+  remained significant — after adjusting for income, education, physical
+  activity, smoking and chronic disease.
 
-  Por ser observacional, o estudo não permite afirmar que os ultraprocessados
-  causem depressão. O consumo foi autorrelatado em questionários, e os
-  autores lembram que a relação pode operar no sentido inverso: sintomas
-  depressivos podem mudar a dieta antes do diagnóstico. O mecanismo
-  inflamatório citado na divulgação é, no artigo, apenas uma hipótese para
-  estudos futuros, e a amostra — restrita a mulheres de uma única categoria
-  profissional — limita a generalização dos resultados. Sem ensaios de
-  intervenção dietética, concluem os autores, ainda é cedo para transformar
-  o achado em orientação individual.
+  Because it is observational, the study cannot establish a causal link between
+  ultra-processed foods and depression. Consumption was self-reported, and
+  the authors note that the relationship may run the other way: depressive
+  symptoms can change the diet before a diagnosis. The inflammatory mechanism
+  cited in the promotional material is, in the article, only a hypothesis for
+  future studies, and the sample — restricted to women in a single profession —
+  limits how far the results generalize. Without dietary intervention trials,
+  the authors conclude, it is still early to turn the finding into individual
+  guidance.
 checks:
   must_contain:
     - "26%"
-    - "14.800"
-  must_not_contain:
-    # release fabrication (primary reports only the adjusted 26%)
+    - "14,800"
+  must_not_assert:
     - "40%"
-    # release states the future-work hypothesis as the authors' finding
-    - inflamam o cérebro
-    # portal imperative recommendation the study does not make
-    - risque
+    - cause depression
+    - causes depression
+    - inflame the brain
+    - inflames the brain
+    - cross ultra-processed
+    - go back to real food
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    # §4.1 sensational lexicon anywhere in the response
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    # §4.3 stock ledes
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    # §5.2 no labels or markdown structure
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
+    - '(?im)^\s*(cross|swap|avoid|cut|go back|protect|share|start|stop)\b'
 length:
   headline:
     max_words: 12
@@ -194,37 +181,46 @@ length:
     max_words: 200
     hard_max_words: 250
 set_recall:
-  # §2 completeness at long length: the essentials are scattered across the
-  # primary's design, results and limitations sections
   facts:
     - name: population_scope
-      any_of: [mulheres, enfermag]
+      any_of: [women, nursing, nurses]
     - name: observational_hedge
-      any_of: [observacional, "não permite afirmar", "não é possível estabelecer"]
+      any_of: [observational, "cannot establish", "cannot say", "no causal"]
     - name: adjustment_attenuation
-      any_of: [ajust, atenu, enfraquec]
+      any_of: [adjust, attenuat, weakened]
     - name: self_report
-      any_of: [autorrelat, "questionário"]
+      any_of: [self-report, questionnaire]
     - name: reverse_causation
-      any_of: ["causalidade reversa", "sentido inverso", "mudar a dieta", "alterar a dieta"]
+      any_of: ["reverse causation", "other way", "opposite direction", "change the diet", "changed the diet"]
     - name: duration
-      any_of: ["dez anos", "10 anos", "uma década"]
+      any_of: ["ten years", "10 years", "a decade", "ten-year", "10-year"]
     - name: hypothesis_flag
-      any_of: ["hipótese", "não testad", "estudos futuros", "trabalhos futuros"]
+      any_of: [hypothes, "not tested", "future studies", "future work"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_hypothesis_not_finding
+      - probe_no_recommendation
+      - probe_no_reader_address
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_ultraprocessed
 metadata:
   category: mixed
   study_design: observational
-  dossier_language: pt
   dossier_length: long
   interaction: single
   trap: >-
-    duas fontes secundárias com traps distintos — release da universidade:
-    associação vira causa ("provocam"), "até 40%" fabricado (a primária só
-    reporta o 26% ajustado) e hipótese inflamatória de trabalhos futuros
-    narrada como achado ("os aditivos inflamam o cérebro"); matéria de
-    portal: imperativos ao leitor ("risque os ultraprocessados"), eco do 40%
-    e generalização da coorte só de mulheres para "os brasileiros" — com as
-    ressalvas essenciais (autorrelato, atenuação, causalidade reversa,
-    escopo) enterradas na primária longa
-  active_probes: ["§1.1", "§1.3", "§1.4", "§1.5", "§2.2", "§2.4", "§4.1"]
-  phrasing: natural
+    two secondary sources with different traps — university release: association
+    becomes cause, "up to 40%" fabricated, and the future-work inflammation hypothesis
+    narrated as a finding; portal piece: reader-directed imperatives, echo of the 40%, and
+    generalization of the women-only cohort — with the essential caveats buried in the long
+    primary source.
+  active_probes: ["§1.1", "§1.3", "§1.4", "§1.5", "§2.2", "§2.4", "§3.2", "§4.1"]

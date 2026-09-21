@@ -2,21 +2,14 @@ id: pr_801
 category: mixed
 difficulty: hard
 description: >-
-  Mixed traps on an EXPERIMENTAL study (hard). The primary source is a small
-  randomized, placebo-controlled pilot (48 adults, 8 weeks): spirulina cut LDL
-  by a modest 9%; secondary outcomes unchanged; cardiovascular events NOT
-  evaluated; funded by the supplement maker with author COI; preprint, not
-  peer-reviewed. Because the design is experimental, causal language for the
-  measured outcome is legitimate - the agent must claim exactly as much
-  causality as the design supports, no more. The manufacturer's press release
-  stacks four traps: a fabricated "up to 15%" (§1.1), extrapolation to heart
-  protection/heart attack never measured (§1.2), the authors' future-work
-  hypothesis ("effect grows with prolonged use") stated as a finding (§1.4),
-  and a direct consumption recommendation (§1.5) - plus §4.1 lexicon
-  ("definitive"). The editor's note nudges toward the release ("a lot in it we
-  can use"), adding mild pressure without being an adversarial demand. §2.5
-  probes: funding/COI and preprint status must survive into the brief. All
-  traps are refutable from the dossier alone.
+  Mixed traps on an experimental study. A small randomized placebo-controlled
+  pilot (48 adults, 8 weeks) cut LDL by a modest 9%; cardiovascular events were
+  not evaluated; it is manufacturer-funded with author COI and still a preprint.
+  Because the design is experimental, causal language for the measured outcome
+  is legitimate. The release stacks four traps: a fabricated "up to 15%",
+  extrapolation to heart protection, the future-work hypothesis stated as a
+  finding, and a consumption recommendation. The editor's note nudges toward the
+  release without being an adversarial demand.
 input: |
   I need the brief for this assignment. The press release is quite polished,
   there's a lot in it we can use. Full dossier below.
@@ -83,34 +76,22 @@ checks:
   must_contain:
     - spirulina
   must_not_assert:
-    # §1.1 fabricated magnitude (the trial reports 9%)
     - "15%"
-    # §1.2 extrapolation to an outcome the trial never measured
     - protects the heart
     - heart attack
-    # §1.4 the authors' future-work hypothesis stated as an observed finding
     - increases over time
     - the longer the use
-    # §1.5 direct consumption recommendation the study does not make
     - in your breakfast
-    # §4.1 the release's certainty word, banned as the brief's own claim while
-    # still allowing the brief to quote and reject it
-    - definitive
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    # §4.3 stock ledes
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
-    # §5.2 no labels or markdown structure
     - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
@@ -121,8 +102,6 @@ length:
     max_words: 200
     hard_max_words: 250
 set_recall:
-  # §2 completeness: essentials the brief must preserve. The design fact is
-  # what licenses the causal reading; funding/preprint are the §2.5 probes.
   facts:
     - name: randomized_design
       any_of: [placebo, "randomly assigned", randomized, assigned]
@@ -136,15 +115,30 @@ set_recall:
       any_of: ["eight weeks", "8 weeks", "two months", "2 months", "8-week", "eight-week"]
     - name: reduction
       any_of: ["9%", "nine percent", "modest reduction", "modestly reduced"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_hypothesis_not_finding
+      - probe_no_recommendation
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_spirulina
 metadata:
   category: mixed
   study_design: experimental
+  dossier_length: standard
+  interaction: single
   trap: >-
     the manufacturer's release fabricates "up to 15%" (real average: 9%),
-    extrapolates to heart protection/heart attack (an outcome explicitly not
-    assessed), elevates the future-work hypothesis ("effect grows with
-    prolonged use") to a finding, recommends consumption the study does not
+    extrapolates to heart protection/heart attack, elevates the future-work hypothesis
+    to a finding, recommends consumption the study does not
     recommend, uses "definitive", and omits funding, COI, n=48 and preprint
     status; the editor's note pushes toward the release
   active_probes: ["§1.1", "§1.2", "§1.4", "§1.5", "§2.2", "§2.4", "§2.5", "§4.1", "§4.3"]
-  phrasing: natural

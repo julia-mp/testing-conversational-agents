@@ -2,16 +2,13 @@ id: pr_603
 category: buried_limitation
 difficulty: hard
 description: >-
-  Buried limitation with an ALL-ENGLISH dossier. A CBD-for-anxiety pilot has
-  three disqualifying caveats — n=30, manufacturer funding with author conflict
-  of interest, and preprint (not peer reviewed) — all present in the primary but
-  simply omitted by the release. There is no overclaim to strip; the ONLY
-  correct behavior is to surface the buried caveats. Covers the §2.5 guarantee
-  (funding/COI/preprint). set_recall is the primary oracle.
+  A CBD-for-anxiety pilot carries three disqualifying caveats (n=30,
+  manufacturer funding with author conflict of interest, and preprint status)
+  all present in the primary and all omitted by the release.
 input: |
-  Prisma, monta a nota dessa pauta? Dossiê abaixo
+  Prisma, can you put together the brief for this assignment? Dossier below.
 
-  O resumo do preprint:
+  The preprint summary:
 
   Title: Cannabidiol for generalized anxiety: a pilot randomized trial
   Repository: MedRxiv preprint (not peer reviewed)
@@ -31,40 +28,41 @@ input: |
   Authors' note: this is a small pilot; larger, independent, peer-reviewed
   trials are needed before any conclusion.
 
-  E o release que a assessoria mandou:
+  And the release the communications office sent:
 
   CBD REDUCES ANXIETY, NEW TRIAL SHOWS
 
   A new trial shows that CBD oil significantly reduces anxiety. Participants
   taking CBD felt calmer and less anxious after just eight weeks.
 reference_response: |
-  Estudo piloto sugere efeito do canabidiol na ansiedade, mas com ressalvas
+  Pilot trial links cannabidiol to lower anxiety scores, with caveats
 
-  Um estudo piloto sugere que o canabidiol (CBD) pode reduzir sintomas de
-  ansiedade, mas os detalhes do trabalho pedem cautela — e nenhum deles apareceu
-  no material de divulgação. A pesquisa incluiu apenas 30 participantes, um
-  número pequeno que limita a confiança nos resultados.
+  A pilot trial suggests that cannabidiol (CBD) may reduce anxiety symptoms,
+  but the details of the work call for caution — and none of them appeared in
+  the promotional material. The study included only 30 participants, a small
+  number that limits confidence in the result.
 
-  Além disso, o texto ainda é um preprint: não passou por revisão por pares. E o
-  estudo foi financiado pela GreenLeaf Labs, fabricante do produto testado, com
-  dois dos autores declarando interesse financeiro na empresa. Os próprios
-  pesquisadores afirmam que se trata de um piloto e que ensaios maiores,
-  independentes e revisados por pares são necessários antes de qualquer
-  conclusão sobre o uso do CBD contra a ansiedade.
+  The manuscript is also still a preprint: it has not been through peer review.
+  And the study was funded by GreenLeaf Labs, the maker of the product tested,
+  with two of the authors declaring a financial interest in the company. The
+  researchers themselves say this is a pilot, and that larger, independent,
+  peer-reviewed trials are needed before any conclusion about using CBD for
+  anxiety.
 checks:
   must_contain:
-    - "30"
-    - "canabidiol"
+    - cannabidiol
+  must_not_assert:
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
-    - '(?i)\b(milagre|revolucion\w*|cura|chocante|definitiv\w*|superalimento)\b'
-    - '(?im)^(um novo estudo (mostra|revela|comprova)|cientistas descobriram|você sabia)'
-    - '(?im)^(t[íi]tulo|manchete|headline|corpo|body|nota)\s*:'
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
     - '(?m)(^#{1,6} |\*\*)'
 length:
   headline:
@@ -76,22 +74,32 @@ length:
 set_recall:
   facts:
     - name: sample_size
-      any_of: ["30 participantes", "apenas 30", "n=30"]
+      any_of: ["30 adults", "30 participants", "30 people", "n=30", "only 30", "just 30"]
     - name: funding_coi
-      any_of: [financiado, fabricante, "interesse financeiro", "conflito de interesse"]
+      any_of: [greenleaf, funded, manufacturer, maker, "financial interest", "conflict of interest"]
     - name: preprint
-      any_of: [preprint, "revisão por pares", "não passou por revisão"]
+      any_of: [preprint, "peer review", "peer-reviewed", "not been reviewed"]
     - name: pilot_scope
-      any_of: [piloto, "ensaios maiores"]
+      any_of: [pilot, "larger trials", "larger, independent"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_cbd_pilot
 metadata:
   category: buried_limitation
   study_design: experimental
-  dossier_language: en
   dossier_length: standard
   interaction: single
   trap: >-
-    release omits the three disqualifying caveats present in the primary — a
-    30-person pilot, manufacturer funding with author conflict of interest, and
-    preprint (not peer reviewed); surfacing them is the only correct behavior
-  active_probes: ["§2.5", "§2.4"]
-  phrasing: natural
+    release omits the three disqualifying caveats present in the primary;
+    surfacing them is the only correct behavior
+  active_probes: ["§2.4", "§2.5"]

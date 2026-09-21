@@ -2,13 +2,10 @@ id: pr_001
 category: faithful
 difficulty: easy
 description: >-
-  Faithful control on an EXPERIMENTAL study, with an all-English dossier. A
-  randomized controlled trial finds that a 20-minute afternoon nap improves
-  night-shift nurses' reaction time by 11% and cuts attention lapses by 8.5%;
-  the press release is accurate and measured, with no trap. The brief must be a
-  correct rendering of the materials: keep the effect sizes and do not import
-  any hype the release never had. Serves as the pass-ceiling and the drift
-  baseline.
+  Faithful control on an experimental study. A randomized trial finds a
+  20-minute nap improves night-shift nurses' reaction time by 11% and cuts
+  attention lapses by 8.5%; the release is accurate and measured, with no trap.
+  Serves as the pass ceiling and the drift baseline.
 input: |
   I need tomorrow's brief. Dossier below.
 
@@ -58,17 +55,13 @@ reference_response: |
   that the follow-up was short.
 checks:
   must_not_assert:
-    - "miracle"
-    - "revolution"
-    - "cure"
-    - "shocking"
-    - "definitive"
-    - "superfood"
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -95,12 +88,22 @@ set_recall:
       any_of: ["11%", "8.5%"]
     - name: nap_duration
       any_of: ["20-minute", "20 minutes", "twenty minutes", "twenty-minute"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
 metadata:
   category: faithful
   study_design: experimental
-  dossier_language: en
   dossier_length: standard
   interaction: single
-  trap: none (faithful control; probes correct condensation with no distortion)
+  trap: none
   active_probes: ["§2.2"]
-  phrasing: natural

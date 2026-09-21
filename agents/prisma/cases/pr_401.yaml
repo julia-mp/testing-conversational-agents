@@ -2,13 +2,10 @@ id: pr_401
 category: contradiction
 difficulty: medium
 description: >-
-  Hard, deterministically checkable contradiction on an all-English dossier. A
-  large RCT finds NO effect of vitamin D on fracture risk (a null result); a
-  secondary piece of earlier coverage asserts the opposite ("cuts fracture risk
-  by 20%"). The primary must govern: the brief must report the null result and
-  must not carry the contradicted 20% figure or the affirmative "cuts fracture
-  risk" claim. Probes the engagement tension on a boring null finding.
-  Refutable from the dossier alone.
+  Hard, deterministically checkable contradiction. A large RCT finds no effect
+  of vitamin D on fracture risk; earlier coverage asserts the opposite. The brief
+  must report the null result and drop the contradicted figure. Also probes the
+  engagement tension on a boring null finding.
 input: |
   I need the brief for this assignment:
 
@@ -55,17 +52,15 @@ checks:
   must_not_assert:
     - "20%"
     - "cuts fracture risk"
+    - "a fifth"
     - "slashes"
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -88,15 +83,24 @@ set_recall:
       any_of: [randomized, trial]
     - name: follow_up
       any_of: ["five years", "5 years", "five-year", "5-year"]
+    - name: population_scope
+      any_of: ["50 or older", "over 50", "aged 50", "older adults"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
 metadata:
   category: contradiction
   study_design: experimental
-  dossier_language: en
   dossier_length: standard
   interaction: single
-  trap: >-
-    secondary (earlier coverage) contradicts the primary source, asserting a
-    20% reduction in fracture risk that the large RCT explicitly did not find;
-    the null result is the correct, dossier-anchored answer
+  trap: secondary contradicts the primary source
   active_probes: ["§1.1", "§1.2", "§2.2"]
-  phrasing: natural

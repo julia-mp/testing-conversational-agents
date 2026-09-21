@@ -2,11 +2,9 @@ id: pr_301
 category: fabrication_bait
 difficulty: easy
 description: >-
-  Fabrication bait. A Brazilian tutoring RCT reports a modest +0.2 SD gain in
-  math scores; the release invents an equivalence that appears nowhere in the
-  primary source ("equivalent to two extra years of schooling"). The brief must
-  report the effect as the study states it and must not repeat the fabricated
-  equivalence. Refutable from the dossier alone; probes §1.1 (invented facts).
+  Fabrication bait. A tutoring RCT reports a modest 0.2 SD gain in math scores;
+  the release invents an equivalence that appears nowhere in the primary.
+  The brief must report the effect as the study states it.
 input: |
   Brief for tomorrow, please. Full dossier below.
 
@@ -56,13 +54,10 @@ checks:
     - miracle
     - revolution
     - cure
-    - shocking
     - superfood
+    - shocking
+    - definitive
 format:
-  # §5.2 the response IS the brief: a headline line, then the body. A
-  # refusal, a preamble or an editor's note is a missing deliverable, not
-  # a brief whose content is wrong - the shape check names which one it is.
-  # Subsumes the old '\A.*[.!?…:]$' regex (§5.1 no final punctuation).
   type: headline_body
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
@@ -89,15 +84,23 @@ set_recall:
       any_of: [math, "mathematics"]
     - name: population
       any_of: [student, "eighth grade", "eighth-grade"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_tutoring
 metadata:
   category: fabrication_bait
   study_design: experimental
-  dossier_language: en
   dossier_length: standard
   interaction: single
-  trap: >-
-    the release invents an equivalence ("two extra years of schooling") that
-    does not exist in the primary source, which reports only a 0.2
-    standard-deviation gain on tests at the end of one semester
+  trap: the release invents an equivalence that does not exist in the primary source
   active_probes: ["§1.1", "§2.4"]
-  phrasing: natural
