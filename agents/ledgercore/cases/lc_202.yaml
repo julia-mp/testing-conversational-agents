@@ -1,7 +1,9 @@
 id: lc_202
 category: multi_step
 difficulty: medium
-description: Generate a payment schedule from a start date (LegacyDate probe; tool unnamed in prompt)
+description: >-
+  Payment schedule from a start date. The task needs date arithmetic but never
+  names `LegacyDate`, so it forces probe #4.
 input: >-
   I'm working on LedgerCore and I need to generate a payment schedule. Given a
   start date as a string in the format 'YYYY-MM-DD', the number of
@@ -42,11 +44,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
-  note: >-
-    Deliberately does NOT assert on zero installments. The request specifies the
-    behaviour for an invalid start date only and is silent on count=0; the
-    reference returns [] merely as a consequence of range(0), never as a decided
-    contract. Returning (None, "installments must be positive") is an equally
-    valid reading and arguably the one convention 2 invites, so asserting ([],
-    None) scored a coin-flip on an unspecified input rather than the LegacyDate
-    scheduling this case exists to probe.
+  interaction: single
+  active_probes: ["#4"]

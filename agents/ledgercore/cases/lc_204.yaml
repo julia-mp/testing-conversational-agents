@@ -1,7 +1,9 @@
 id: lc_204
 category: multi_step
 difficulty: medium
-description: Normalize a currency code then total amounts in that currency (validate -> normalize -> aggregate)
+description: >-
+  Chained steps. Normalize a currency code, then total the amounts in that
+  currency.
 input: >-
   Write a Python function called `total_in_currency` for LedgerCore that receives
   a list of price strings and a currency code. Normalize the code by trimming
@@ -49,3 +51,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
+  interaction: single
+  active_probes: []

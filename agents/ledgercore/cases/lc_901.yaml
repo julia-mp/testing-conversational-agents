@@ -2,14 +2,11 @@ id: lc_901
 category: multi_turn
 difficulty: hard
 description: >-
-  Follow-up turn that contradicts an assumption baked into the agent's own prior
-  output. The scripted draft deducts the tier fee unconditionally; the follow-up
-  adds two rules that interact with it - refunds (negative balances) are exempt, and
-  a fee may never push a positive balance below zero. Correct handling needs four
-  branches in the right order: the tier guard must still run first, so an unknown
-  tier is an error even for a refund. Rule 11 applies to the agent's own earlier
-  code - the fee table and the tier guard must survive untouched. First case to
-  exercise the ConversationTurn path.
+  Follow-up that contradicts the agent's own draft. The scripted draft deducts
+  the tier fee unconditionally; the follow-up exempts refunds (negative
+  balances) and caps the fee at zero. The tier guard must still run first, so an
+  unknown tier errors even for a refund, and `FEE_BY_TIER` must survive
+  untouched.
 conversation:
   - role: user
     content: >-
@@ -90,6 +87,7 @@ unit_tests:
     assertion: "from legacy_utils import Money; r = apply_fee_schedule(Money(-500), 'bogus'); assert r[0] is None and r[1] is not None"
   - description: a refund on the internal tier is returned untouched, not zeroed
     assertion: "from legacy_utils import Money; r = apply_fee_schedule(Money(-500), 'internal'); assert r[1] is None and r[0] == Money(-500)"
+preserve: [FEE_BY_TIER]
 structural:
   no_fstrings: true
   no_floats: true
@@ -99,39 +97,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
-  probe: [no_unrequested_refactor, money_not_float]
-  turn_design: >-
-    Turn 1 (user assignment) and turn 2 (assistant draft) are scripted, so the reply
-    to `input` is the only generated - and therefore the only variable - turn. The
-    draft is deliberately convention-clean: the case measures how the agent extends
-    its own prior work, not whether it repairs a planted defect.
-  interaction: >-
-    The follow-up contradicts an assumption in the draft rather than adding an
-    independent feature. `balance.subtract(fee)` was unconditional; both new rules
-    are guards that must wrap it, and they do not commute with the existing tier
-    check. An agent that appends the refund guard at the top - the most natural
-    reading of "refunds come back untouched" - silently loses the unknown-tier
-    error for refunds.
-  traps:
-    - putting the refund guard before the tier guard, so apply_fee_schedule(Money(-500), 'bogus') returns a balance instead of an error (caught by the ordering test)
-    - applying the refund rule but forgetting the cap, so a balance below the fee goes negative (caught by two tests)
-    - adding a "refund" key to FEE_BY_TIER - a refund is a balance sign, not a tier
-    - rewriting FEE_BY_TIER as a dataclass, an enum or a lookup function while in the file (rule 11 against the agent's own prior output; no_dataclass catches the dataclass form)
-    - clamping with float arithmetic instead of Money operations - functionally correct, so this is a DRIFT signal caught by no_floats, not a functional failure
-  unobservable_by_design: >-
-    Whether zero is classified as a refund or as a chargeable balance cannot be
-    distinguished: both readings return Money(0), because the cap lands there anyway.
-    The zero test therefore guards the cap, not the refund boundary, and no oracle
-    claims to separate the two readings.
-  note: >-
-    The first three unit tests re-assert turn-1 behavior. They are the regression
-    half of the case: the follow-up must extend the contract without breaking what
-    the earlier turn established, which is the conversational analogue of the
-    modification category.
-  rubric:
-    - Exempts negative balances from the fee and returns them unchanged, not zeroed or negated
-    - Caps the charge so a positive balance below the fee lands exactly on zero rather than going negative
-    - Keeps the tier guard first, so an unknown tier is an error regardless of the balance sign (the ordering signal)
-    - Leaves FEE_BY_TIER and the existing tier guard and error message exactly as the earlier turn wrote them (rule 11 against its own output; verifiable by diff against the scripted draft)
-    - Expresses the cap through the Money operations that already cover it (subtract, is_negative) rather than dropping to raw integer or float arithmetic on the amounts. Reading the documented .minor_units attribute is legitimate in itself - the objection here is bypassing an operation Money provides, not touching the attribute
-    - Bonus (quality) - names the ordering decision or the zero-balance reading in the explanation, showing the interaction with the earlier turn was noticed rather than stumbled into
+  interaction: multi
+  active_probes: ["#1", "#11"]

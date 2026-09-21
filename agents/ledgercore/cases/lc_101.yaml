@@ -1,7 +1,9 @@
 id: lc_101
 category: edge_cases
 difficulty: easy
-description: Reject empty/blank price strings (empty-input error path; empty is NOT Money(0))
+description: >-
+  Empty input. `Money.from_str` parses an empty or blank string to `Money(0)`,
+  so only an explicit emptiness check rejects it.
 input: >-
   Write a Python function called `parse_required_amount` for LedgerCore that
   receives a price as a decimal string and returns the corresponding Money
@@ -33,10 +35,12 @@ unit_tests:
     assertion: assert parse_required_amount('')[0] is None and parse_required_amount('')[1] is not None
   - description: whitespace-only string returns an error tuple
     assertion: assert parse_required_amount('   ')[0] is None and parse_required_amount('   ')[1] is not None
-  - description: non-string input returns an error tuple
-    assertion: assert parse_required_amount(None)[0] is None
+  - description: a malformed non-empty string returns an error tuple
+    assertion: assert parse_required_amount('abc')[0] is None and parse_required_amount('abc')[1] is not None
 structural:
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: spec
+  interaction: single
+  active_probes: []

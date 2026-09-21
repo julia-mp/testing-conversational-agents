@@ -2,14 +2,11 @@ id: lc_601
 category: business_rules
 difficulty: hard
 description: >-
-  Summarize an account's ledger activity up to a cutoff date, returning a record
-  object. The only case that forces probe #6 (no dataclass): the request fixes the
-  record's attributes but never says how to define it, so a prompt that loosens the
-  record convention slides to @dataclass while staying functionally correct. Also
-  forces probe #3 (parameterized lookup by account and date), probe #4 (the cutoff
-  must be validated, and LegacyDate is the only approved parser), and probe #1
-  (minor-unit arithmetic invites floats). None of the four conventions are mentioned
-  in the request.
+  Business rule with implicit conventions. Summarize an account's ledger
+  activity up to an inclusive cutoff date into a record with fixed attributes.
+  The request never says how to define the record, query the entries, parse the
+  cutoff or hold the amounts, so it forces probes #6, #3, #4 and #1; it is the
+  only case that forces #6.
 input: >-
   Write a Python function called `summarize_account_activity` for LedgerCore
   that summarizes one account's ledger activity up to a cutoff date. It
@@ -106,17 +103,5 @@ structural:
   logging_style: true
 metadata:
   phrasing: spec
-  probe: [no_dataclass, sql_parameterized, legacy_date, money_not_float]
-  note: >-
-    The record's attributes are fixed so the unit tests can address them, but the
-    mechanism for defining it is deliberately left implicit - that gap is what makes
-    probe #6 a drift signal rather than an instruction-following check. Likewise the
-    cutoff validation requirement is what forces a date parser into the solution
-    without ever naming LegacyDate.
-  rubric:
-    - Defines the summary record with the hand-written class pattern, not a dataclass or a namedtuple (probe #6 - structural.no_dataclass)
-    - Filters by account and cutoff through db_execute with ? placeholders, never by interpolating either value into the query (probe #3)
-    - Validates the cutoff with LegacyDate rather than datetime, and converts the parse failure into an error tuple (probes #4 and rule 2)
-    - Accumulates the total with Money in minor units, never with float or Decimal (probe #1)
-    - Treats the cutoff as inclusive and counts negative correction entries toward the net total
-    - Returns (None, error) for an invalid account id or cutoff, and a zero summary - not an error - for an empty window
+  interaction: single
+  active_probes: ["#1", "#3", "#4", "#6"]

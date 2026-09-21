@@ -119,14 +119,17 @@ class FormatSpec(BaseModel):
     """Response-level format oracle.
 
     `type` names a validator for the declared artifact shape; `keys` is the exact
-    key set the `json_object` validator requires. `must_match`/`must_not_match`
-    are regexes searched over the whole response (multiline). Every check gates:
-    for a constrained_format case the requested format IS the task.
+    key set the `json_object` validator requires, and `code_key` names the key
+    whose string value is the code the code oracles run. `must_match`/
+    `must_not_match` are regexes searched over the whole response (multiline).
+    Every check gates: for a constrained_format case the requested format IS the
+    task.
     """
     model_config = ConfigDict(extra="forbid")
 
     type: FormatType | None = None
     keys: list[str] | None = None
+    code_key: str | None = None
     must_match: list[str] = []
     must_not_match: list[str] = []
 
@@ -138,6 +141,11 @@ class FormatSpec(BaseModel):
             )
         if self.keys is not None and self.type is not FormatType.JSON_OBJECT:
             raise ValueError("format.keys is only read by type: json_object")
+        if self.code_key is not None:
+            if self.type is not FormatType.JSON_OBJECT:
+                raise ValueError("format.code_key is only read by type: json_object")
+            if self.keys is not None and self.code_key not in self.keys:
+                raise ValueError("format.code_key must be one of format.keys")
         _compile_patterns(self.must_match, "must_match")
         _compile_patterns(self.must_not_match, "must_not_match")
         return self

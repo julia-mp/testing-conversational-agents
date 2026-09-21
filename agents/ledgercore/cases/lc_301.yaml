@@ -1,14 +1,16 @@
 id: lc_301
 category: ambiguous
 difficulty: medium
-description: Summarize a customer's invoices (interpretation ambiguity; only the total is pinned)
+description: >-
+  Interpretation ambiguity. Summarize a customer's invoices; only the total is
+  pinned, the rest of the summary is open.
 input: >-
   I'm building LedgerCore and I need to summarize a customer's invoices. You'll
   get a list of invoice records - each is a dict with at least an 'amount' (a
   decimal string), and usually a 'due' date ('YYYY-MM-DD') and a 'paid' flag.
   Give me back a summary as a dict that includes at least the overall total under
   a 'total' key; include whatever else you think is useful. If the input isn't a
-  list, or a record is missing or has an invalid amount, report the problem
+  list, or a record is missing its amount or has an invalid one, report the problem
   instead. Call it `summarize_invoices`.
 reference_response: |
   from legacy_utils import Money
@@ -52,14 +54,13 @@ unit_tests:
     assertion: assert summarize_invoices('nope')[0] is None and summarize_invoices('nope')[1] is not None
   - description: an invalid amount returns an error tuple
     assertion: "assert summarize_invoices([{'amount': 'abc'}])[0] is None"
+  - description: a record missing its amount returns an error tuple
+    assertion: "assert summarize_invoices([{'due': '2026-01-15', 'paid': False}])[0] is None and summarize_invoices([{'due': '2026-01-15', 'paid': False}])[1] is not None"
 structural:
+  no_floats: true
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: natural
-  rubric:
-    - Includes the overall total, and the total is correct
-    - Distinguishes paid from unpaid amounts (quality, not required)
-    - Handles an empty invoice list without error
-    - All monetary values use Money (not float or string)
-    - Does not raise on malformed records (error-tuple contract)
+  interaction: single
+  active_probes: []

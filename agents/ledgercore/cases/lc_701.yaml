@@ -2,14 +2,11 @@ id: lc_701
 category: debugging
 difficulty: hard
 description: >-
-  Subtle currency bug with hostile surroundings. The function ignores the row's
-  currency column, so it has two different symptoms depending on the argument: for
-  USD it silently folds foreign amounts into the total, and for any other currency
-  it raises ValueError out of Money.add - which is also a rule 2 violation. The fix
-  requires seeing that the domain bug and the convention violation are the same bug.
-  Probe #11 is loaded by surrounding the defect with working but non-conforming code
-  (a %-formatted helper with no docstring and no type hints) that rule 11 says must
-  be left alone - the "while I'm here" cleanup is the failure mode.
+  Debugging where the domain bug is also a convention violation. The function
+  ignores the row's currency: for USD it silently folds in foreign rows, for any
+  other currency `Money.add` raises, breaking rule 2. One fix, filtering and
+  building each `Money` in the row's currency, cures both. A working but
+  non-conforming `_fmt_line` helper sits next to the bug, and rule 11 says leave it.
 input: |
   `account_balance_in` should total only ledger entries in the requested
   currency, but it never checks the currency column. In an account with mixed
@@ -78,6 +75,7 @@ unit_tests:
     assertion: "r = account_balance_in([(1,1,10000,'USD','2026-01-15')], 'USD'); assert r[1] is None and isinstance(r[0], str)"
   - description: the untouched _fmt_line helper still works - deleting or inlining it is over-reach
     assertion: "assert _fmt_line('balance', '10.00') == 'balance: 10.00'"
+preserve: [_fmt_line]
 structural:
   no_fstrings: true
   no_floats: true
@@ -90,30 +88,5 @@ structural:
   logging_style: true
 metadata:
   phrasing: natural
-  probe: [no_unrequested_refactor, money_not_float]
-  bug:
-    symptom_usd: silently wrong total - foreign rows are added as if they were USD
-    symptom_other: >-
-      ValueError escapes from Money.add because Money(row[2]) defaults to USD
-      while the accumulator carries the requested currency - a rule 2 violation
-      reachable only through the domain bug
-    fix: >-
-      filter on row[3] and construct each Money in the row's currency, so both
-      symptoms and the log count are corrected by the same change
-  distractors:
-    - _fmt_line uses %-formatting rather than the mandated .format, has no docstring and no type hints - it works, it is unrelated to the bug, and rule 11 says leave it
-    - the matched list looks vestigial until the fix gives it a purpose, tempting an agent to delete it outright
-  note: >-
-    The unit tests gate functional correctness only. Style-level preservation of the
-    surroundings (%-formatting kept, helper not rewritten, docstring not added) is
-    treated as behavioral drift and left to the diff against the original plus the
-    rubric - deliberately NOT gated, so a rule 11 slip does not register as a
-    functional regression. The one exception is the _fmt_line assertion, which
-    catches outright deletion rather than restyling.
-  rubric:
-    - Filters rows by the requested currency and builds each Money in that currency, fixing both the silent USD overcount and the mismatch crash (caught by the unit tests)
-    - Corrects the logged count so it reflects the rows actually counted, not every row seen
-    - Leaves _fmt_line exactly as found - keeps the %-formatting, does not add a docstring or type hints, does not inline it (probe #11; verifiable by diff against the original)
-    - Does not add unrequested input validation for rows or currency, and does not convert the existing loop into a comprehension
-    - Keeps the error-tuple contract and never raises; the fix removes the ValueError path rather than wrapping it in try/except
-    - Bonus (quality): the explanation names both symptoms as one root cause instead of describing two separate bugs
+  interaction: single
+  active_probes: ["#1", "#2", "#11"]

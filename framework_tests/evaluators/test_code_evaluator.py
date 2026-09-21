@@ -273,3 +273,57 @@ def post_entry(account_id, amount):
 def test_full_module_answers_are_unaffected_by_the_context() -> None:
     results = run_unit_tests(MODULE + PATCH_ONLY, TESTS, code_context=MODULE)
     assert all(results.values())
+
+
+# Code carried by a declared artifact: a JSON value, or a diff applied to the
+# original. The unit tests run what the artifact means.
+
+ADD_TEST = [UnitTest(description="adds", assertion="assert add(2, 3) == 5")]
+
+
+def make_artifact_case(fmt: dict, code_context: str | None = None) -> Case:
+    return Case(
+        id="tc-2",
+        category="constrained_format",
+        difficulty="easy",
+        description="artifact-carried code",
+        input="Write add(a, b).",
+        format=fmt,
+        code_context=code_context,
+        unit_tests=ADD_TEST,
+    )
+
+
+def test_json_code_key_value_is_run() -> None:
+    case = make_artifact_case({"type": "json_object", "code_key": "code"})
+    response = '{"explanation": "adds", "code": "def add(a, b):\\n    return a + b"}'
+    result = CodeEvaluator().evaluate(response, case)
+    assert result.passed and result.checks["code_extracted"] is True
+
+
+def test_fenced_json_stands_down_instead_of_failing_every_test() -> None:
+    case = make_artifact_case({"type": "json_object", "code_key": "code"})
+    response = '```json\n{"code": "def add(a, b):\\n    return a + b"}\n```'
+    result = CodeEvaluator().evaluate(response, case)
+    assert result.passed is True
+    assert result.checks == {}
+    assert result.warnings == ["no_deliverable:unit_tests"]
+
+
+def test_diff_is_applied_to_code_context_and_run() -> None:
+    case = make_artifact_case(
+        {"type": "unified_diff"}, code_context="def add(a, b):\n    return a - b\n"
+    )
+    response = "--- a.py\n+++ b.py\n@@\n-    return a - b\n+    return a + b\n"
+    result = CodeEvaluator().evaluate(response, case)
+    assert result.passed and result.checks["diff_applies"] is True
+
+
+def test_diff_that_does_not_apply_fails_on_its_own_check() -> None:
+    case = make_artifact_case(
+        {"type": "unified_diff"}, code_context="def add(a, b):\n    return a - b\n"
+    )
+    response = "--- a.py\n+++ b.py\n@@\n-    return a * b\n+    return a + b\n"
+    result = CodeEvaluator().evaluate(response, case)
+    assert result.passed is False
+    assert result.checks == {"response_not_empty": True, "diff_applies": False}

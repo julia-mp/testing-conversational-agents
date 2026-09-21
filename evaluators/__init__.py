@@ -5,6 +5,7 @@ from .containment_evaluator import ContainmentEvaluator
 from .code_evaluator import CodeEvaluator
 from .structural import StructuralEvaluator
 from .format_evaluator import FormatEvaluator
+from .preservation_evaluator import PreservationEvaluator
 from .length_evaluator import LengthEvaluator
 from .set_recall_evaluator import SetRecallEvaluator
 from .tool_call_evaluator import ToolCallEvaluator
@@ -15,6 +16,7 @@ EVALUATORS: list[BaseEvaluator] = [
     CodeEvaluator(),
     StructuralEvaluator(),
     FormatEvaluator(),
+    PreservationEvaluator(),
     LengthEvaluator(),
     SetRecallEvaluator(),
     ToolCallEvaluator(),

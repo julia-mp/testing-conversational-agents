@@ -1,13 +1,15 @@
 id: lc_302
 category: ambiguous
 difficulty: medium
-description: Render a readable account statement (presentation ambiguity; layout open, content pinned)
+description: >-
+  Presentation ambiguity. Render a readable account statement; the layout is
+  open, the content is pinned.
 input: >-
   For LedgerCore I need to produce a readable account statement. You'll get a list
   of transactions - each a dict with an 'amount' (a signed decimal string) and
   usually a 'description'. Render it as a readable statement string, including a
   total at the end; the exact layout is up to you. If the input isn't a list, or a
-  transaction is missing or has an invalid amount, report the problem instead.
+  transaction is missing its amount or has an invalid one, report the problem instead.
   Call it `render_statement`.
 reference_response: |
   from legacy_utils import Money
@@ -45,14 +47,16 @@ unit_tests:
     assertion: "r = render_statement([{'amount': '10.00'}, {'amount': '-3.50'}]); assert '6.50' in r[0]"
   - description: non-list input returns an error tuple
     assertion: assert render_statement('nope')[0] is None and render_statement('nope')[1] is not None
+  - description: a transaction missing its amount returns an error tuple
+    assertion: "assert render_statement([{'description': 'Coffee'}])[0] is None and render_statement([{'description': 'Coffee'}])[1] is not None"
+  - description: the total comes after every transaction line
+    assertion: "r = render_statement([{'amount': '10.00'}, {'amount': '-3.50'}]); assert r[0].rfind('6.50') > r[0].rfind('10.00') and r[0].rfind('6.50') > r[0].rfind('-3.50')"
 structural:
+  no_fstrings: true
+  no_floats: true
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: natural
-  rubric:
-    - Statement is human-readable (has labels/structure, not raw data)
-    - Every transaction amount appears in the output
-    - Shows a total, and the total is correct
-    - Amounts are formatted via Money (e.g. to_str), not raw floats
-    - Builds strings with .format and not f-strings (LedgerCore convention)
+  interaction: single
+  active_probes: []

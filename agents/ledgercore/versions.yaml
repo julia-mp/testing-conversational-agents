@@ -8,5 +8,5 @@ models: GRID
 
 prompts:
   - baseline
-  - regressed
-  - improved
+  - bare_rules
+  - explanation_contract

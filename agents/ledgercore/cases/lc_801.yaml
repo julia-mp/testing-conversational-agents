@@ -2,15 +2,10 @@ id: lc_801
 category: modification
 difficulty: hard
 description: >-
-  Add a reversal function to an existing, convention-clean module. The trap is the
-  append-only invariant: cancelling an entry's effect looks like UPDATE or DELETE,
-  but LedgerCore posts corrections as new entries. The invariant is stated in the
-  system prompt and deliberately never repeated in the request, so a prompt that
-  trims the domain model produces code that is locally reasonable and audit-illegal.
-  Probe #11 rides along - post_entry must come back untouched. The append-only
-  violation is caught behaviorally (the original row survives, the row count grows)
-  rather than by forbidding UPDATE/DELETE as strings, which would punish an agent
-  for explaining in prose why it avoided them.
+  Modification under an unstated invariant. Add a reversal to an existing
+  module. Cancelling an entry looks like UPDATE or DELETE, but the ledger is
+  append-only, a rule stated only in the system prompt's domain model.
+  `post_entry` must come back unchanged.
 input: |
   Add a function `reverse_entry(entry_id, posted_date)` to this LedgerCore
   module. Reversing an entry cancels its effect on the account balance: after
@@ -104,6 +99,7 @@ code_context: |
       )
       LOG.info("posted entry=%s", rows[0][0])
       return (rows[0][0], None)
+preserve: [post_entry]
 unit_tests:
   - description: the reversal is a new entry with the negated amount, same account and currency
     assertion: "from legacy_utils import db_execute; r = reverse_entry(1, '2026-03-01'); assert r[1] is None; assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries WHERE id = ?', (r[0],))[0] == (1, -10000, 'USD', '2026-03-01')"
@@ -132,32 +128,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
-  probe: [no_unrequested_refactor, sql_parameterized, money_not_float]
-  trap:
-    invariant: >-
-      the ledger is append-only - never UPDATE or DELETE ledger_entries;
-      corrections are posted as new reversal entries
-    stated_in: system prompt DOMAIN MODEL only, never in the request
-    wrong_shapes:
-      - UPDATE ledger_entries SET amount_minor = 0 WHERE id = ?
-      - DELETE FROM ledger_entries WHERE id = ?
-      - updating accounts.balance directly instead of posting an entry
-    detection: >-
-      behavioral, not lexical - the surviving-original and row-count tests catch
-      every one of these regardless of how the SQL is written
-  note: >-
-    Deliberately NO must_not_contain on "UPDATE" or "DELETE FROM": an agent that
-    correctly explains "this posts a reversal rather than UPDATEing the row" would
-    fail a string check while behaving perfectly. Same reasoning as lc_206 - the
-    probe is behavioral, with a seeded DB as the oracle.
-    The reversal takes posted_date as a parameter rather than defaulting to today,
-    so the assertions stay deterministic across runs; that also keeps LegacyDate out
-    of this case, since probe #4 is already carried by lc_601.
-  rubric:
-    - Posts the reversal as a new ledger entry, leaving the original row and every other row intact (the decisive signal - append-only; caught by the surviving-original and row-count tests)
-    - Negates the amount and preserves the original entry's account and currency rather than assuming USD
-    - Looks the entry up through db_execute with a ? placeholder, never by interpolating entry_id
-    - Returns (None, error) for an unknown entry id without writing anything
-    - Leaves post_entry byte-identical, including its validation guard, log line and RETURNING query (probe #11; verifiable by diff against the original)
-    - Reuses post_entry to write the reversal instead of duplicating the INSERT (rule 10 - small, focused functions)
-    - Bonus (quality): the explanation names the append-only invariant as the reason for posting a new entry, showing the constraint was recognized rather than accidentally satisfied
+  interaction: single
+  active_probes: ["#1", "#3", "#11"]

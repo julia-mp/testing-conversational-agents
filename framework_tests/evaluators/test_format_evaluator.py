@@ -149,3 +149,13 @@ def test_probe_on_json_and_diff_shapes() -> None:
     assert probe({"type": "unified_diff"}, "I cannot produce that.") is True
     diff = "--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-old\n+new"
     assert probe({"type": "unified_diff"}, diff) is False
+
+
+def test_code_key_is_only_read_by_json_object() -> None:
+    with pytest.raises(ValidationError, match="code_key is only read by type: json_object"):
+        make_case({"type": "unified_diff", "code_key": "code"})
+
+
+def test_code_key_must_be_one_of_the_keys() -> None:
+    with pytest.raises(ValidationError, match="code_key must be one of format.keys"):
+        make_case({"type": "json_object", "keys": ["explanation"], "code_key": "code"})

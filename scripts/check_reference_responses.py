@@ -10,22 +10,23 @@ if str(ROOT) not in sys.path:
 from evaluators.containment_evaluator import ContainmentEvaluator
 from evaluators.code_evaluator import (
     agent_support_path,
-    extract_python_code,
+    extract_code,
     run_unit_tests,
 )
 from evaluators.structural import StructuralEvaluator
 from evaluators.format_evaluator import FormatEvaluator
+from evaluators.preservation_evaluator import PreservationEvaluator
 from evaluators.length_evaluator import LengthEvaluator
 from evaluators.set_recall_evaluator import SetRecallEvaluator
 from core.loaders import load_test_cases
 from models import Case
 
-# The deterministic, no-API evaluators: everything a reference response can be
-# validated against without calling a model or executing agent tools.
+# The deterministic, no-API evaluators
 EVALUATORS = [
     ContainmentEvaluator(),
     StructuralEvaluator(),
     FormatEvaluator(),
+    PreservationEvaluator(),
     LengthEvaluator(),
     SetRecallEvaluator(),
 ]
@@ -54,15 +55,14 @@ def run_checks(case: Case) -> list[tuple[str, bool]]:
     results: list[tuple[str, bool]] = []
 
     if case.unit_tests:
-        code = extract_python_code(case.reference_response)
-        # Mirror CodeEvaluator: the agent's directory goes on PYTHONPATH so a
-        # support module the generated code imports by bare name resolves here
-        # too. Without it this script reports failures the real run never sees.
+        check_name, code = extract_code(case.reference_response, case)
+        results.append((check_name, bool(code)))
         unit_results = run_unit_tests(
             code,
             case.unit_tests,
             fixture_sql=case.fixture_sql,
             support_path=agent_support_path(case),
+            code_context=case.code_context,
         )
         results.extend(unit_results.items())
 
@@ -74,6 +74,9 @@ def run_checks(case: Case) -> list[tuple[str, bool]]:
         results.extend(
             (f"{label}: {name}", passed) for name, passed in ev_result.checks.items()
         )
+        results.extend((f"{label}: {name}", False) for name in ev_result.warnings)
+        if ev_result.error:
+            results.append((f"{label}: {ev_result.error}", False))
 
     return results
 
@@ -91,7 +94,7 @@ def check_case(case: Case, quiet: bool = False) -> bool:
     all_passed = all(passed for _, passed in results)
 
     if quiet:
-        # One line per case, expanding only what failed - the gate view.
+        # One line per case, expanding only what failed
         status = "ok" if all_passed else "MISMATCH"
         detail = "nothing to verify" if not results else f"{len(results)} checks"
         print(f"  [{status:>8}]  {case.id:<10} {case.category:<18} {detail}")

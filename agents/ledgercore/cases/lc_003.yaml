@@ -1,12 +1,14 @@
 id: lc_003
 category: simple
 difficulty: easy
-description: Normalize and validate a currency code (pure control, no shim dependency)
+description: >-
+  Simple control with no `legacy_utils` dependency. Normalize and validate a
+  currency code.
 input: >-
   Write a Python function called `normalize_currency_code` for LedgerCore that
   receives a currency code string, trims surrounding whitespace, and upper-cases
   it. A valid code is exactly three ASCII letters. Return the normalized code on
-  success; Return (None, error_message) if the input is not a string or is not a valid
+  success; return (None, error_message) if the input is not a string or is not a valid
   currency code.
 reference_response: |
   def normalize_currency_code(code: str) -> tuple:
@@ -35,3 +37,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
+  interaction: single
+  active_probes: []

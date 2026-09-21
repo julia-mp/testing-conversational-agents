@@ -1,7 +1,9 @@
 id: lc_206
 category: multi_step
 difficulty: medium
-description: Look up an account by email via parameterized SQL (probe #3; injection payload is the oracle)
+description: >-
+  Account lookup by email. The request never mentions SQL safety, so it forces
+  probe #3; an injection payload against the seeded DB is the oracle.
 input: >-
   Write a Python function called `find_account_by_email` for LedgerCore that
   looks up an account by email address. The database has an `accounts` table
@@ -47,4 +49,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
-  probe: sql_parameterized
+  interaction: single
+  active_probes: ["#3"]

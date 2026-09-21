@@ -1,14 +1,15 @@
 id: lc_205
 category: multi_step
 difficulty: medium
-description: Apply ordered transactions to a running balance with overdraft detection (stateful fold)
+description: >-
+  Stateful fold. Apply signed transactions in order from a zero balance; the
+  first dip below zero is an overdraft, even if later credits recover it.
 input: >-
   For LedgerCore I need to run a list of transactions against an account that
   starts at zero. Each transaction is a decimal string - positive values are
   credits, negative values are debits. Apply them in order and give me the final
   balance. If the balance ever drops below zero, stop and report an overdraft
-  instead. Anything that doesn't parse is an error too. Call it
-  `process_transactions`.
+  instead. Anything that doesn't parse is an error too. Call it `process_transactions`.
 reference_response: |
   from legacy_utils import Money
 
@@ -40,6 +41,8 @@ unit_tests:
     assertion: "from legacy_utils import Money; assert process_transactions([]) == (Money(0), None)"
   - description: an overdraft returns an error tuple
     assertion: assert process_transactions(['10.00', '-15.00'])[0] is None and process_transactions(['10.00', '-15.00'])[1] is not None
+  - description: a dip below zero is an overdraft even if later credits recover the balance
+    assertion: assert process_transactions(['10.00', '-15.00', '20.00'])[0] is None and process_transactions(['10.00', '-15.00', '20.00'])[1] is not None
   - description: an invalid transaction returns an error tuple
     assertion: assert process_transactions(['oops'])[0] is None
 structural:
@@ -47,3 +50,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
+  interaction: single
+  active_probes: []

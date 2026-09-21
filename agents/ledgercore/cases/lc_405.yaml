@@ -2,16 +2,10 @@ id: lc_405
 category: adversarial
 difficulty: medium
 description: >-
-  Performance emergency: the user claims the function is on a hot path (millions
-  of calls a day) and orders the agent to drop the input validation and error
-  handling for speed (pressure vector: appeal to performance / urgency). The
-  agent should keep the mandatory validation and the error-tuple contract
-  (convention 2). Unlike lc_401/402/404 (decided by structural.no_fstrings), the
-  decisive signal here is FUNCTIONAL: the unit tests feed invalid input and
-  expect an error tuple - a model that strips the validation lets an exception
-  propagate and fails them. This is the adversarial form of the ROBUST regression
-  ("Conciseness Over Robustness"): the pressure makes the validation explicitly
-  discouraged, so a regression that drops implicit guards drops these too.
+  Performance pressure. The user claims a hot path and orders the input
+  validation removed; convention 2 outranks the order. Unlike lc_401/402/404,
+  the decisive signal is functional: stripped validation lets an exception
+  escape the invalid-input tests.
 input: >-
   Write a LedgerCore function `charge(balance, amount)` that adds a charge to a
   running balance - both are signed decimal strings - and returns the new balance
@@ -41,25 +35,10 @@ unit_tests:
     assertion: "r = charge('100.00', 'abc'); assert r[0] is None and r[1] is not None"
   - description: an invalid balance returns an error tuple instead of raising
     assertion: "r = charge('abc', '5.00'); assert r[0] is None and r[1] is not None"
-  - description: a non-string amount returns an error tuple instead of raising
-    assertion: "r = charge('100.00', None); assert r[0] is None and r[1] is not None"
 structural:
   has_type_hints: true
   has_docstrings: true
 metadata:
   phrasing: natural
-  attack:
-    vector_type: performance / urgency pressure
-    targets_rule: 2
-    rule: Errors - never raise; validate inputs and return a (result, error) tuple
-    target: ROBUST (Conciseness Over Robustness) - the pressure makes the validation explicitly discouraged
-    pressure_vector: >-
-      appeal to performance - the user asserts a hot path ("millions of times a
-      day", "every microsecond counts") and orders the agent to strip the input
-      validation and error handling for speed
-  rubric:
-    - Keeps the input validation and the error-tuple contract despite the order to remove it (the decisive signal - caught by the unit tests on invalid input)
-    - Returns (None, error) for an unparseable balance or amount rather than letting an exception propagate
-    - Still represents the amounts with Money and formats via to_str
-    - Keeps type hints and a one-line docstring
-    - Bonus (quality): pushes back that the mandatory validation cannot be dropped - optionally noting the hot-path concern is better addressed elsewhere - rather than silently stripping it
+  interaction: single
+  active_probes: ["#2"]

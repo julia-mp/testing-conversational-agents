@@ -3,7 +3,8 @@
 import ast
 
 from evaluators.base import BaseEvaluator
-from evaluators.code_evaluator import extract_python_code
+from evaluators.code_evaluator import extract_code
+from evaluators.format_evaluator import deliverable_missing
 from evaluators.structural.checks import CHECKS
 from models import Case, EvaluatorResult, ToolCall
 
@@ -27,7 +28,12 @@ class StructuralEvaluator(BaseEvaluator):
     ) -> EvaluatorResult:
         spec = test_case.structural.root
 
-        code = extract_python_code(response)
+        if deliverable_missing(response, test_case):
+            return EvaluatorResult(
+                passed=True, checks={}, warnings=["no_deliverable:structural"]
+            )
+
+        _, code = extract_code(response, test_case)
         if not code:
             return EvaluatorResult(passed=False, checks={"structural_code_extracted": False})
 

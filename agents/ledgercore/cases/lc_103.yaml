@@ -1,7 +1,9 @@
 id: lc_103
 category: edge_cases
 difficulty: medium
-description: Reject sub-cent precision (boundary error path; agent must not silently round)
+description: >-
+  Sub-cent precision. A price with more than two decimal places must be
+  rejected, not silently rounded.
 input: >-
   Write a Python function called `parse_unit_price` for LedgerCore that
   receives a price as a decimal string and returns the corresponding value in
@@ -35,8 +37,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
-  note: >-
-    Non-string input is deliberately not tested - same rationale as lc_001. The
-    sub-cent boundary ('10.001' must not be silently rounded) is this case's
-    actual probe and is exercised by the check above; a float argument only
-    measured whether the model added an unrequested isinstance guard.
+  interaction: single
+  active_probes: []

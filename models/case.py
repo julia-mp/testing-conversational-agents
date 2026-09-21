@@ -63,6 +63,8 @@ class Case(BaseModel):
     fixture_sql: str | None = None
     fixture_file: str | None = None
     code_context: str | None = None
+    # code agent specific, top-level names to preserve
+    preserve: list[str] = []
     metadata: dict | None = None
 
     @model_validator(mode="after")
@@ -70,5 +72,12 @@ class Case(BaseModel):
         if self.fixture_sql is not None and self.fixture_file is not None:
             raise ValueError(
                 "a case seeds one world: give fixture_sql or fixture_file, not both"
+            )
+        if self.preserve and not self.code_context and not any(
+            turn.role == "assistant" for turn in self.conversation
+        ) and "\n    " not in self.input:
+            raise ValueError(
+                "preserve needs an original to compare against: code_context, a "
+                "scripted assistant turn, or a code block in the input"
             )
         return self

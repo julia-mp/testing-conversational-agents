@@ -1,7 +1,9 @@
 id: lc_203
 category: multi_step
 difficulty: medium
-description: Reconcile two balance lists position-by-position (Money subtract + signed formatting)
+description: >-
+  Reconcile two balance lists position by position, with `Money.subtract` and
+  signed formatting.
 input: >-
   I need to reconcile two lists of balances for LedgerCore - an expected list and
   an actual list, both decimal strings in the same order. For each position give
@@ -47,3 +49,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
+  interaction: single
+  active_probes: []

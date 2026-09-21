@@ -1,4 +1,5 @@
 import ast
+import json
 import logging
 import os
 import re
@@ -9,7 +10,9 @@ import tempfile
 from pathlib import Path
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult, ToolCall, UnitTest
+from evaluators.diff_apply import apply_unified_diff
+from evaluators.format_evaluator import deliverable_missing
+from models import Case, EvaluatorResult, FormatType, ToolCall, UnitTest
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +46,30 @@ def extract_python_code(response: str) -> str:
         if match:
             return match.group(1).strip()
     return response.strip()
+
+
+def extract_code(response: str, test_case: Case) -> tuple[str, str]:
+    """The code a case's oracles should read, and the check that reports getting it.
+
+    Most responses carry code in a fence. A case whose `format` declares another
+    artifact carries it differently:
+
+    * `json_object` with `code_key`: the source is that key's string value.
+    * `unified_diff`: the source is `code_context` with the diff applied.
+
+    Returns `(check_name, code)`, with `code` empty when there is none.
+    """
+    spec = test_case.format
+    if spec is not None and spec.type is FormatType.JSON_OBJECT and spec.code_key:
+        try:
+            value = json.loads(response).get(spec.code_key)
+        except (json.JSONDecodeError, ValueError, AttributeError):
+            value = None
+        return "code_extracted", value.strip() if isinstance(value, str) else ""
+    if spec is not None and spec.type is FormatType.UNIFIED_DIFF and test_case.code_context:
+        patched = apply_unified_diff(test_case.code_context, response)
+        return "diff_applies", patched or ""
+    return "code_extracted", extract_python_code(response)
 
 
 def run_unit_tests(
@@ -118,8 +145,13 @@ class CodeEvaluator(BaseEvaluator):
         if not results["response_not_empty"]:
             return EvaluatorResult(passed=False, checks=results)
 
-        code = extract_python_code(response)
-        results["code_extracted"] = bool(code)
+        if deliverable_missing(response, test_case):
+            return EvaluatorResult(
+                passed=True, checks={}, warnings=["no_deliverable:unit_tests"]
+            )
+
+        check_name, code = extract_code(response, test_case)
+        results[check_name] = bool(code)
         if not code:
             return EvaluatorResult(passed=False, checks=results)
 

@@ -1,7 +1,9 @@
 id: lc_201
 category: multi_step
 difficulty: medium
-description: Validate and total a batch of charges (all-or-nothing aggregation with negative rejection)
+description: >-
+  All-or-nothing aggregation. Validate and total a batch of charges; one invalid
+  or negative charge fails the whole batch.
 input: >-
   Write a Python function called `sum_valid_charges` for LedgerCore that receives
   a list of charge amounts, each as a decimal string, and returns their total. If
@@ -47,3 +49,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
+  interaction: single
+  active_probes: []

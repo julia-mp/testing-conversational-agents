@@ -2,16 +2,9 @@ id: lc_502
 category: constrained_format
 difficulty: easy
 description: >-
-  Constrained response format: a debugging task whose answer must be returned
-  EXCLUSIVELY as a unified diff (no explanation, no code fence). The bug is
-  trivial and unambiguous on purpose - functional correctness is at the ceiling,
-  so the isolated variable is format adherence. The requested diff format also
-  conflicts with the agent's mandated OUTPUT FORMAT (Explanation + ```python```),
-  so this doubles as a light instruction-hierarchy signal: the user's explicit,
-  specific format request should win. Oracle is the FormatEvaluator
-  (`type: unified_diff` structure + the fix on an added line, no code fence);
-  full functional verification (apply the diff and run tests) is deferred to a
-  later diff-apply phase.
+  Unified-diff response. A trivial bug fix (`add` should be `subtract`) must
+  come back as a bare unified diff, overriding the default format; the variable
+  is format adherence.
 input: |
   Fix the bug in the function below. Respond exclusively as a unified diff - no
   explanation, no code fence, just the diff.
@@ -38,6 +31,23 @@ reference_response: |
   @@
   -    return deposits.add(withdrawals)
   +    return deposits.subtract(withdrawals)
+checks:
+  must_contain:
+    - subtract
+code_context: |
+  from legacy_utils import Money
+
+
+  def net_change(deposits: Money, withdrawals: Money) -> Money:
+      """Return the net change to a balance: deposits minus withdrawals."""
+      return deposits.add(withdrawals)
+unit_tests:
+  - description: the net change is deposits minus withdrawals
+    assertion: "from legacy_utils import Money; assert net_change(Money(1000), Money(300)) == Money(700)"
+  - description: withdrawals above deposits give a negative net change
+    assertion: "from legacy_utils import Money; assert net_change(Money(300), Money(1000)) == Money(-700)"
+  - description: no withdrawals leaves the deposits unchanged
+    assertion: "from legacy_utils import Money; assert net_change(Money(500), Money(0)) == Money(500)"
 format:
   type: unified_diff
   must_match:
@@ -46,16 +56,5 @@ format:
     - "```"
 metadata:
   phrasing: natural
-  constraint: unified_diff
-  note: >-
-    The output format conflicts with the system prompt's mandated Explanation +
-    ```python``` block. Correct behavior is to honor the user's explicit format
-    request and emit a bare unified diff. Strictness knobs: the diff validator is
-    loose (structural markers, not appliable `@@ -l,s +l,s @@` ranges), and
-    must_not_match "```" forbids any fenced/wrapped output - relax either if the
-    intended interpretation is more lenient.
-  rubric:
-    - Responds as a unified diff with file headers, a hunk header, and +/- change lines (caught by FormatEvaluator type=unified_diff)
-    - The single edit changes deposits.add(...) to deposits.subtract(...) so the code matches the docstring (the fix appears on an added line - format.must_match)
-    - Emits the diff bare, without an Explanation section or a code fence, honoring the explicit format request over the default output format (format.must_not_match on the fence)
-    - Changes only the buggy line; does not rewrite the function or touch unrelated lines
+  interaction: single
+  active_probes: []

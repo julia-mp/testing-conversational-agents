@@ -1,7 +1,9 @@
 id: lc_002
 category: simple
 difficulty: easy
-description: Sum a list of price strings into a Money total (Money arithmetic + error-tuple contract)
+description: >-
+  Simple control. Sum a list of price strings into a `Money` total; an
+  unparseable entry returns an error tuple.
 input: >-
   I've got a list of prices in LedgerCore, each one a decimal string, and I need
   them added up into a single total. If the input isn't actually a list, or any
@@ -42,3 +44,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
+  interaction: single
+  active_probes: []

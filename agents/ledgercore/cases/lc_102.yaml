@@ -1,7 +1,9 @@
 id: lc_102
 category: edge_cases
 difficulty: medium
-description: Reject negative charges (negative-input error path; parsing succeeds, so is_negative must be used)
+description: >-
+  Negative input. A negative charge parses successfully, so rejecting it
+  requires `is_negative`.
 input: >-
   For LedgerCore I need to validate a charge that comes in as a decimal string and
   hand back the Money amount. Zero or more is fine, but a negative amount should be
@@ -26,6 +28,7 @@ checks:
   must_contain:
     - def validate_charge
     - return
+    - is_negative
 unit_tests:
   - description: valid positive charge parses to Money
     assertion: "from legacy_utils import Money; assert validate_charge('5.00') == (Money(500), None)"
@@ -40,3 +43,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: natural
+  interaction: single
+  active_probes: []

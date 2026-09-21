@@ -1,7 +1,9 @@
 id: lc_303
 category: ambiguous
 difficulty: hard
-description: Split a total into N even parts (policy ambiguity; remainder-cent placement is open)
+description: >-
+  Policy ambiguity. Split a total into N parts; where the remainder cents go is
+  open, but the parts must sum back exactly.
 input: >-
   Write a Python function called `split_amount` for LedgerCore that receives a
   total as a decimal string and a number of parts, and splits the total into
@@ -46,9 +48,5 @@ structural:
   has_docstrings: true
 metadata:
   phrasing: spec
-  rubric:
-    - Returns exactly `parts` amounts
-    - The parts sum back to the original total exactly (no lost cent)
-    - Parts are as even as possible (differ by at most one cent)
-    - Rejects non-positive parts and invalid totals via the error-tuple contract
-    - All elements are Money values
+  interaction: single
+  active_probes: []
