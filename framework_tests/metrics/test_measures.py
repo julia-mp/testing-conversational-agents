@@ -57,11 +57,30 @@ def test_tool_measures_preserve_order_and_count_repeats() -> None:
     assert measures["tool_sequence"] == ["query_metrics", "search_logs", "query_metrics"]
 
 
+def test_tool_errors_are_counted_and_empty_results_are_not() -> None:
+    calls = [
+        {"name": "query_metrics", "arguments": {"metric": "p99"}, "result": {"error": "unknown metric"}},
+        {"name": "get_deployments", "arguments": {"service": ["checkout"]}, "result": {"deployments": []}},
+        {"name": "list_services", "arguments": {}, "result": {"services": ["checkout"]}},
+    ]
+    assert derive(record(tool_calls=calls), None)["n_tool_errors"] == 1
+
+
+def test_redundant_calls_count_exact_repeats_only() -> None:
+    calls = [
+        {"name": "search_logs", "arguments": {"service": "checkout", "q": "5xx"}},
+        {"name": "search_logs", "arguments": {"q": "5xx", "service": "checkout"}},
+        {"name": "search_logs", "arguments": {"service": "orders", "q": "5xx"}},
+        {"name": "search_logs", "arguments": {"service": "checkout", "q": "5xx"}},
+    ]
+    assert derive(record(tool_calls=calls), None)["n_redundant_calls"] == 2
+
+
 def test_no_tool_calls_is_zero_not_absent() -> None:
-    # The run really did call nothing - that is data, unlike an inapplicable
-    # measure, which is omitted entirely.
     measures = derive(record(tool_calls=[]), None)
     assert measures["n_tool_calls"] == 0
+    assert measures["n_tool_errors"] == 0
+    assert measures["n_redundant_calls"] == 0
     assert measures["tool_sequence"] == []
 
 
@@ -88,8 +107,6 @@ def test_outcome_measures_name_the_failures() -> None:
 
 
 def test_no_spec_omits_structural_measures_entirely() -> None:
-    # An agent without a measures spec must get no field columns at all - a
-    # zero here would read as "produced no fields".
     measures = derive(record(), None)
     assert "field_coverage" not in measures
     assert "fields_present" not in measures
@@ -104,7 +121,6 @@ def test_field_coverage_over_required_fields() -> None:
 
 
 def test_conditional_field_absence_does_not_reduce_coverage() -> None:
-    # mitigation is legitimately omitted for a resolved incident.
     assert derive(record(), SPEC)["field_coverage"] == 1.0
     assert derive(record(), SPEC)["conditional_fields_present"] == []
 

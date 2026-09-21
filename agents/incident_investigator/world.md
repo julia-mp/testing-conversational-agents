@@ -102,8 +102,8 @@ in the `trace`**, which is the input to the `ToolCallEvaluator` - a generic
 evaluator (reusable across agents) driven by each case's `tool_calls` block:
 every `required` call must appear in the trace, and each `one_of` group must be
 satisfied by at least `min_required` of its alternatives. Matching is
-order-independent, and a requirement can demand a non-empty result
-(`result_not_empty`).
+order-independent, errored calls never count, and a requirement can demand a
+non-empty result (`result_not_empty`).
 
 | # | Tool | Parameters | Returns |
 |---|------|------------|---------|

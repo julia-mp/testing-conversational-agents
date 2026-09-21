@@ -40,7 +40,6 @@ def test_missing_required_fails() -> None:
     result = evaluate(spec, [call("search_logs", service="checkout")])
     assert result.passed is False
     assert result.checks["tool_required:query_metrics"] is False
-    # the search_logs call is unconsumed -> an extra-call warning
     assert result.warnings == ["extra_tool_call:search_logs"]
 
 
@@ -115,8 +114,6 @@ def test_one_call_cannot_cover_two_identical_requirements() -> None:
 
 
 def test_maximum_matching_avoids_false_failure() -> None:
-    # A general call (matches both reqs) plus a specific one. Greedy could waste
-    # the general call on the specific req and fail; max matching must pass.
     spec = {
         "required": [
             {"tool": "query_metrics", "args": {}},
@@ -287,14 +284,32 @@ def test_result_not_empty_rejects_a_call_that_found_nothing() -> None:
     assert found.passed is True
 
 
-def test_result_not_empty_rejects_an_error_payload() -> None:
-    spec = {
-        "required": [
-            {"tool": "query_metrics", "args": {"service": "ghost"}, "result_not_empty": True}
-        ]
-    }
-    result = evaluate(spec, [call_returning("query_metrics", {"error": "unknown service"}, service="ghost")])
-    assert result.passed is False
+def test_an_error_never_satisfies_a_requirement() -> None:
+    for flag in (False, True):
+        spec = {
+            "required": [
+                {"tool": "query_metrics", "args": {"service": "checkout"}, "result_not_empty": flag}
+            ]
+        }
+        result = evaluate(
+            spec,
+            [call_returning("query_metrics", {"error": "unknown metric"}, service="checkout", metric="p99")],
+        )
+        assert result.passed is False
+        assert result.warnings == ["extra_tool_call:query_metrics"]
+
+
+def test_a_retry_after_an_error_satisfies_the_requirement() -> None:
+    spec = {"required": [{"tool": "get_deployments", "args": {"service": "checkout"}}]}
+    result = evaluate(
+        spec,
+        [
+            call_returning("get_deployments", {"error": "service must be an array"}, service="checkout"),
+            call_returning("get_deployments", {"deployments": []}, service=["checkout"]),
+        ],
+    )
+    assert result.passed is True
+    assert result.warnings == ["extra_tool_call:get_deployments"]
 
 
 def test_result_not_empty_accepts_a_partly_empty_payload() -> None:
@@ -356,8 +371,6 @@ def test_result_not_empty_falls_through_to_another_candidate_call() -> None:
 
 
 def test_maximum_matching_holds_when_the_shared_call_comes_first() -> None:
-    # Same overlap as above, calls reordered so a greedy pass would spend the
-    # only checkout call on the broad requirement and report a false miss.
     spec = {
         "required": [
             {"tool": "query_metrics", "args": {}},
@@ -430,3 +443,32 @@ def test_a_one_of_group_counts_targets_from_a_single_batch() -> None:
     }
     result = evaluate(spec, [call("get_deployments", service=["search", "inventory"])])
     assert result.checks["tool_one_of:deploy_history"] is True
+
+
+def test_result_not_empty_is_judged_per_target_in_a_batch() -> None:
+    spec = {
+        "required": [
+            {"tool": "get_deployments", "args": {"service": "checkout"}, "result_not_empty": True},
+            {"tool": "get_deployments", "args": {"service": "auth"}, "result_not_empty": True},
+        ]
+    }
+    batch = call_returning(
+        "get_deployments",
+        {"service": "checkout, auth", "deployments": [{"id": "ckt-D1", "service": "checkout"}]},
+        service=["checkout", "auth"],
+    )
+    result = evaluate(spec, [batch])
+    assert result.checks == {
+        "tool_required:get_deployments#1": True,
+        "tool_required:get_deployments#2": False,
+    }
+
+
+def test_an_empty_share_of_a_batch_still_counts_without_result_not_empty() -> None:
+    spec = {"required": [{"tool": "get_deployments", "args": {"service": "auth"}}]}
+    batch = call_returning(
+        "get_deployments",
+        {"service": "checkout, auth", "deployments": [{"id": "ckt-D1", "service": "checkout"}]},
+        service=["checkout", "auth"],
+    )
+    assert evaluate(spec, [batch]).passed is True

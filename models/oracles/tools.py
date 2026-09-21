@@ -11,7 +11,7 @@ class RequiredToolCall(BaseModel):
     `args` checks only the keys listed; each value is a scalar (exact,
     case-insensitive) or `{any_of: [...]}` (passes if any candidate is a
     case-insensitive substring). `result_not_empty` also requires the call to
-    have returned something.
+    have returned something; an errored call never satisfies.
     """
 
     model_config = ConfigDict(extra="forbid")

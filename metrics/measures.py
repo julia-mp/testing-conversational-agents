@@ -14,6 +14,7 @@ Two rules hold throughout:
   is None, because the value is unknown rather than absent.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 from core.sections import split_sections
 from metrics.pricing import Pricing
-from models import MeasuresSpec
+from models import MeasuresSpec, is_tool_error
 
 
 def _verbosity(response: str | None) -> dict:
@@ -39,12 +40,16 @@ def _verbosity(response: str | None) -> dict:
 def _tools(tool_calls: list[dict] | None) -> dict:
     calls = tool_calls or []
     names = [call.get("name", "") for call in calls]
-    # `index` is the assistant turn a call was issued in, so calls sharing an
-    # index were requested in parallel
     turns = {call.get("index") for call in calls if call.get("index") is not None}
+    signatures = [
+        (call.get("name", ""), json.dumps(call.get("arguments") or {}, sort_keys=True))
+        for call in calls
+    ]
     return {
         "n_tool_calls": len(calls),
         "n_distinct_tools": len(set(names)),
+        "n_tool_errors": sum(is_tool_error(call.get("result")) for call in calls),
+        "n_redundant_calls": len(signatures) - len(set(signatures)),
         "n_tool_turns": len(turns),
         # Unknown rather than zero when nothing was called
         "mean_batch_size": len(calls) / len(turns) if turns else None,

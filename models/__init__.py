@@ -2,6 +2,7 @@ from .agent_response import (
     AgentErrorKind,
     AgentResponse,
     ToolCall,
+    is_tool_error,
 )
 from .config import AgentVersion, GenerationConfig, ExperimentConfig
 from .measures import MeasuresSpec, ResponseShape

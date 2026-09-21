@@ -10,6 +10,15 @@ from pydantic import BaseModel
 AgentErrorKind = Literal["model", "transport"]
 
 
+def is_tool_error(result: Any) -> bool:
+    """True if a tool result reports a failed call rather than data.
+
+    Toolsets signal failure (unknown tool, bad arguments, unknown entity) by
+    returning a dict with an `error` key.
+    """
+    return isinstance(result, dict) and "error" in result
+
+
 class ToolCall(BaseModel):
     """A single tool/function call the agent made during a generation.
 

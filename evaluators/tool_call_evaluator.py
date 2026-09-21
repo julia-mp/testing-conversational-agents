@@ -2,7 +2,14 @@ from collections import Counter
 from typing import Any
 
 from evaluators.base import BaseEvaluator
-from models import Case, EvaluatorResult, RequiredToolCall, ToolCall, ToolCallGroup
+from models import (
+    Case,
+    EvaluatorResult,
+    RequiredToolCall,
+    ToolCall,
+    ToolCallGroup,
+    is_tool_error,
+)
 
 
 def _arg_matches(constraint: Any, actual: Any) -> bool:
@@ -24,8 +31,6 @@ def _arg_matches(constraint: Any, actual: Any) -> bool:
 
 def _result_is_empty(result: Any) -> bool:
     if isinstance(result, dict):
-        if "error" in result:
-            return True
         payloads = [v for v in result.values() if isinstance(v, list)]
         return bool(payloads) and not any(payloads)
     if isinstance(result, (list, str)):
@@ -34,9 +39,14 @@ def _result_is_empty(result: Any) -> bool:
 
 
 def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
-    """True if one actual call meets a requirement: same tool, every constrained
-    arg present and matching, and a non-empty result when asked for."""
-    if call.name != required.tool:
+    """True if one actual call meets a requirement: same tool, no error, every
+    constrained arg present and matching, and a non-empty result when asked for.
+
+    An error and an empty result are different outcomes. An errored call never
+    ran its query, so it never counts. An empty result is often the finding
+    itself, so it counts unless `result_not_empty` says the check asserts that something was found.
+    """
+    if call.name != required.tool or is_tool_error(call.result):
         return False
     if not all(
         key in call.arguments and _arg_matches(constraint, call.arguments[key])
@@ -46,12 +56,40 @@ def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
     return not (required.result_not_empty and _result_is_empty(call.result))
 
 
-def _single_target_readings(arguments: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every one-target reading of an argument dict: one per list member."""
-    readings = [dict(arguments)]
-    for key, value in arguments.items():
+def _narrow_result(result: Any, key: str, target: Any) -> Any:
+    """The part of a batched result that belongs to one target.
+
+    Rows in a list payload that carry `key` are kept only when it names
+    `target`; rows without it cannot be attributed and are kept.
+    """
+    if not isinstance(result, dict) or is_tool_error(result):
+        return result
+
+    def belongs(row: Any) -> bool:
+        return not isinstance(row, dict) or key not in row or _arg_matches(target, row[key])
+
+    return {
+        k: [row for row in v if belongs(row)] if isinstance(v, list) else v
+        for k, v in result.items()
+    }
+
+
+def _single_target_readings(call: ToolCall) -> list[ToolCall]:
+    """Every one-target reading of a call: one per list-argument member, each
+    with its result narrowed to that target."""
+    readings = [call]
+    for key, value in call.arguments.items():
         if isinstance(value, list):
-            readings = [{**r, key: item} for r in readings for item in value]
+            readings = [
+                r.model_copy(
+                    update={
+                        "arguments": {**r.arguments, key: item},
+                        "result": _narrow_result(r.result, key, item),
+                    }
+                )
+                for r in readings
+                for item in value
+            ]
     return readings
 
 
@@ -62,9 +100,9 @@ def _coverage_slots(calls: list[ToolCall]) -> list[tuple[int, ToolCall]]:
     one slot per target and can meet that many requirements
     """
     return [
-        (idx, call.model_copy(update={"arguments": reading}))
+        (idx, reading)
         for idx, call in enumerate(calls)
-        for reading in _single_target_readings(call.arguments)
+        for reading in _single_target_readings(call)
     ]
 
 
