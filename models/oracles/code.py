@@ -1,7 +1,7 @@
 """Oracles read off the code extracted from a response.
 
 `UnitTest` is run by the `CodeEvaluator` against the extracted source;
-`StructuralSpec` is checked against its AST by the `StructuralEvaluator`. Both
+`StaticCheckSpec` is checked against its AST by the `StaticCheckEvaluator`. Both
 skip a response that carries no code at all.
 """
 
@@ -16,8 +16,8 @@ class UnitTest(BaseModel):
     description: str
     assertion: str
 
-class StructuralCheck(StrEnum):
-    """Valid `structural` keys, one per entry of `evaluators.structural.CHECKS`."""
+class StaticCheck(StrEnum):
+    """Valid `static_checks` keys, one per entry of `evaluators.static_checks.CHECKS`."""
 
     NO_FSTRINGS = "no_fstrings"
     NO_DATACLASS = "no_dataclass"
@@ -33,11 +33,11 @@ class StructuralCheck(StrEnum):
 
 #: Checks whose value may be an exemption mapping instead of a bool
 EXEMPTIBLE_CHECKS = frozenset(
-    {StructuralCheck.HAS_TYPE_HINTS, StructuralCheck.HAS_DOCSTRINGS}
+    {StaticCheck.HAS_TYPE_HINTS, StaticCheck.HAS_DOCSTRINGS}
 )
 
-class StructuralExemption(BaseModel):
-    """Names excused from an exemptible structural check.
+class StaticCheckExemption(BaseModel):
+    """Names excused from an exemptible static check.
 
     Written `{except: [_helper]}` in YAML. It exists for debugging/modification
     cases that hand the agent pre-existing, deliberately non-compliant code and
@@ -47,7 +47,7 @@ class StructuralExemption(BaseModel):
 
     excepted: list[str] = Field(alias="except")
 
-class StructuralSpec(RootModel[dict[StructuralCheck, bool | StructuralExemption]]):
+class StaticCheckSpec(RootModel[dict[StaticCheck, bool | StaticCheckExemption]]):
     """AST-level oracle: a mapping of check name -> the value that check reads.
 
     A bare bool is the usual value. Only the checks in `EXEMPTIBLE_CHECKS` accept an
@@ -55,17 +55,17 @@ class StructuralSpec(RootModel[dict[StructuralCheck, bool | StructuralExemption]
     """
 
     @model_validator(mode="after")
-    def _check_entries(self) -> "StructuralSpec":
+    def _check_entries(self) -> "StaticCheckSpec":
         if not self.root:
-            raise ValueError("structural needs at least one check")
+            raise ValueError("static_checks needs at least one check")
         misplaced = sorted(
             name
             for name, value in self.root.items()
-            if isinstance(value, StructuralExemption) and name not in EXEMPTIBLE_CHECKS
+            if isinstance(value, StaticCheckExemption) and name not in EXEMPTIBLE_CHECKS
         )
         if misplaced:
             raise ValueError(
-                f"structural check(s) {', '.join(misplaced)} take a bool, not an "
+                f"static check(s) {', '.join(misplaced)} take a bool, not an "
                 "exemption mapping"
             )
         return self

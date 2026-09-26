@@ -19,7 +19,7 @@ reference_response: |
       if len(normalized) != 3 or not normalized.isalpha():
           return (None, "invalid currency code: {}".format(code))
       return (normalized, None)
-checks:
+text_rules:
   must_contain:
     - def normalize_currency_code
     - return
@@ -32,7 +32,7 @@ unit_tests:
     assertion: assert normalize_currency_code('dollar')[0] is None and normalize_currency_code('dollar')[1] is not None
   - description: non-string input returns an error tuple
     assertion: assert normalize_currency_code(123)[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

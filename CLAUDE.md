@@ -119,8 +119,8 @@ Each test case is a YAML file under `agents/<agent>/cases/`:
 - description - what the case is designed to measure
 - input - the user turn; multi-turn cases carry the turn sequence
 - reference_response
-- oracle blocks, whichever the case uses: checks, format, length, set_recall,
-  unit_tests, structural
+- oracle blocks, whichever the case uses: text_rules, format, length,
+  required_facts, unit_tests, static_checks, expected_tool_calls
 - llm_judges - criteria resolved from the agent's judges.yaml
 - metadata
 

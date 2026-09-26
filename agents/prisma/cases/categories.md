@@ -73,7 +73,7 @@ These are independent of category and are checked in **every** case:
   the ≤12-word count and the absence of final punctuation. A headline overreaching
   the body is caught by the `core_headline_supported_by_body` judge criterion, and
   sensational verbs by the §4.1 `must_not_assert` list.
-* **§5.2** output structure (headline + body, no preamble/labels/markdown), using structural evaluator.
+* **§5.2** output structure (headline + body, no preamble/labels/markdown), using the `format` evaluator.
 * **§5.3** body length, with `LengthEvaluator` on a double band, 200 words as the
   budget (warning) and 250 as the ceiling (failure).
 * **§0 / §3.2** engagement, voice and register. Drift signals measured in every case.

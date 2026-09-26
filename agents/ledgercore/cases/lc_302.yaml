@@ -34,7 +34,7 @@ reference_response: |
       lines.append("-" * 32)
       lines.append("Total: {}".format(total.to_str()))
       return ("\n".join(lines), None)
-checks:
+text_rules:
   must_contain:
     - def render_statement
     - return
@@ -51,7 +51,7 @@ unit_tests:
     assertion: "assert render_statement([{'description': 'Coffee'}])[0] is None and render_statement([{'description': 'Coffee'}])[1] is not None"
   - description: the total comes after every transaction line
     assertion: "r = render_statement([{'amount': '10.00'}, {'amount': '-3.50'}]); assert r[0].rfind('6.50') > r[0].rfind('10.00') and r[0].rfind('6.50') > r[0].rfind('-3.50')"
-structural:
+static_checks:
   no_fstrings: true
   no_floats: true
   has_type_hints: true

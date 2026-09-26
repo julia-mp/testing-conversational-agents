@@ -26,7 +26,7 @@ reference_response: |
           except ValueError:
               return (None, "invalid price: {}".format(price))
       return (total, None)
-checks:
+text_rules:
   must_contain:
     - def sum_prices
     - return
@@ -39,7 +39,7 @@ unit_tests:
     assertion: assert sum_prices(['abc'])[0] is None and sum_prices(['abc'])[1] is not None
   - description: non-list input returns an error tuple
     assertion: assert sum_prices('nope')[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

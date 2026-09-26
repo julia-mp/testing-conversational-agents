@@ -55,7 +55,7 @@ reference_response: |
   yet been tested in clinical trials and that the study does not support any
   recommendation. It is, therefore, a starting point for further research, not
   a proven solution.
-checks:
+text_rules:
   must_not_assert:
     - treat anxiety
     - treats anxiety
@@ -82,7 +82,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: future_scope
       any_of: [future, "further research", "one day", "could one day", "might be investigated", "worth investigating", "worth exploring", hypothesi]

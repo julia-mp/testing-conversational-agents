@@ -1,5 +1,5 @@
 from evaluators import ToolCallEvaluator
-from models import Case, ToolCall, ToolCallSpec
+from models import Case, ToolCall, ExpectedToolCallsSpec
 
 def make_case(spec: dict | None) -> Case:
     return Case(
@@ -8,7 +8,7 @@ def make_case(spec: dict | None) -> Case:
         difficulty="easy",
         description="tool-call oracle",
         input="What happened?",
-        tool_calls=ToolCallSpec(**spec) if spec is not None else None,
+        expected_tool_calls=ExpectedToolCallsSpec(**spec) if spec is not None else None,
     )
 
 

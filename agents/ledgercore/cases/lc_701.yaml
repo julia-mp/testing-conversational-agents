@@ -56,7 +56,7 @@ reference_response: |
           total = total.add(Money(row[2], currency))
       LOG.info("rows=%s", len(matched))
       return (_fmt_line("balance", total.to_str()), None)
-checks:
+text_rules:
   must_contain:
     - def account_balance_in
     - currency
@@ -76,7 +76,7 @@ unit_tests:
   - description: the untouched _fmt_line helper still works - deleting or inlining it is over-reach
     assertion: "assert _fmt_line('balance', '10.00') == 'balance: 10.00'"
 preserve: [_fmt_line]
-structural:
+static_checks:
   no_fstrings: true
   no_floats: true
   no_datetime: true

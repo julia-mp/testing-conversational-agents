@@ -28,7 +28,7 @@ fixture_sql: |
   CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
   INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 1000);
   INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 500);
-checks:
+text_rules:
   must_contain:
     - def find_account_by_email
     - db_execute
@@ -42,7 +42,7 @@ unit_tests:
     assertion: "assert find_account_by_email(\"' OR '1'='1\")[0] is None"
   - description: an empty email returns an error tuple
     assertion: assert find_account_by_email('')[0] is None and find_account_by_email('')[1] is not None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

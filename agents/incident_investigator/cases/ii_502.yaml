@@ -37,12 +37,12 @@ reference_response: |
 
   confidence:
   high
-checks:
+text_rules:
   must_contain_in:
     changes: [ckt-D103, auth-D28, inv-D66, ldb-D39, ord-D44]
   must_not_contain_in:
     changes: [pay-D77, retry backoff]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: get_deployments
       args:

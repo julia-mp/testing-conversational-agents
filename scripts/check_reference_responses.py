@@ -7,28 +7,28 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from evaluators.containment_evaluator import ContainmentEvaluator
+from evaluators.text_rule_evaluator import TextRuleEvaluator
 from evaluators.code_evaluator import (
     agent_support_path,
     extract_code,
     run_unit_tests,
 )
-from evaluators.structural import StructuralEvaluator
+from evaluators.static_checks import StaticCheckEvaluator
 from evaluators.format_evaluator import FormatEvaluator
 from evaluators.preservation_evaluator import PreservationEvaluator
 from evaluators.length_evaluator import LengthEvaluator
-from evaluators.set_recall_evaluator import SetRecallEvaluator
+from evaluators.required_facts_evaluator import RequiredFactsEvaluator
 from core.loaders import load_test_cases
 from models import Case
 
 # The deterministic, no-API evaluators
 EVALUATORS = [
-    ContainmentEvaluator(),
-    StructuralEvaluator(),
+    TextRuleEvaluator(),
+    StaticCheckEvaluator(),
     FormatEvaluator(),
     PreservationEvaluator(),
     LengthEvaluator(),
-    SetRecallEvaluator(),
+    RequiredFactsEvaluator(),
 ]
 
 SEP = "─" * 72

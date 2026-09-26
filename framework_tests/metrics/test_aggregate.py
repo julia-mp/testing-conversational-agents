@@ -320,7 +320,7 @@ def test_check_inventory_rolls_up_by_oracle_family() -> None:
         run(run_number=i, passed=False, checks={
             "format_must_match:^# ": False,
             "format_must_not_match:(?i)study shows": False,
-            "set_recall:scope": True,
+            "required_fact:scope": True,
         })
         for i in (1, 2)
     ]
@@ -328,7 +328,7 @@ def test_check_inventory_rolls_up_by_oracle_family() -> None:
     assert families["format_must_match"]["failed"] == 2
     assert families["format_must_not_match"]["failed"] == 2
     # A family that never failed is absent: this is a review queue, not a census.
-    assert "set_recall" not in families
+    assert "required_fact" not in families
 
 
 def test_evaluator_stats_pass_only_when_all_own_checks_pass() -> None:

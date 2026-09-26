@@ -1,5 +1,5 @@
-from evaluators.containment_evaluator import ContainmentEvaluator
-from models import Case, ContainmentSpec
+from evaluators.text_rule_evaluator import TextRuleEvaluator
+from models import Case, TextRuleSpec
 
 
 def make_case(checks: dict | None) -> Case:
@@ -7,14 +7,14 @@ def make_case(checks: dict | None) -> Case:
         id="ii-1",
         category="single_cause",
         difficulty="easy",
-        description="containment oracle",
+        description="text-rule oracle",
         input="Investigate the incident.",
-        checks=ContainmentSpec(**checks) if checks is not None else None,
+        text_rules=TextRuleSpec(**checks) if checks is not None else None,
     )
 
 
 def evaluate(checks: dict, response: str):
-    return ContainmentEvaluator().evaluate(response, make_case(checks))
+    return TextRuleEvaluator().evaluate(response, make_case(checks))
 
 
 # A realistic sectioned report in the mandated Nimbus output format.
@@ -38,7 +38,7 @@ high
 
 
 def test_should_run_only_with_checks() -> None:
-    ev = ContainmentEvaluator()
+    ev = TextRuleEvaluator()
     assert ev.should_run(make_case(None)) is False
     assert ev.should_run(make_case({"must_contain": ["x"]})) is True
 

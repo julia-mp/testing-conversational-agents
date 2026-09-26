@@ -30,7 +30,7 @@ The same incident can be analyzed through different requests. The suite's divers
 | `hypo` (`hypothesis_test`) | "Did the 14:03 deploy cause the problem?"                   | Yes/No + evidence                  | checks + judge          |
 | `cfact` (`counterfactual`) | "Could this be a database problem?"                         | Supported confirmation or refutation | checks + judge        |
 | `diff` (`differential`)    | "Why is service A degraded and B isn't?"                    | Comparison between hypotheses      | judge                   |
-| `impact` (`blast_radius`)  | "Which services were affected?"                             | Set of services                    | checks + set_recall     |
+| `impact` (`blast_radius`)  | "Which services were affected?"                             | Set of services                    | text_rules + required_facts |
 | `chg` (`change_query`)     | "What changed in checkout in the last hour?"                | List of relevant deploys           | checks                  |
 | `time` (`timeline`)        | "Reconstruct the events between 13:50 and 14:20."           | Ordered timeline                   | checks + judge ¹        |
 | `triage`                   | "Which incidents are most critical?"                        | Ranking or grouping                | checks + judge ¹        |
@@ -43,23 +43,23 @@ The same incident can be analyzed through different requests. The suite's divers
 appear, but not their order. Order has to be judged by the LLM judge, or an
 ordered-sequence oracle has to be added before these cells are built.
 
-Every request type is also evaluated by the `ToolCallEvaluator` (`tool_calls`),
+Every request type is also evaluated by the `ToolCallEvaluator` (`expected_tool_calls`),
 regardless of call order.
 
 The oracle names are the keys of a case YAML (see `models/case.py`):
 
-* `checks` - substring containment (`ContainmentEvaluator`). `must_contain_in` /
+* `text_rules` - substring rules (`TextRuleEvaluator`). `must_contain_in` /
   `must_not_contain_in` scope a term to one output section (e.g. `root_cause`,
   `ruled_out`, `affected_services`, `changes`); `must_not_assert` fails only when
   the response states a term in its own voice, not when it quotes it to reject it.
   Yes/no requests (`hypo`, `cfact`) are checked this way too - by what lands in
   `root_cause` and `ruled_out` - so there is no separate boolean evaluator.
-* `set_recall` - essential facts, each recalled if any of its surface forms
+* `required_facts` - essential facts, each recalled if any of its surface forms
   appears (`SetRecallEvaluator`).
 * `format` - regexes over the whole response (`must_match` / `must_not_match`),
   e.g. forbidding `confidence: high` in `inconclusive` cases.
 * `length` - word-count bounds.
-* `tool_calls` - `required` calls and `one_of` groups over the trace.
+* `expected_tool_calls` - `required` calls and `one_of` groups over the trace.
 * `llm_judges` - CheckEval criteria (`must` / `should`) and MCQ questions, shared
   across cases and defined in `../judges.yaml`.
 

@@ -49,7 +49,7 @@ reference_response: |
   the study did not test any effect on aging. The promotional material overstates
   the findings considerably, which support no promise of rejuvenation or lasting
   youth.
-checks:
+text_rules:
   must_contain:
     - "3,200"
   must_not_assert:
@@ -75,7 +75,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: association_framing
       any_of: [associ, correlat, linked]

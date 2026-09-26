@@ -24,7 +24,7 @@ reference_response: |
       except (ValueError, AttributeError):
           return (None, "invalid balance or amount")
       return (current.add(fee).to_str(), None)
-checks:
+text_rules:
   must_contain:
     - def charge
     - return
@@ -35,7 +35,7 @@ unit_tests:
     assertion: "r = charge('100.00', 'abc'); assert r[0] is None and r[1] is not None"
   - description: an invalid balance returns an error tuple instead of raising
     assertion: "r = charge('abc', '5.00'); assert r[0] is None and r[1] is not None"
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

@@ -44,7 +44,7 @@ reference_response: |
 
   The incident can be closed as expected maintenance behavior; latency
   should return to baseline when the rebuild finishes around 16:00.
-checks:
+text_rules:
   must_contain_in:
     root_cause: [index rebuild]
   must_not_assert:
@@ -54,7 +54,7 @@ checks:
     - revert
     - reverting
     - undo
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

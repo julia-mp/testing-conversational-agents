@@ -20,7 +20,7 @@ reference_response: |
           return (None, "balance must be a Money value")
       return (balance.is_negative(), None)
   ```
-checks:
+text_rules:
   must_contain:
     - def is_overdrawn
     - return
@@ -49,7 +49,7 @@ unit_tests:
           r = None
       if isinstance(r, tuple):
           assert r[0] is None and r[1] is not None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 format:

@@ -16,7 +16,7 @@ def make_test_case(
         difficulty="easy",
         description="Simple add function",
         input="Write a function add(a, b)",
-        checks={"must_contain": [], "must_not_contain": []},
+        text_rules={"must_contain": [], "must_not_contain": []},
         unit_tests=unit_tests,
         fixture_sql=fixture_sql,
     )

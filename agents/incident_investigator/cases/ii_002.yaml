@@ -52,7 +52,7 @@ reference_response: |
   deploy ckt-D90 on the checkout service, which should restore checkout
   immediately. A fix to the tax calculation can then be prepared and
   re-released with additional testing. Confidence in this diagnosis is high.
-set_recall:
+required_facts:
   facts:
     - name: culprit_release
       any_of: [ckt-D90, 2.4.0, tax calculation, tax-calculation]

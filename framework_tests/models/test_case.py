@@ -56,21 +56,21 @@ def test_unknown_top_level_key_is_rejected() -> None:
 
 def test_unknown_key_inside_a_spec_is_rejected() -> None:
     with pytest.raises(ValidationError, match="must_conatin"):
-        make_case(checks={"must_conatin": ["Money"]})
+        make_case(text_rules={"must_conatin": ["Money"]})
     with pytest.raises(ValidationError, match="any_off"):
-        make_case(set_recall={"facts": [{"name": "n", "any_off": ["x"]}]})
+        make_case(required_facts={"facts": [{"name": "n", "any_off": ["x"]}]})
     with pytest.raises(ValidationError, match="tol"):
-        make_case(tool_calls={"required": [{"tol": "search_logs"}]})
+        make_case(expected_tool_calls={"required": [{"tol": "search_logs"}]})
 
 
 def test_a_well_formed_case_still_loads() -> None:
     case = make_case(
-        checks={"must_contain": ["Money"]},
-        structural={"no_floats": True, "has_docstrings": {"except": ["_fmt"]}},
+        text_rules={"must_contain": ["Money"]},
+        static_checks={"no_floats": True, "has_docstrings": {"except": ["_fmt"]}},
         format={"type": "headline_body", "must_not_match": [r"\*\*"]},
         length={"headline": {"max_words": 12, "hard_max_words": 20}},
     )
-    assert case.structural.root["has_docstrings"].excepted == ["_fmt"]
+    assert case.static_checks.root["has_docstrings"].excepted == ["_fmt"]
     assert case.format.type == "headline_body"
     assert case.length.root["headline"].hard_max_words == 20
 

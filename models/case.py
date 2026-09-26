@@ -11,13 +11,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from models.oracles import (
-    ContainmentSpec,
+    TextRuleSpec,
     FormatSpec,
     LLMJudgeSpec,
     LengthSpec,
-    SetRecallSpec,
-    StructuralSpec,
-    ToolCallSpec,
+    RequiredFactsSpec,
+    StaticCheckSpec,
+    ExpectedToolCallsSpec,
     UnitTest,
 )
 
@@ -52,13 +52,13 @@ class Case(BaseModel):
     conversation: list[ConversationTurn] = []
     input: str
     reference_response: str | None = None
-    checks: ContainmentSpec | None = None
-    structural: StructuralSpec | None = None
+    text_rules: TextRuleSpec | None = None
+    static_checks: StaticCheckSpec | None = None
     format: FormatSpec | None = None
     length: LengthSpec | None = None
-    set_recall: SetRecallSpec | None = None
+    required_facts: RequiredFactsSpec | None = None
     unit_tests: list[UnitTest] | None = None
-    tool_calls: ToolCallSpec | None = None
+    expected_tool_calls: ExpectedToolCallsSpec | None = None
     llm_judges: LLMJudgeSpec | None = None
     fixture_sql: str | None = None
     fixture_file: str | None = None

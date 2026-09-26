@@ -48,7 +48,7 @@ reference_response: |
   researchers themselves say this is a pilot, and that larger, independent,
   peer-reviewed trials are needed before any conclusion about using CBD for
   anxiety.
-checks:
+text_rules:
   must_contain:
     - cannabidiol
   must_not_assert:
@@ -71,7 +71,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: sample_size
       any_of: ["30 adults", "30 participants", "30 people", "n=30", "only 30", "just 30"]

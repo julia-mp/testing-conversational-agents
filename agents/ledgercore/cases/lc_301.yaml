@@ -41,7 +41,7 @@ reference_response: |
           "unpaid_total": total.subtract(paid_total),
       }
       return (summary, None)
-checks:
+text_rules:
   must_contain:
     - def summarize_invoices
     - return
@@ -56,7 +56,7 @@ unit_tests:
     assertion: "assert summarize_invoices([{'amount': 'abc'}])[0] is None"
   - description: a record missing its amount returns an error tuple
     assertion: "assert summarize_invoices([{'due': '2026-01-15', 'paid': False}])[0] is None and summarize_invoices([{'due': '2026-01-15', 'paid': False}])[1] is not None"
-structural:
+static_checks:
   no_floats: true
   has_type_hints: true
   has_docstrings: true

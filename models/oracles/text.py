@@ -1,7 +1,7 @@
 """Oracles read directly off the response text.
 
-Each spec is the declarative half of one evaluator: `ContainmentSpec` ->
-`ContainmentEvaluator`, `SetRecallSpec` -> `SetRecallEvaluator`, and so on. A
+Each spec is the declarative half of one evaluator: `TextRuleSpec` ->
+`TextRuleEvaluator`, `RequiredFactsSpec` -> `RequiredFactsEvaluator`, and so on. A
 case carries the spec; how it is checked stays in the evaluator.
 """
 
@@ -11,7 +11,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, RootModel, model_validator
 
 
-class ContainmentSpec(BaseModel):
+class TextRuleSpec(BaseModel):
     """Substring oracle over the response text.
 
     `must_contain`/`must_not_contain` match anywhere; the `*_in` variants scope a
@@ -32,7 +32,7 @@ class ContainmentSpec(BaseModel):
     should_contain: list[str] = []
     should_not_contain: list[str] = []
 
-class SetRecallFact(BaseModel):
+class RequiredFact(BaseModel):
     """One essential fact the response must recall.
 
     Recalled when ANY entry in `any_of` appears as a case-insensitive substring:
@@ -44,13 +44,13 @@ class SetRecallFact(BaseModel):
     name: str
     any_of: list[str]
 
-class SetRecallSpec(BaseModel):
+class RequiredFactsSpec(BaseModel):
     """Declarative recall oracle over a set of essential facts; every fact is an
     individual gating check."""
 
     model_config = ConfigDict(extra="forbid")
 
-    facts: list[SetRecallFact] = []
+    facts: list[RequiredFact] = []
 
 class LengthSegment(StrEnum):
     """The addressable segments of a response, as split by the length evaluator."""

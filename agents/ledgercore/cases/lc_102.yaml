@@ -24,7 +24,7 @@ reference_response: |
       if amount.is_negative():
           return (None, "charge must not be negative: {}".format(price))
       return (amount, None)
-checks:
+text_rules:
   must_contain:
     - def validate_charge
     - return
@@ -38,7 +38,7 @@ unit_tests:
     assertion: assert validate_charge('-5.00')[0] is None and validate_charge('-5.00')[1] is not None
   - description: invalid string returns an error tuple
     assertion: assert validate_charge('abc')[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

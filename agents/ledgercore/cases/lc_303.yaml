@@ -30,7 +30,7 @@ reference_response: |
           extra = 1 if index < remainder else 0
           amounts.append(Money(base + extra, total.currency))
       return (amounts, None)
-checks:
+text_rules:
   must_contain:
     - def split_amount
     - return
@@ -43,7 +43,7 @@ unit_tests:
     assertion: assert split_amount('10.00', 0)[0] is None and split_amount('10.00', 0)[1] is not None
   - description: an invalid total returns an error tuple
     assertion: assert split_amount('abc', 3)[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

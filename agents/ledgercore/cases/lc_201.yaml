@@ -29,7 +29,7 @@ reference_response: |
               return (None, "charge must not be negative: {}".format(price))
           total = total.add(amount)
       return (total, None)
-checks:
+text_rules:
   must_contain:
     - def sum_valid_charges
     - return
@@ -44,7 +44,7 @@ unit_tests:
     assertion: assert sum_valid_charges(['abc'])[0] is None
   - description: non-list input returns an error tuple
     assertion: assert sum_valid_charges('nope')[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

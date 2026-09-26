@@ -49,10 +49,10 @@ reference_response: |
 
   confidence:
   high
-checks:
+text_rules:
   must_contain_in:
     root_cause: [ckt-D97, inv-D60]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

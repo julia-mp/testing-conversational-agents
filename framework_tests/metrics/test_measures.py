@@ -90,7 +90,7 @@ def test_outcome_measures_name_the_failures() -> None:
             checks={"must_contain:x": True, "must_contain:y": False, "code_compiles": False},
             warnings=["extra_tool_call:search_logs"],
             evaluator_checks={
-                "ContainmentEvaluator": {"must_contain:x": True, "must_contain:y": False},
+                "TextRuleEvaluator": {"must_contain:x": True, "must_contain:y": False},
                 "CodeEvaluator": {"code_compiles": False},
             },
         ),
@@ -101,7 +101,7 @@ def test_outcome_measures_name_the_failures() -> None:
     assert measures["failed_check_names"] == ["code_compiles", "must_contain:y"]
     assert measures["n_warnings"] == 1
     assert measures["evaluator_passed"] == {
-        "ContainmentEvaluator": False,
+        "TextRuleEvaluator": False,
         "CodeEvaluator": False,
     }
 

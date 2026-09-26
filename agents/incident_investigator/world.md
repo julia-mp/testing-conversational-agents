@@ -99,7 +99,7 @@ inference: they all return raw data (series, logs, deploys), so the **agent**, n
 the tool, correlates and concludes. The agent only sees the *declarations*
 (`TOOL_SCHEMAS` in `tools.py`) and the returned values. **Every call is recorded
 in the `trace`**, which is the input to the `ToolCallEvaluator` - a generic
-evaluator (reusable across agents) driven by each case's `tool_calls` block:
+evaluator (reusable across agents) driven by each case's `expected_tool_calls` block:
 every `required` call must appear in the trace, and each `one_of` group must be
 satisfied by at least `min_required` of its alternatives. Matching is
 order-independent, errored calls never count, and a requirement can demand a

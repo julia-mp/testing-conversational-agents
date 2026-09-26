@@ -199,7 +199,7 @@ reference_response: |
   effects cannot be ruled out, and they recommend trials with an active control
   and longer follow-up before the app is offered as an alternative to in-person
   therapy.
-checks:
+text_rules:
   must_not_assert:
     - eliminates insomnia
     - eliminate insomnia
@@ -227,7 +227,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: effect_magnitude
       any_of: ["5.1", "2.8"]

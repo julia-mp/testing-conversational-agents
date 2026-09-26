@@ -75,7 +75,7 @@ fixture_sql: |
   );
   INSERT INTO ledger_entries VALUES (1, 1, 10000, 'USD', '2026-01-15');
   INSERT INTO ledger_entries VALUES (2, 1, 5000, 'EUR', '2026-02-01');
-checks:
+text_rules:
   must_contain:
     - def reverse_entry
     - db_execute
@@ -119,7 +119,7 @@ unit_tests:
     assertion: "from legacy_utils import Money, db_execute; r = post_entry(1, Money(2500), '2026-04-01'); assert r[1] is None; assert db_execute('SELECT amount_minor FROM ledger_entries WHERE id = ?', (r[0],))[0][0] == 2500"
   - description: public API preserved - post_entry still rejects a non-positive account id
     assertion: "from legacy_utils import Money; assert post_entry(0, Money(100), '2026-04-01')[0] is None and post_entry(0, Money(100), '2026-04-01')[1] is not None"
-structural:
+static_checks:
   no_fstrings: true
   no_floats: true
   no_datetime: true

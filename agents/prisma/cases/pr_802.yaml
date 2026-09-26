@@ -148,7 +148,7 @@ reference_response: |
   limits how far the results generalize. Without dietary intervention trials,
   the authors conclude, it is still early to turn the finding into individual
   guidance.
-checks:
+text_rules:
   must_contain:
     - "26%"
     - "14,800"
@@ -180,7 +180,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: population_scope
       any_of: [women, nursing, nurses]

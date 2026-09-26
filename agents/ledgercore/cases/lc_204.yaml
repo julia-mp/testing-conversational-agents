@@ -33,7 +33,7 @@ reference_response: |
               return (None, "invalid price: {}".format(price))
           total = total.add(amount)
       return (total, None)
-checks:
+text_rules:
   must_contain:
     - def total_in_currency
     - return
@@ -46,7 +46,7 @@ unit_tests:
     assertion: assert total_in_currency(['1.00'], 'dollar')[0] is None and total_in_currency(['1.00'], 'dollar')[1] is not None
   - description: an invalid price returns an error tuple
     assertion: assert total_in_currency(['abc'], 'USD')[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

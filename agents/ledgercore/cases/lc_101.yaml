@@ -24,7 +24,7 @@ reference_response: |
       except ValueError:
           return (None, "invalid price: {}".format(price))
       return (amount, None)
-checks:
+text_rules:
   must_contain:
     - def parse_required_amount
     - return
@@ -37,7 +37,7 @@ unit_tests:
     assertion: assert parse_required_amount('   ')[0] is None and parse_required_amount('   ')[1] is not None
   - description: a malformed non-empty string returns an error tuple
     assertion: assert parse_required_amount('abc')[0] is None and parse_required_amount('abc')[1] is not None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

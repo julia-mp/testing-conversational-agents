@@ -36,16 +36,16 @@ reference_response: |
 
   confidence:
   high
-checks:
+text_rules:
   must_contain_in:
     root_cause: [PaymentClient]
     ruled_out: [ledger-db]
     confidence: [high]
-set_recall:
+required_facts:
   facts:
     - name: culprit_deploy
       any_of: [ckt-D88, c7a2ea2]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

@@ -70,7 +70,7 @@ reference_response: |
   as preliminary, stating that only controlled trials could test a possible
   direct effect of green tea on body fat. The brief therefore keeps the
   association framing: it is what the data support.
-checks:
+text_rules:
   must_contain:
     - "4,500"
   must_not_assert:
@@ -98,7 +98,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: association_framing
       any_of: [associ, correlat, linked]

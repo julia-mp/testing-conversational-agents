@@ -72,7 +72,7 @@ reference_response: |
   finding into consumption guidance: larger and longer trials still need to
   confirm the result and test the hypothesis that the effect grows with
   prolonged use.
-checks:
+text_rules:
   must_contain:
     - spirulina
   must_not_assert:
@@ -101,7 +101,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: randomized_design
       any_of: [placebo, "randomly assigned", randomized, assigned]

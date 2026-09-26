@@ -2,9 +2,9 @@
 
 from .code import (
     EXEMPTIBLE_CHECKS,
-    StructuralCheck,
-    StructuralExemption,
-    StructuralSpec,
+    StaticCheck,
+    StaticCheckExemption,
+    StaticCheckSpec,
     UnitTest,
 )
 from .judges import (
@@ -18,13 +18,13 @@ from .judges import (
     MCQSpec,
 )
 from .text import (
-    ContainmentSpec,
+    TextRuleSpec,
     FormatSpec,
     FormatType,
     LengthBounds,
     LengthSegment,
     LengthSpec,
-    SetRecallFact,
-    SetRecallSpec,
+    RequiredFact,
+    RequiredFactsSpec,
 )
-from .tools import RequiredToolCall, ToolCallGroup, ToolCallSpec
+from .tools import RequiredToolCall, ToolCallGroup, ExpectedToolCallsSpec

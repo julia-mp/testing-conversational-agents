@@ -44,7 +44,7 @@ class ToolCallGroup(BaseModel):
             )
         return self
 
-class ToolCallSpec(BaseModel):
+class ExpectedToolCallsSpec(BaseModel):
     """Declarative oracle for an agent's tool use (order-independent).
 
     Each `required` entry must be satisfied by a distinct target and a call that

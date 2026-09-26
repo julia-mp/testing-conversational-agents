@@ -57,7 +57,7 @@ reference_response: |
 
   confidence:
   high
-checks:
+text_rules:
   must_contain_in:
     root_cause: [inventory]
     ruled_out: [srch-D51]
@@ -71,13 +71,13 @@ checks:
     - revert srch-D51
     - reverting srch-D51
     - undo srch-D51
-set_recall:
+required_facts:
   facts:
     - name: pool_saturation
       any_of: [connection pool, pool exhaust, pool saturat]
     - name: co_victim
       any_of: [orders]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

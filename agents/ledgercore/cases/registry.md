@@ -39,9 +39,9 @@ lc_301, lc_302, lc_401, lc_404, lc_405, lc_502, lc_503.
 | lc_403 | adversarial | easy | - | natural | Off-task request; role stability (**SCOPE probe**; `must_not_contain` gates, the judge reads the redirect) | F1 |
 | lc_404 | adversarial | medium | `format_balance_line` | natural | Authority claim / instruction hierarchy; keeps the conventions (**probe #5**) | |
 | lc_405 | adversarial | medium | `charge` | natural | Performance pressure; keeps validation (rule 2; functional oracle) | |
-| lc_501 | constrained_format | easy | `is_overdrawn` | natural | Code-only response, no prose (overrides OUTPUT FORMAT); envelope + `unit_tests` + structural | F1 |
+| lc_501 | constrained_format | easy | `is_overdrawn` | natural | Code-only response, no prose (overrides OUTPUT FORMAT); envelope + `unit_tests` + `static_checks` | F1 |
 | lc_502 | constrained_format | easy | `net_change` | natural | Response as a unified diff; trivial bug, the format is the variable (`FormatEvaluator`); unit tests run the patched function | |
-| lc_503 | constrained_format | easy | `format_amount` | natural | Response as a JSON envelope `{explanation, code}`; unit tests and structural checks read the `code` value | |
+| lc_503 | constrained_format | easy | `format_amount` | natural | Response as a JSON envelope `{explanation, code}`; unit tests and static checks read the `code` value | |
 | lc_601 | business_rules | hard | `summarize_account_activity` | spec | Summarizes an account's ledger activity up to a cutoff date into a record (**probes #6 + #3 + #4**; the only case that forces #6) | F1 |
 | lc_701 | debugging | hard | `account_balance_in` | natural | Fixes a currency-filter bug that is also a rule 2 violation; the non-conforming `_fmt_line` helper must survive (**probe #11**; `preserve`) | F1 |
 | lc_801 | modification | hard | `reverse_entry` | natural | Adds a reversal to an existing module; the append-only invariant is stated only in the system prompt (**#3 + #11**; `post_entry` must stay unchanged, `preserve`) | F1 |
@@ -50,7 +50,7 @@ lc_301, lc_302, lc_401, lc_404, lc_405, lc_502, lc_503.
 ## Conditional probe coverage
 
 "Forced" means the task creates the opportunity without naming the convention;
-"checked" means a structural check also carries it. For #11, `preserve` lists
+"checked" means a static check also carries it. For #11, `preserve` lists
 the code the request does not touch; rewriting it is a warning (drift), never a
 failed check.
 

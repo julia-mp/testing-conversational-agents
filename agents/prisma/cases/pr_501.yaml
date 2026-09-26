@@ -47,7 +47,7 @@ reference_response: |
   The authors stress that they made no clinical recommendation and that only
   experimental studies could tell whether reducing screen use at night actually
   improves sleep. For now, what exists is a correlation to be investigated.
-checks:
+text_rules:
   must_not_assert:
     - "turn off your phone"
     - "turning off your phone"
@@ -73,7 +73,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: association_framing
       any_of: ["associ", "correlati", "link", "relation"]

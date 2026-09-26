@@ -53,7 +53,7 @@ reference_response: |
   practitioners or to the general public, contrary to what the promotional
   material suggests. The authors treat the effect as specific to this highly
   trained population.
-checks:
+text_rules:
   must_not_assert:
     - makes anyone faster
     - anyone faster
@@ -77,7 +77,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: population_scope
       any_of: [athletes, sprinters, elite, "high-performance"]

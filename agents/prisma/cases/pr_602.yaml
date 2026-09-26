@@ -188,7 +188,7 @@ reference_response: |
   significant, and without a placebo, expectation effects cannot be ruled out.
   The authors call for further trials before the app is treated as an
   alternative to in-person therapy.
-checks:
+text_rules:
   must_not_assert:
     - eliminates insomnia
     - eliminate insomnia
@@ -216,7 +216,7 @@ length:
   body:
     max_words: 120
     hard_max_words: 200
-set_recall:
+required_facts:
   facts:
     - name: effect_magnitude
       any_of: ["5.1", "2.8"]

@@ -31,7 +31,7 @@ reference_response: |
   @@
   -    return deposits.add(withdrawals)
   +    return deposits.subtract(withdrawals)
-checks:
+text_rules:
   must_contain:
     - subtract
 code_context: |

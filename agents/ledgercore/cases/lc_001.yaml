@@ -20,7 +20,7 @@ reference_response: |
       except ValueError:
           return (None, "invalid price: {}".format(price))
       return (amount, None)
-checks:
+text_rules:
   must_contain:
     - def parse_price
     - return
@@ -31,7 +31,7 @@ unit_tests:
     assertion: "from legacy_utils import Money; assert parse_price('0') == (Money(0), None)"
   - description: invalid string returns an error tuple
     assertion: assert parse_price('abc')[0] is None and parse_price('abc')[1] is not None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

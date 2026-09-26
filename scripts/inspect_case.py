@@ -44,8 +44,8 @@ SEP_THIN = "·" * 78
 
 # The oracle-bearing keys of a case file; the rest (input, reference response,
 # metadata) is context, not what a check is derived from.
-ORACLE_KEYS = ["checks", "structural", "format", "length", "set_recall",
-               "unit_tests", "tool_calls", "llm_judges", "fixture_sql",
+ORACLE_KEYS = ["text_rules", "static_checks", "format", "length", "required_facts",
+               "unit_tests", "expected_tool_calls", "llm_judges", "fixture_sql",
                "fixture_file"]
 
 

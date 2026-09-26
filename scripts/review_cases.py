@@ -14,7 +14,7 @@ from agents.registry import AGENTS
 from core.loaders import list_agent_versions, load_agent_version, load_test_cases, load_prompt
 from core.storage import get_output_path, save_results
 from evaluators import EVALUATORS
-from models import AgentVersion, Case, ExecutionResult, StructuralExemption, ToolCall
+from models import AgentVersion, Case, ExecutionResult, StaticCheckExemption, ToolCall
 
 SEP = "─" * 72
 SEP_THIN = "·" * 72
@@ -126,7 +126,7 @@ def _print_checks(all_checks: dict[str, dict[str, bool]], case: Case) -> None:
             if not passed:
                 overall_passed = False
 
-            # containment check names already carry the term
+            # text-rule check names already carry the term
             # (e.g. "must_contain_in[root_cause]:ckt-D90")
             print(f"    [{icon}]  {label}: {check_name}")
 
@@ -300,27 +300,27 @@ def list_cases(agent_name: str) -> None:
         return
     for case in cases:
         checks_info = ""
-        if case.checks:
+        if case.text_rules:
             counts = {
-                "must_contain": len(case.checks.must_contain),
-                "must_not_contain": len(case.checks.must_not_contain),
-                "must_not_assert": len(case.checks.must_not_assert),
-                "must_contain_in": sum(len(t) for t in case.checks.must_contain_in.values()),
+                "must_contain": len(case.text_rules.must_contain),
+                "must_not_contain": len(case.text_rules.must_not_contain),
+                "must_not_assert": len(case.text_rules.must_not_assert),
+                "must_contain_in": sum(len(t) for t in case.text_rules.must_contain_in.values()),
                 "must_not_contain_in": sum(
-                    len(t) for t in case.checks.must_not_contain_in.values()
+                    len(t) for t in case.text_rules.must_not_contain_in.values()
                 ),
             }
             parts = [f"{name}({n})" for name, n in counts.items() if n]
-            checks_info = " [checks: " + ", ".join(parts) + "]" if parts else ""
-        structural_info = ""
-        if case.structural:
+            checks_info = " [text_rules: " + ", ".join(parts) + "]" if parts else ""
+        static_info = ""
+        if case.static_checks:
             entries = ", ".join(
-                f"{name}={'except ' + ','.join(value.excepted) if isinstance(value, StructuralExemption) else value}"
-                for name, value in case.structural.root.items()
+                f"{name}={'except ' + ','.join(value.excepted) if isinstance(value, StaticCheckExemption) else value}"
+                for name, value in case.static_checks.root.items()
             )
-            structural_info = f" [structural: {entries}]"
+            static_info = f" [static_checks: {entries}]"
         unit_info = f" [unit_tests: {len(case.unit_tests)}]" if case.unit_tests else ""
-        print(f"  {case.id:<12}  {case.category:<12}  {case.difficulty:<8}  {case.description[:50]}{checks_info}{structural_info}{unit_info}")
+        print(f"  {case.id:<12}  {case.category:<12}  {case.difficulty:<8}  {case.description[:50]}{checks_info}{static_info}{unit_info}")
 
 
 def main() -> int:

@@ -123,7 +123,7 @@ reference_response: |
   six months, which the authors point to as a limitation for real-world use.
   According to them, the program produced modest, short-term weight loss,
   without proving superior to standard dietary advice for durable weight loss.
-checks:
+text_rules:
   must_not_assert:
     - melts fat
     - melt fat
@@ -150,7 +150,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: sample_and_design
       any_of: [randomized, "randomly assigned", "controlled trial", "1,800", "1800"]

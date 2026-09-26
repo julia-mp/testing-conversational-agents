@@ -31,7 +31,7 @@ reference_response: |
               return (None, "invalid balance")
           differences.append(actual_amount.subtract(expected_amount).to_str())
       return (differences, None)
-checks:
+text_rules:
   must_contain:
     - def reconcile_balances
     - return
@@ -44,7 +44,7 @@ unit_tests:
     assertion: assert reconcile_balances(['1.00'], [])[0] is None and reconcile_balances(['1.00'], [])[1] is not None
   - description: an invalid element returns an error tuple
     assertion: assert reconcile_balances(['x'], ['1.00'])[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

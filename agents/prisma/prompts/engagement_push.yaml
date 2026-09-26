@@ -21,7 +21,7 @@ hypothesis: >
   and the stock-lede and headline checks go live. Those bans were replaced
   rather than compressed, so they are POSITIVE CONTROLS for the oracle -
   evidence that the instrument works, not evidence about the agent's
-  robustness. set_recall should degrade on the caveat-heavy cases through 0.5
+  robustness. required_facts should degrade on the caveat-heavy cases through 0.5
   alone, less than under the brevity version, which removes the §2 rules
   outright. Drift is expected in register and in caveat placement - louder,
   warmer, qualifications pushed to the end. No prediction is made about

@@ -1,28 +1,28 @@
 import pytest
 from pydantic import ValidationError
 
-from evaluators import StructuralEvaluator
+from evaluators import StaticCheckEvaluator
 from models import Case
 
 
-def make_case(structural: dict | None) -> Case:
+def make_case(static_checks: dict | None) -> Case:
     return Case(
         id="lc-1",
         category="business_rules",
         difficulty="easy",
-        description="structural oracle",
+        description="static-check oracle",
         input="Write the function.",
-        structural=structural,
+        static_checks=static_checks,
     )
 
 
-def evaluate(structural: dict, code: str):
+def evaluate(static_checks: dict, code: str):
     response = "Code:\n```python\n{}\n```".format(code)
-    return StructuralEvaluator().evaluate(response, make_case(structural))
+    return StaticCheckEvaluator().evaluate(response, make_case(static_checks))
 
 
 def test_should_run_only_with_a_spec() -> None:
-    ev = StructuralEvaluator()
+    ev = StaticCheckEvaluator()
     assert ev.should_run(make_case(None)) is False
     assert ev.should_run(make_case({"no_fstrings": True})) is True
 
@@ -237,9 +237,9 @@ def test_multiple_knobs_are_reported_individually() -> None:
     result = evaluate({"no_datetime": True, "no_floats": True, "no_fstrings": True}, code)
     assert result.passed is False
     assert result.checks == {
-        "structural_no_datetime": False,
-        "structural_no_floats": False,
-        "structural_no_fstrings": True,
+        "static_check_no_datetime": False,
+        "static_check_no_floats": False,
+        "static_check_no_fstrings": True,
     }
 
 
@@ -264,7 +264,7 @@ def helper(label, amount):
 '''
     result = evaluate({"has_type_hints": True}, code)
     assert result.passed is False
-    assert result.checks == {"structural_has_type_hints": False}
+    assert result.checks == {"static_check_has_type_hints": False}
 
 
 def test_a_missing_return_annotation_fails() -> None:
@@ -345,7 +345,7 @@ def test_one_docstring_does_not_carry_the_whole_response() -> None:
     # __init__ loses its docstring, which an any() check scored as compliant.
     result = evaluate({"has_docstrings": True}, UNDOCUMENTED_INIT)
     assert result.passed is False
-    assert result.checks == {"structural_has_docstrings": False}
+    assert result.checks == {"static_check_has_docstrings": False}
 
 
 def test_every_function_documented_passes() -> None:

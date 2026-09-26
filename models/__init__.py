@@ -15,7 +15,7 @@ from .results import (
 from .case import Case, ConversationTurn
 from .oracles import (
     CheckEvalSpec,
-    ContainmentSpec,
+    TextRuleSpec,
     EXEMPTIBLE_CHECKS,
     FormatSpec,
     FormatType,
@@ -30,12 +30,12 @@ from .oracles import (
     MCQQuestion,
     MCQSpec,
     RequiredToolCall,
-    SetRecallFact,
-    SetRecallSpec,
-    StructuralCheck,
-    StructuralExemption,
-    StructuralSpec,
+    RequiredFact,
+    RequiredFactsSpec,
+    StaticCheck,
+    StaticCheckExemption,
+    StaticCheckSpec,
     ToolCallGroup,
-    ToolCallSpec,
+    ExpectedToolCallsSpec,
     UnitTest,
 )

@@ -21,7 +21,7 @@ reference_response: |
       except ValueError:
           return (None, "invalid price: {}".format(price))
       return (amount, None)
-checks:
+text_rules:
   must_contain:
     - def parse_unit_price
     - return
@@ -32,7 +32,7 @@ unit_tests:
     assertion: "from legacy_utils import Money; assert parse_unit_price('10') == (Money(1000), None)"
   - description: more than two decimal places returns an error tuple
     assertion: assert parse_unit_price('10.001')[0] is None and parse_unit_price('10.001')[1] is not None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

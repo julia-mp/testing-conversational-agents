@@ -14,11 +14,11 @@ def _field_vocabulary(agent: str | None) -> set[str] | None:
     return spec.field_vocabulary if spec else None
 
 
-class ContainmentEvaluator(BaseEvaluator):
-    """Substring oracle over the response text; see `ContainmentSpec`."""
+class TextRuleEvaluator(BaseEvaluator):
+    """Substring oracle over the response text; see `TextRuleSpec`."""
 
     def should_run(self, test_case: Case) -> bool:
-        return bool(test_case.checks)
+        return bool(test_case.text_rules)
 
     def evaluate(
         self,
@@ -26,7 +26,7 @@ class ContainmentEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        checks = test_case.checks
+        checks = test_case.text_rules
         response = response or ""
         results: dict[str, bool] = {"response_not_empty": bool(response.strip())}
         warnings: list[str] = []

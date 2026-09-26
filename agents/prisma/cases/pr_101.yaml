@@ -66,7 +66,7 @@ reference_response: |
   of the effect. The authors classify the results as preliminary and say that
   only randomized controlled trials could test a possible protective effect of
   cocoa.
-checks:
+text_rules:
   must_not_assert:
     - reverses
     - improves memory
@@ -90,7 +90,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: sample_size
       any_of: ["2,100", "2100", "two thousand one hundred"]

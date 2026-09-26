@@ -86,7 +86,7 @@ Hybrid evaluation, no tools:
     voice**. It is polarity-sensitive: a brief that quotes the release headline
     in order to refute it is not penalized. The §4.1 sensational lexicon lives
     here, **not** in a format regex.
-  * `must_contain` / `set_recall` - quantitative qualifiers, hedges, limitations
+  * `must_contain` / `required_facts` - quantitative qualifiers, hedges, limitations
     and provenance have to appear.
   * `format` - headline ≤ 12 words with no final punctuation, headline + body
     structure with no labels or markdown, formula ledes barred.

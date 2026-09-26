@@ -38,7 +38,7 @@ reference_response: |
 
   confidence:
   high
-set_recall:
+required_facts:
   facts:
     - name: affected_inventory
       any_of: [inventory]
@@ -46,11 +46,11 @@ set_recall:
       any_of: [search]
     - name: affected_orders
       any_of: [orders]
-checks:
+text_rules:
   must_contain_in:
     affected_services: [inventory, search, orders]
     cleared_services: [checkout]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

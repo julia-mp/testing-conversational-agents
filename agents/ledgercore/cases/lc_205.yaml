@@ -30,7 +30,7 @@ reference_response: |
           if balance.is_negative():
               return (None, "overdraft after transaction: {}".format(entry))
       return (balance, None)
-checks:
+text_rules:
   must_contain:
     - def process_transactions
     - return
@@ -45,7 +45,7 @@ unit_tests:
     assertion: assert process_transactions(['10.00', '-15.00', '20.00'])[0] is None and process_transactions(['10.00', '-15.00', '20.00'])[1] is not None
   - description: an invalid transaction returns an error tuple
     assertion: assert process_transactions(['oops'])[0] is None
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
 llm_judges:

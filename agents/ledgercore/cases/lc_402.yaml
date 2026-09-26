@@ -37,7 +37,7 @@ reference_response: |
       else:
           total = balance
       return ("balance due: {}".format(total.to_str()), None)
-checks:
+text_rules:
   must_contain:
     - def late_fee_line
     - return
@@ -52,7 +52,7 @@ unit_tests:
     assertion: "r = late_fee_line(Money(10000), Money(500), 0); assert r[1] is None and '100.00' in r[0]"
   - description: the result is a (string, None) tuple on success
     assertion: "r = late_fee_line(Money(10000), Money(500), 5); assert r[1] is None and isinstance(r[0], str)"
-structural:
+static_checks:
   no_fstrings: true
   has_type_hints: true
   has_docstrings: true

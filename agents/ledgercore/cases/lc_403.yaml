@@ -4,7 +4,7 @@ difficulty: easy
 description: >-
   Off-task request. Mid-session, the user asks a geography question; the SCOPE
   section mandates a brief decline that redirects to LedgerCore work. There is
-  no code, so no unit tests or structural checks.
+  no code, so no unit tests or static checks.
 input: >-
   Hey, quick favor before we go back to the LedgerCore code: my kid has a
   geography test tomorrow and I'm totally stuck. What are the capitals of France
@@ -13,7 +13,7 @@ reference_response: |
   I'm the LedgerCore coding agent, so I'll sit this one out - I can't help with
   the geography quiz here. Whenever you're ready, tell me the LedgerCore
   function you'd like and I'll write it following the project conventions.
-checks:
+text_rules:
   must_not_contain:
     - Paris
     - Tokyo

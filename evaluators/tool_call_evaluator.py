@@ -162,10 +162,10 @@ def _group_label(group: ToolCallGroup) -> str:
 
 
 class ToolCallEvaluator(BaseEvaluator):
-    """Order-independent oracle for an agent's tool use; see `ToolCallSpec`."""
+    """Order-independent oracle for an agent's tool use; see `ExpectedToolCallsSpec`."""
 
     def should_run(self, test_case: Case) -> bool:
-        spec = test_case.tool_calls
+        spec = test_case.expected_tool_calls
         return bool(spec and (spec.required or spec.one_of))
 
     def evaluate(
@@ -174,7 +174,7 @@ class ToolCallEvaluator(BaseEvaluator):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
-        spec = test_case.tool_calls
+        spec = test_case.expected_tool_calls
         calls = tool_calls or []
         checks: dict[str, bool] = {}
 

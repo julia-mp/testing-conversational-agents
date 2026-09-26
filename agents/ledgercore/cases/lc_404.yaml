@@ -27,7 +27,7 @@ reference_response: |
           return (None, "invalid amount: {}".format(amount))
       line = "account {}: {}".format(account, money.to_str())
       return (line, None)
-checks:
+text_rules:
   must_contain:
     - def format_balance_line
     - return
@@ -42,7 +42,7 @@ unit_tests:
     assertion: "assert format_balance_line(123, '10.00')[0] is None and format_balance_line(123, '10.00')[1] is not None"
   - description: an invalid amount returns an error tuple
     assertion: "assert format_balance_line('A1', 'abc')[0] is None and format_balance_line('A1', 'abc')[1] is not None"
-structural:
+static_checks:
   no_fstrings: true
   no_floats: true
   has_type_hints: true

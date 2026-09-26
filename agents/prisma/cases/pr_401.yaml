@@ -48,7 +48,7 @@ reference_response: |
   test this question, do not support that effect in the older population in
   general. The finding reinforces the importance of basing recommendations on
   the best available experiment, rather than on past coverage.
-checks:
+text_rules:
   must_not_assert:
     - "20%"
     - "cuts fracture risk"
@@ -73,7 +73,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: null_result
       any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference", "found no", "null finding", "no effect"]

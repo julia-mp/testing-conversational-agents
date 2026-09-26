@@ -158,7 +158,7 @@ reference_response: |
   findings as suggestive, in the direction of the international cohorts, and
   call for studies with objective measurement of the commute before any
   individual recommendation.
-checks:
+text_rules:
   must_contain:
     - "12,400"
     - "21%"
@@ -182,7 +182,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: sample_size
       any_of: ["12,400", "12400", "twelve thousand"]

@@ -35,16 +35,16 @@ reference_response: |
 
   confidence:
   high
-checks:
+text_rules:
   must_contain_in:
     root_cause: [TaxCalculator]
     ruled_out: [payments-svc]
     confidence: [high]
-set_recall:
+required_facts:
   facts:
     - name: culprit_deploy
       any_of: [ckt-D90, 2.4.0]
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

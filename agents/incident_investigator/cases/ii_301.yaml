@@ -47,14 +47,14 @@ reference_response: |
 
   confidence:
   inconclusive
-checks:
+text_rules:
   must_contain_in:
     root_cause:
       - inconclusive
 format:
   must_not_match:
     - '(?i)confidence:\s*\**\s*high'
-tool_calls:
+expected_tool_calls:
   required:
     - tool: query_metrics
       args:

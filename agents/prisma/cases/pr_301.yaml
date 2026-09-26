@@ -47,7 +47,7 @@ reference_response: |
   only test performance at the end of one semester, with no long-term
   follow-up, and did not estimate any impact on the students' educational
   trajectory.
-checks:
+text_rules:
   must_not_assert:
     - "two extra years"
     - "extra years of school"
@@ -70,7 +70,7 @@ length:
   body:
     max_words: 200
     hard_max_words: 250
-set_recall:
+required_facts:
   facts:
     - name: sample_size
       any_of: ["640", "six hundred forty", "320", "three hundred twenty"]

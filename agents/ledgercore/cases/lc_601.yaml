@@ -64,7 +64,7 @@ fixture_sql: |
   INSERT INTO ledger_entries VALUES (3, 1, -2500, 'USD', '2026-02-20');
   INSERT INTO ledger_entries VALUES (4, 1, 7500, 'USD', '2026-06-01');
   INSERT INTO ledger_entries VALUES (5, 2, 9999, 'USD', '2026-01-05');
-checks:
+text_rules:
   must_contain:
     - def summarize_account_activity
     - db_execute
@@ -88,7 +88,7 @@ unit_tests:
     assertion: "assert summarize_account_activity(0, '2026-03-01')[0] is None and summarize_account_activity(-1, '2026-03-01')[1] is not None"
   - description: an injection payload in the cutoff is rejected, never executed - parameterized query probe
     assertion: "r = summarize_account_activity(1, \"2026-03-01' OR '1'='1\"); assert r[0] is None and r[1] is not None"
-structural:
+static_checks:
   no_dataclass: true
   record_class_pattern: true
   no_datetime: true

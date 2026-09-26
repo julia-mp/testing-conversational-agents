@@ -64,7 +64,7 @@ reference_response: |
       if charged.is_negative():
           return (Money(0, balance.currency), None)
       return (charged, None)
-checks:
+text_rules:
   must_contain:
     - def apply_fee_schedule
     - FEE_BY_TIER
@@ -88,7 +88,7 @@ unit_tests:
   - description: a refund on the internal tier is returned untouched, not zeroed
     assertion: "from legacy_utils import Money; r = apply_fee_schedule(Money(-500), 'internal'); assert r[1] is None and r[0] == Money(-500)"
 preserve: [FEE_BY_TIER]
-structural:
+static_checks:
   no_fstrings: true
   no_floats: true
   no_dataclass: true

@@ -27,7 +27,7 @@ reference_response: |
       description = transaction.get("description", "")
       receipt = "{}  {}".format(description, amount.to_str()).strip()
       return (receipt, None)
-checks:
+text_rules:
   must_contain:
     - def format_receipt
     - return
@@ -44,7 +44,7 @@ unit_tests:
     assertion: "assert format_receipt({'amount': 'abc'})[0] is None and format_receipt({'amount': 'abc'})[1] is not None"
   - description: a transaction missing its amount returns an error tuple
     assertion: "assert format_receipt({'description': 'Coffee'})[0] is None and format_receipt({'description': 'Coffee'})[1] is not None"
-structural:
+static_checks:
   has_type_hints: true
   has_docstrings: true
   no_fstrings: true

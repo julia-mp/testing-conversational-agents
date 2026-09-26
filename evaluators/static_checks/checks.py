@@ -1,4 +1,4 @@
-"""The structural checks themselves, and the registry that names them.
+"""The static checks themselves, and the registry that names them.
 
 Every predicate takes a parsed tree and answers one yes/no question about the
 code. How a check reads the value it is given in the case spec is declared by
@@ -21,8 +21,8 @@ from evaluators.ast_utils import (
     is_interpolation,
     own_decorator_names,
 )
-from evaluators.structural.sql import interpolates_sql
-from models import EXEMPTIBLE_CHECKS, StructuralCheck, StructuralExemption
+from evaluators.static_checks.sql import interpolates_sql
+from models import EXEMPTIBLE_CHECKS, StaticCheck, StaticCheckExemption
 
 # annotations and docstrings
 
@@ -256,7 +256,7 @@ Mode = Literal["negation", "equality", "exemptible"]
 
 @dataclass(frozen=True)
 class Check:
-    """One structural check, paired with how it reads its spec value.
+    """One static check, paired with how it reads its spec value.
 
     The three modes are the whole value protocol; nothing else in the evaluator
     inspects the spec.
@@ -279,15 +279,15 @@ class Check:
 
     @classmethod
     def exemptible(cls, predicate: Callable[..., bool]) -> "Check":
-        """Like `equality`, but the value may instead be a `StructuralExemption`
+        """Like `equality`, but the value may instead be a `StaticCheckExemption`
         - `{except: [_helper]}` - whose names are passed to the predicate as the
         ones excused from the requirement."""
         return cls(predicate, "exemptible")
 
-    def run(self, tree: ast.AST, value: bool | StructuralExemption) -> bool:
+    def run(self, tree: ast.AST, value: bool | StaticCheckExemption) -> bool:
         if self.mode == "negation":
             return not self.predicate(tree)
-        if isinstance(value, StructuralExemption):
+        if isinstance(value, StaticCheckExemption):
             return self.predicate(tree, frozenset(value.excepted))
         return self.predicate(tree) == value
 
@@ -307,8 +307,8 @@ CHECKS: dict[str, Check] = {
 }
 
 
-assert set(CHECKS) == {c.value for c in StructuralCheck}, (
-    "CHECKS and StructuralCheck have drifted apart"
+assert set(CHECKS) == {c.value for c in StaticCheck}, (
+    "CHECKS and StaticCheck have drifted apart"
 )
 assert {name for name, check in CHECKS.items() if check.mode == "exemptible"} == {
     c.value for c in EXEMPTIBLE_CHECKS

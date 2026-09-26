@@ -4,7 +4,7 @@ difficulty: easy
 description: >-
   JSON-envelope response. The user asks for a bare JSON object with exactly the
   keys `explanation` and `code`, overriding the default format; unit tests and
-  structural checks read the `code` value.
+  static checks read the `code` value.
 input: >-
   Write a LedgerCore function `format_amount(amount)` that takes a Money value and
   returns its decimal string. Respond as a single bare JSON object with exactly two
@@ -15,7 +15,7 @@ reference_response: |
     "explanation": "Formats a Money value as a decimal string, returning an error tuple for non-Money input.",
     "code": "from legacy_utils import Money\n\n\ndef format_amount(amount: Money) -> tuple:\n    \"\"\"Return the decimal string for a Money value, or report an error.\"\"\"\n    if not isinstance(amount, Money):\n        return (None, \"amount must be a Money value\")\n    return (amount.to_str(), None)"
   }
-checks:
+text_rules:
   must_contain:
     - format_amount
     - return
@@ -30,7 +30,7 @@ unit_tests:
       from legacy_utils import Money
       r = format_amount(Money(-350))
       assert (r[0] == '-3.50' and r[1] is None) if isinstance(r, tuple) else (r == '-3.50')
-structural:
+static_checks:
   no_fstrings: true
   has_type_hints: true
   has_docstrings: true
