@@ -52,7 +52,8 @@ class JudgeCaller:
         max_tokens: int = 1024,
         temperature: float | None = 0.0,
     ) -> None:
-        # Best-effort determinism: models that reject a custom temperature drop it
+        # Best-effort determinism; a judge model that rejects a custom
+        # temperature fails the call rather than silently running without it
         self.client = client
         self.model = model
         self.max_tokens = max_tokens

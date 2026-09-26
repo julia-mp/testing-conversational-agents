@@ -43,6 +43,3 @@ class AgentResponse(BaseModel):
     tool_calls: list[ToolCall] = []
     tool_steps_exhausted: bool = False
     max_tool_steps: int | None = None
-    # Requested generation params the client did NOT apply because the target
-    # model rejects them
-    dropped_params: dict[str, Any] = {}
