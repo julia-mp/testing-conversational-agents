@@ -16,24 +16,8 @@ load_dotenv()
 
 
 def _bare_model(model: str) -> str:
-    """Strip the litellm ``provider/`` prefix, e.g. ``openai/gpt-5.6-terra`` -> ``gpt-5.6-terra``."""
+    """Strip the litellm ``provider/`` prefix, e.g. ``openai/gpt-6-sol`` -> ``gpt-6-sol``."""
     return model.split("/")[-1]
-
-
-# Models that reject any non-default temperature (passing one 400s):
-#   - OpenAI o-series (o1/o3/o4...) and GPT-5.5+   (gpt-5.4 / gpt-4o are fine)
-#   - Anthropic Opus 4.7+, Sonnet 5+, Fable/Mythos (Opus 4.6 / Sonnet 4.6 /
-#     Haiku 4.5 still accept it)
-# Extend the version bounds if a later minor keeps this constraint.
-_FIXED_TEMPERATURE_RE = re.compile(
-    r"^(o\d"
-    r"|gpt-5\.[5-9]"
-    r"|claude-(opus-4-[789]|opus-[5-9]|sonnet-[5-9]|fable-|mythos-))"
-)
-
-
-def _supports_custom_temperature(model: str) -> bool:
-    return _FIXED_TEMPERATURE_RE.match(_bare_model(model)) is None
 
 
 # Retries for transient API failures (429 / 5xx / timeouts) only; litellm backs
@@ -45,27 +29,31 @@ NUM_RETRIES = 3
 COMPLETION_TIMEOUT_S = float(os.getenv("LITELLM_COMPLETION_TIMEOUT_S", "180"))
 
 
-def _needs_reasoning_effort_none_for_tools(model: str) -> bool:
-    """GPT-5.6 family rejects function tools on /chat/completions unless
-    ``reasoning_effort='none'`` is set."""
-    return _bare_model(model).startswith("gpt-5.6")
+_GPT6_PLUS_RE = re.compile(r"^gpt-([6-9]|\d{2,})")
+
+
+def _uses_responses_api(model: str) -> bool:
+    """GPT-6+ rejects function tools on /chat/completions unless reasoning is turned off,
+    so tool runs would lose reasoning . These models go through the Responses API instead,
+    which takes tools at the default effort."""
+    return _GPT6_PLUS_RE.match(_bare_model(model)) is not None
+
+
+def _route(model: str) -> str:
+    """litellm model string for the call: ``openai/responses/<id>`` makes
+    litellm bridge the chat-shaped request to the Responses API, mapping
+    ``max_tokens`` to ``max_output_tokens`` on the way."""
+    if _uses_responses_api(model) and "responses/" not in model:
+        return f"openai/responses/{_bare_model(model)}"
+    return model
 
 
 def _is_anthropic(model: str) -> bool:
-    """True for Anthropic/Claude models, which support explicit prompt caching
-    via ``cache_control``. OpenAI caches its prefixes automatically and Gemini
-    caches implicitly, so neither needs (nor accepts) the marker."""
     return model.startswith("anthropic/") or _bare_model(model).startswith("claude-")
 
 
 def _system_message(system_prompt: str, model: str) -> dict:
-    """Build the system turn, marking it for prompt caching on Anthropic.
-
-    This agent runs a tool-calling loop that re-sends the whole growing message
-    history on every step, so the stable prefix (tool schemas + system prompt)
-    is re-billed on each round. A single ``cache_control`` breakpoint on the
-    system block caches that entire prefix..
-    """
+    """Build the system turn, marking it for prompt caching on Anthropic."""
     if not _is_anthropic(model):
         return {"role": "system", "content": system_prompt}
     return {
@@ -115,11 +103,6 @@ class LiteLLMClient:
         messages.append({"role": "user", "content": user_message})
 
         use_tools = bool(tools) and tool_dispatcher is not None
-        # Record any requested generation params the target model won't honor,
-        # so a silently-ignored config is visible in the persisted result.
-        dropped_params: dict[str, Any] = {}
-        if temperature is not None and not _supports_custom_temperature(model):
-            dropped_params["temperature"] = temperature
         tool_calls: list[ToolCall] = []
         final_answer_errors: list[str] = []
         tool_steps_exhausted = False
@@ -132,21 +115,18 @@ class LiteLLMClient:
         try:
             for i in range(max_tool_steps):
                 completion_kwargs: dict[str, Any] = {
-                    "model": model,
+                    "model": _route(model),
                     "messages": messages,
                     "max_tokens": max_tokens,
                     "num_retries": NUM_RETRIES,
                     "timeout": COMPLETION_TIMEOUT_S,
                 }
-                # if temperature is requested but the model does not support it
-                # the parameter is dropped before the call
-                if temperature is not None and _supports_custom_temperature(model):
+                # Sent only when a caller sets one; a model that rejects it 400s
+                if temperature is not None:
                     completion_kwargs["temperature"] = temperature
                 if use_tools:
                     completion_kwargs["tools"] = tools
                     completion_kwargs["tool_choice"] = "auto"
-                    if _needs_reasoning_effort_none_for_tools(model):
-                        completion_kwargs["reasoning_effort"] = "none"
 
                 response = litellm.completion(**completion_kwargs)
 
@@ -173,6 +153,9 @@ class LiteLLMClient:
                         }
                         for tc in requested
                     ]
+                reasoning_items = getattr(msg, "reasoning_items", None)
+                if reasoning_items:
+                    assistant_msg["reasoning_items"] = reasoning_items
                 messages.append(assistant_msg)
 
                 if not requested:
@@ -212,18 +195,15 @@ class LiteLLMClient:
                 ]
                 for final_kwargs in ({"tools": tools, "tool_choice": "none"}, {}):
                     completion_kwargs = {
-                        "model": model,
+                        "model": _route(model),
                         "messages": final_messages,
                         "max_tokens": max_tokens,
                         "num_retries": NUM_RETRIES,
                         "timeout": COMPLETION_TIMEOUT_S,
                         **final_kwargs,
                     }
-                    if temperature is not None and _supports_custom_temperature(model):
+                    if temperature is not None:
                         completion_kwargs["temperature"] = temperature
-                    # Only relevant while tools are declared.
-                    if final_kwargs and _needs_reasoning_effort_none_for_tools(model):
-                        completion_kwargs["reasoning_effort"] = "none"
                     try:
                         response = litellm.completion(**completion_kwargs)
                     except Exception as e:
@@ -268,7 +248,6 @@ class LiteLLMClient:
                 tool_calls=tool_calls,
                 tool_steps_exhausted=tool_steps_exhausted,
                 max_tool_steps=max_tool_steps if use_tools else None,
-                dropped_params=dropped_params,
             )
         except Exception as e:
             return AgentResponse(
@@ -282,5 +261,4 @@ class LiteLLMClient:
                 tool_calls=tool_calls,
                 tool_steps_exhausted=tool_steps_exhausted,
                 max_tool_steps=max_tool_steps if use_tools else None,
-                dropped_params=dropped_params,
             )

@@ -89,3 +89,18 @@ def test_parallel_calls_share_one_turn_index(monkeypatch):
     )
     assert [call.index for call in result.tool_calls] == [0, 0, 0]
     assert result.tool_steps_exhausted is False
+
+
+@pytest.mark.parametrize(
+    "model, routed",
+    [
+        ("openai/gpt-6-sol", "openai/responses/gpt-6-sol"),
+        ("openai/gpt-6-luna", "openai/responses/gpt-6-luna"),
+        ("openai/responses/gpt-6-sol", "openai/responses/gpt-6-sol"),
+        ("openai/gpt-5.4", "openai/gpt-5.4"),
+        ("anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5"),
+        ("dashscope/qwen3.8-27b", "dashscope/qwen3.8-27b"),
+    ],
+)
+def test_responses_api_routing_follows_model(model, routed):
+    assert client_module._route(model) == routed
