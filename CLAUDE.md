@@ -50,15 +50,20 @@ Dependent Variables:
 
 Agents
 
-The study uses 3 agents:
+The study uses 3 agents, one per directory under `agents/`:
 
-1. Code generation agent
+1. Code generation agent - `ledgercore`
+   - A financial ledger library (Money, charges, invoices, statements).
    - Functional correctness verified through automated unit tests.
 
-2. Tool-using agent (financial analyst style)
+2. Tool-using agent - `incident_investigator` (simulated world: Nimbus)
+   - Incident investigation (AIOps) over a fictional cloud microservices
+     platform: queries metrics, logs, deployments and the dependency graph
+     until it can propose a root cause with evidence.
    - Evaluated through deterministic assertions, tool-call validation, and LLM judges.
 
-3. Text review agent
+3. Text review agent - `prisma` (publication: Meridiano)
+   - A science desk turning a dossier into a reader-facing brief.
    - Evaluated through deterministic assertions and LLM judges.
 
 RAG agents were intentionally excluded because the tool-using agent already covers external information integration while avoiding additional infrastructure complexity.
@@ -76,7 +81,8 @@ Prompt Strategy
 
 Prompt versions are designed for regression testing, not prompt-engineering benchmarking.
 
-Each agent has 2-3 prompt versions.
+Each agent has 3-4 prompt versions: `ledgercore` and `incident_investigator`
+3 each, `prisma` 4.
 
 At least one version intentionally introduces a known regression so the framework can demonstrate that it detects the problem.
 
@@ -100,52 +106,91 @@ Current architectural direction:
 - Pluggable evaluators
 - Experiment-driven evaluator selection
 - YAML for test case definitions
-- JSON for execution results
+- JSONL for execution results (`storage/raw`, `consolidated`, `processed`)
 - Support for repeated runs and statistical analysis
 
 Avoid unnecessary dependencies and heavyweight evaluation frameworks unless they provide clear methodological value.
 
 Test Case Structure
 
-Each test case contains:
+Each test case is a YAML file under `agents/<agent>/cases/`:
 
-- System prompt
-- Conversation context
-- User input
-- Task description
-- Reference answer
-- Validation criteria
+- id, category, difficulty
+- description - what the case is designed to measure
+- input - the user turn; multi-turn cases carry the turn sequence
+- reference_response
+- oracle blocks, whichever the case uses: checks, format, length, set_recall,
+  unit_tests, structural
+- llm_judges - criteria resolved from the agent's judges.yaml
+- metadata
+
+The system prompt is NOT part of the case. It lives in the prompt version
+(`agents/<agent>/prompts/*.yaml`), which is what keeps it usable as an
+independent variable; a per-case system prompt would confound the design.
 
 Validation uses a hybrid oracle:
 
 - Deterministic assertions
-- Semantic similarity
 - Tool-call verification when applicable
+- LLM judges (CheckEval-style), calibrated against human annotation
 
 Functional Regression Metrics
 
 Primary metrics:
 
 - Pass Rate
-- Pass@k using the Chen et al. estimator
+- Pass@k using the Chen et al. estimator (`metrics/estimators.py`)
 - Tool-call correctness
-- Semantic similarity
 
-BLEU and ROUGE are likely being removed because of their weak correlation with human judgments for open-ended generation tasks.
+Semantic similarity is NOT a functional metric: there is no reference-similarity
+oracle. Embedding similarity is used only for behavioral drift.
+
+BLEU and ROUGE were removed - weak correlation with human judgments for
+open-ended generation. They were never implemented.
 
 Behavioral Drift Metrics
 
-- Response length
-- Format adherence
-- Tone/formality
-- Semantic similarity across versions
-- Intra-version stability
+Deterministic, computed in `metrics/measures.py` and `metrics/aggregate.py`:
 
-Intra-version stability is measured through average pairwise cosine similarity of sentence-transformer embeddings across repeated executions.
+- Response length / verbosity
+- Format adherence (emitted section shape vs. the declared one)
+- Truncation rate and cost
+- Intra-version semantic stability
+- Tool-trace stability (multiset Jaccard, normalized LCS) - tool agent
+- AST-level code stability - code agent
+
+Judge-based, per agent: the MCQ criteria whose `min_acceptable` sits at the
+lowest rung, so they never gate and only measure movement -
+`core_reader_engagement` (prisma), `explanation_informativeness` and
+`probe_conflict_transparency` (ledgercore). `incident_investigator` has no
+drift-channel MCQ; its drift signal is the tool-trace measures.
+
+A generic tone/formality judge was considered and dropped. The anchored,
+agent-specific rubrics discriminate better, and every extra criterion costs a
+full round of human calibration. Generic drift belongs in the deterministic
+layer, which is also where cross-agent comparability lives: judge-based drift
+dimensions are compared within an agent, never across agents.
+
+Intra-version stability is the mean pairwise cosine similarity of response
+embeddings across repeated executions of one (version, case) cell, using a
+hosted encoder (`text-embedding-3-small`) by default. The local
+sentence-transformers backend is an optional dependency group, kept for the
+open-weights cross-check that defends the hosted numbers
+(`scripts/embedding_sensitivity.py`). Absolute values are not interpretable;
+only the ordering between versions is claimed.
+
+Cross-version semantic similarity is still planned - once responses are embedded
+for stability it is nearly free to compute.
 
 LLM-as-a-Judge
 
-The thesis uses LLM judges inspired by CheckEval-style approaches rather than relying heavily on DeepEval.
+The thesis uses LLM judges inspired by CheckEval-style approaches. DeepEval was
+considered and not adopted.
+
+Criteria live in `agents/<agent>/judges.yaml` in two forms: `checkeval` (binary
+questions) and `mcq` (ordinal ladders). An MCQ is a **gate** when
+`min_acceptable` sits above the lowest rung, and a **drift channel** when it
+sits at the lowest.
 
 Judges must be calibrated against human annotations before being trusted.
 
@@ -153,26 +198,50 @@ Any future judge replacement should be validated against the same calibration da
 
 Human Annotation
 
-Human annotation is used for:
-
-1. Judge calibration
-2. Cosine similarity threshold calibration
+Human annotation is used for judge calibration. Cosine similarity threshold
+calibration was dropped: stability is interpreted as a ranking between versions,
+not against a threshold, so there is no threshold to calibrate.
 
 Plan:
 
+- One dataset per agent, not per judge. An annotator reads an output once and
+  answers every criterion that applies to it; agreement is computed per
+  criterion.
 - 5 annotators per dataset
-- Fleiss' Kappa for agreement measurement
-- Google Forms for data collection
+- Label Studio for data collection
 - Separate train/validation split for thesis-grade judge validation
+- Sample to a per-criterion floor rather than uniformly over outputs, so narrow
+  criteria clear the minimum needed for a usable agreement statistic. The
+  dossier-specific `caveat_*` family in prisma is pooled into one criterion:
+  the ten share an option scale and `min_acceptable`, differing only in stem.
+- The calibration pool spans prompt versions, not only baseline - judge
+  reliability matters most on the regression versions
+
+Agreement statistics, chosen by how the criterion is used:
+
+- `checkeval` (binary): Fleiss' Kappa
+- `mcq` as a gate: binarize at `min_acceptable`, then Fleiss' Kappa. This is
+  also the form that feeds pass rate.
+- `mcq` as a drift channel: the ordinal rung is the measurement, so use
+  ordinal-weighted Kappa or Krippendorff's alpha.
+
+Plain Fleiss' Kappa on a 5-point ordinal scale is wrong - it scores adjacent
+rungs as total disagreement, identical to the two extremes.
 
 Statistical Analysis
 
 Use:
 
 - Wilcoxon signed-rank test instead of t-tests
-- Bradley-Terry model for ranking configurations from pairwise comparisons
+- Bradley-Terry model over pairwise comparisons, fit per behavioral dimension
 
 The Bradley-Terry ranking approach is inspired by Chatbot Arena methodology.
+
+Its scope is an open decision. What is built (`run_pairwise.py`) narrows it to
+breaking ties between versions that landed on the same MCQ rung, one fit per
+dimension; the fit itself is not implemented yet. The broader use - ranking all
+configurations from pairwise comparisons - would cost two API calls per
+comparison across the full grid and is not currently planned.
 
 Important Guidance
 
