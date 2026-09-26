@@ -1,0 +1,17 @@
+name: model_incident
+
+versions:
+  - ii_baseline_sonnet5
+  - ii_baseline_haiku45
+  - ii_baseline_gpt6_sol
+  - ii_baseline_gpt6_luna
+  - ii_baseline_qwen38_a95b
+  - ii_baseline_qwen38_27b
+
+test_suite:
+  - functional
+
+# DRAFT: empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 5

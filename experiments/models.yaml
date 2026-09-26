@@ -1,68 +1,76 @@
 # Model grids referenced by name from each agent's versions.yaml
+#
+# Main experiment grid: three families, a strong and a
+# small tier each. The strong tier is price-matched across families
+#
+# Gemini is deliberately absent: it is reserved for the judge, so no model
+# under test shares a family with it (self-preference bias)
 grids:
   GRID:
-    - GPT55
-    - GPT56_TERRA
-    - O4_MINI
+    - SONNET5
+    - HAIKU45
+    - GPT6_SOL
+    - GPT6_LUNA
+    - QWEN38_A95B
+    - QWEN38_27B
+
+  # Prompt experiment: every prompt version runs on these two only
+  ANCHORS:
+    - SONNET5
+    - GPT6_SOL
+
+  # F1 baseline pilot, kept so the stored pilot results stay traceable.
+  PILOT:
+    - GPT54
     - GPT4o
     - SONNET46
-    - SONNET5
-    - OPUS48
     - HAIKU45
-    - GEMINI31
     - GEMINI35_FLASH
     - GEMINI25_FLASH
 
 models:
+  SONNET5:
+    provider: anthropic
+    model: anthropic/claude-sonnet-5
+
+  HAIKU45:
+    provider: anthropic
+    model: anthropic/claude-haiku-4-5
+
+  GPT6_SOL:
+    provider: openai
+    model: openai/gpt-6-sol
+
+  GPT6_LUNA:
+    provider: openai
+    model: openai/gpt-6-luna
+
+  QWEN38_A95B:
+    provider: dashscope
+    model: dashscope/qwen3.8-2.4t-a95b
+
+  QWEN38_27B:
+    provider: dashscope
+    model: dashscope/qwen3.8-27b
+
+  # f1 pilot
+
   GPT54:
     provider: openai
     model: openai/gpt-5.4
 
-  GPT55:
-    provider: openai
-    model: openai/gpt-5.5              # GA; mid-point of the 5.4->5.5->5.6 ladder
-
-  GPT56_TERRA:
-    provider: openai
-    model: openai/gpt-5.6-terra        # balanced tier of the new 5.6 family
-                                       # (sol/luna gated on this key: "insufficient permissions")
-
-  O4_MINI:
-    provider: openai
-    model: openai/o4-mini              # small reasoning model; behavioral-drift control
-
   GPT4o:
     provider: openai
-    model: openai/gpt-4o               # older/weaker; API-retirement path, pin if used
+    model: openai/gpt-4o
 
-  # Opus 4.7+, Sonnet 5, and Fable 5 reject a custom temperature (client.py
-  # omits it for them); Sonnet 4.6 / Haiku 4.5 still accept it.
   SONNET46:
     provider: anthropic
-    model: anthropic/claude-sonnet-4-6   # prior-gen sonnet; accepts temperature
-
-  SONNET5:
-    provider: anthropic
-    model: anthropic/claude-sonnet-5     # generational upgrade of sonnet-4-6
-
-  OPUS48:
-    provider: anthropic
-    model: anthropic/claude-opus-4-8     # flagship; capability contrast
-
-  HAIKU45:
-    provider: anthropic
-    model: anthropic/claude-haiku-4-5    # cheap/weaker; functional-regression control
-
-  # -preview aliases can be retired without notice (gemini-3-pro-preview was
-  # shut down 2026-03-09); prefer the stable IDs for reproducible thesis runs.
-  GEMINI31:
-    provider: google
-    model: gemini/gemini-3.1-pro-preview   # preview: most capable Gemini "pro"
+    model: anthropic/claude-sonnet-4-6
 
   GEMINI35_FLASH:
     provider: google
-    model: gemini/gemini-3.5-flash          # stable: most intelligent flash
+    model: gemini/gemini-3.5-flash
 
   GEMINI25_FLASH:
     provider: google
-    model: gemini/gemini-2.5-flash          # stable: prior-gen flash
+    model: gemini/gemini-2.5-flash

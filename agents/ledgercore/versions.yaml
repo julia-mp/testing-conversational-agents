@@ -6,7 +6,9 @@ prefix: lc
 generation: {max_tokens: 8000}
 models: GRID
 
+# Baseline runs over the whole GRID (model experiment); every other prompt
+# runs on ANCHORS only (prompt experiment)
 prompts:
   - baseline
-  - bare_rules
-  - explanation_contract
+  - {name: bare_rules, models: ANCHORS}
+  - {name: explanation_contract, models: ANCHORS}

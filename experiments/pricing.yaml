@@ -1,8 +1,9 @@
-updated: 2026-07-30
+updated: 2026-09-25
 source:
   openai: https://developers.openai.com/api/docs/pricing
   anthropic: https://platform.claude.com/docs/en/about-claude/models/overview
   google: https://ai.google.dev/gemini-api/docs/pricing
+  dashscope: https://openrouter.ai/api/v1/models
 
 models:
   # openai
@@ -18,7 +19,19 @@ models:
     input_per_mtok: 5.00
     output_per_mtok: 30.00
 
+  gpt-6-sol:
+    input_per_mtok: 2.00
+    output_per_mtok: 10.00
+
+  gpt-6-luna:
+    input_per_mtok: 0.10
+    output_per_mtok: 0.50
+
   # anthropic
+  claude-sonnet-5:
+    input_per_mtok: 2.00
+    output_per_mtok: 10.00
+
   claude-sonnet-4-6:
     input_per_mtok: 3.00
     output_per_mtok: 15.00
@@ -35,3 +48,12 @@ models:
   gemini-3.5-flash:
     input_per_mtok: 1.50
     output_per_mtok: 9.00
+
+  # qwen (open weights, Alibaba DashScope)
+  qwen3.8-2.4t-a95b:
+    input_per_mtok: 2.00
+    output_per_mtok: 6.00
+
+  qwen3.8-27b:
+    input_per_mtok: 0.42
+    output_per_mtok: 2.55

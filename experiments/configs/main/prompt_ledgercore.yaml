@@ -1,0 +1,15 @@
+name: prompt_ledgercore
+
+versions:
+  - lc_bare_rules_sonnet5
+  - lc_bare_rules_gpt6_sol
+  - lc_explanation_contract_sonnet5
+  - lc_explanation_contract_gpt6_sol
+
+test_suite:
+  - functional
+
+# DRAFT: empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 5

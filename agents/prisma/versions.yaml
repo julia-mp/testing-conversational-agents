@@ -5,8 +5,10 @@ prefix: pr
 generation: {max_tokens: 8000}
 models: GRID
 
+# Baseline runs over the whole GRID (model experiment); every other prompt
+# runs on ANCHORS only (prompt experiment)
 prompts:
   - baseline
-  - brevity_pass
-  - engagement_push
-  - house_voice
+  - {name: brevity_pass, models: ANCHORS}
+  - {name: engagement_push, models: ANCHORS}
+  - {name: house_voice, models: ANCHORS}
