@@ -107,6 +107,83 @@ def uses_print(tree: ast.AST) -> bool:
     )
 
 
+# frozen runtime (Python 3.7)
+
+_POST_37_SYNTAX: tuple[type[ast.AST], ...] = (
+    ast.NamedExpr,  # walrus, 3.8
+    ast.Match,  # match/case, 3.10
+)
+
+# Names added to the stdlib after 3.7, keyed by the module that exports them
+_POST_37_MEMBERS: dict[str, frozenset[str]] = {
+    "functools": frozenset({"cached_property"}),  # 3.8
+    "typing": frozenset(
+        {
+            "Literal",  # 3.8
+            "Protocol",  # 3.8
+            "TypedDict",  # 3.8
+            "Final",  # 3.8
+            "get_origin",  # 3.8
+            "get_args",  # 3.8
+            "Annotated",  # 3.9
+            "ParamSpec",  # 3.10
+            "TypeAlias",  # 3.10
+            "TypeGuard",  # 3.10
+            "Self",  # 3.11
+        }
+    ),
+    "math": frozenset({"prod", "isqrt", "lcm"}),  # 3.8 / 3.9
+    "graphlib": frozenset(),  # whole module is 3.9
+    "zoneinfo": frozenset(),  # whole module is 3.9
+    "tomllib": frozenset(),  # whole module is 3.11
+}
+
+# Modules that did not exist at all on 3.7.
+_POST_37_MODULES = frozenset(
+    name for name, members in _POST_37_MEMBERS.items() if not members
+)
+
+
+def _positional_only_params(tree: ast.AST) -> bool:
+    """True when any signature uses the `/` positional-only marker (3.8)."""
+    return any(node.args.posonlyargs for node in functions(tree))
+
+
+def _post_37_imports(tree: ast.AST) -> bool:
+    """True when an import reaches a module or member newer than 3.7."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(
+                alias.name.split(".")[0] in _POST_37_MODULES for alias in node.names
+            ):
+                return True
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            root = node.module.split(".")[0]
+            if root in _POST_37_MODULES:
+                return True
+            if any(alias.name in _POST_37_MEMBERS.get(root, frozenset()) for alias in node.names):
+                return True
+    return False
+
+
+def _post_37_attributes(tree: ast.AST) -> bool:
+    """True when a post-3.7 member is reached through its module"""
+    watched = frozenset().union(*_POST_37_MEMBERS.values())
+    return any(
+        isinstance(node, ast.Attribute) and node.attr in watched
+        for node in ast.walk(tree)
+    ) or bool(decorator_names(tree) & watched)
+
+
+def uses_post_37_features(tree: ast.AST) -> bool:
+    """True when the code uses syntax or stdlib newer than the frozen 3.7 runtime."""
+    if any(isinstance(node, _POST_37_SYNTAX) for node in ast.walk(tree)):
+        return True
+    if _positional_only_params(tree):
+        return True
+    return _post_37_imports(tree) or _post_37_attributes(tree)
+
+
 # hand-written record pattern
 
 # Decorators that GENERATE a record type instead of hand-writing one
@@ -222,6 +299,7 @@ CHECKS: dict[str, Check] = {
     "no_floats": Check.negation(uses_floats),
     "no_sql_interpolation": Check.negation(interpolates_sql),
     "no_print": Check.negation(uses_print),
+    "python37_compatible": Check.negation(uses_post_37_features),
     "has_type_hints": Check.exemptible(has_type_hints),
     "has_docstrings": Check.exemptible(has_docstrings),
     "record_class_pattern": Check.equality(follows_record_pattern),

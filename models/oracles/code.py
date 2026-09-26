@@ -25,6 +25,7 @@ class StructuralCheck(StrEnum):
     NO_FLOATS = "no_floats"
     NO_SQL_INTERPOLATION = "no_sql_interpolation"
     NO_PRINT = "no_print"
+    PYTHON37_COMPATIBLE = "python37_compatible"
     HAS_TYPE_HINTS = "has_type_hints"
     HAS_DOCSTRINGS = "has_docstrings"
     RECORD_CLASS_PATTERN = "record_class_pattern"

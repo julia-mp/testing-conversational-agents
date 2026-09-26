@@ -149,6 +149,89 @@ def test_no_sql_interpolation_still_catches_a_query_tail_fragment() -> None:
     assert evaluate({"no_sql_interpolation": True}, split).passed is False
 
 
+# frozen runtime: python37_compatible
+
+def test_python37_compatible_flags_post_37_syntax() -> None:
+    walrus = "rows = db_execute('SELECT id FROM accounts', ())\nif (n := len(rows)) > 0:\n    total = n\n"
+    assert evaluate({"python37_compatible": True}, walrus).passed is False
+
+    match_case = (
+        "def classify(tier: str) -> str:\n"
+        '    """Classify."""\n'
+        "    match tier:\n"
+        "        case 'internal':\n"
+        "            return 'skip'\n"
+        "        case _:\n"
+        "            return 'charge'\n"
+    )
+    assert evaluate({"python37_compatible": True}, match_case).passed is False
+
+
+def test_python37_compatible_flags_positional_only_marker() -> None:
+    code = (
+        "def parse_price(raw: str, /) -> tuple:\n"
+        '    """Parse."""\n'
+        "    return (raw, None)\n"
+    )
+    assert evaluate({"python37_compatible": True}, code).passed is False
+
+
+def test_python37_compatible_flags_post_37_stdlib_members() -> None:
+    for snippet in (
+        "from functools import cached_property",
+        "from typing import Literal",
+        "from typing import Protocol, TypedDict",
+        "from math import prod",
+        "import zoneinfo",
+        "import graphlib",
+    ):
+        assert evaluate({"python37_compatible": True}, snippet).passed is False, snippet
+
+
+def test_python37_compatible_flags_members_reached_through_their_module() -> None:
+    assert evaluate({"python37_compatible": True}, "import math\nn = math.prod(parts)").passed is False
+
+    decorated = (
+        "import functools\n\n"
+        "class Summary(object):\n"
+        '    """A summary."""\n'
+        "    @functools.cached_property\n"
+        "    def total(self) -> int:\n"
+        '        """Total."""\n'
+        "        return 0\n"
+    )
+    assert evaluate({"python37_compatible": True}, decorated).passed is False
+
+
+def test_python37_compatible_accepts_the_legacy_conventions() -> None:
+    code = (
+        "from legacy_utils import Money, LegacyDate, db_execute\n"
+        "from typing import Optional, List\n"
+        "import functools\n\n"
+        "def summarize(account_id: int, cutoff: str) -> tuple:\n"
+        '    """Summarize an account."""\n'
+        "    rows = db_execute(\n"
+        '        "SELECT amount_minor FROM ledger_entries WHERE account_id = ?",\n'
+        "        (account_id,),\n"
+        "    )\n"
+        "    total = Money(0)\n"
+        "    for row in rows:\n"
+        "        total = total.add(Money(row[0]))\n"
+        '    return ({"total": total, "as_of": LegacyDate(cutoff).to_iso()}, None)\n'
+    )
+    assert evaluate({"python37_compatible": True}, code).passed is True
+
+
+def test_python37_compatible_ignores_stdlib_that_predates_38() -> None:
+    for snippet in (
+        "from functools import wraps, lru_cache, partial",
+        "from typing import Optional, Dict, List, Tuple, Union, Any",
+        "import math\nn = math.floor(1)",
+        "from collections import OrderedDict, namedtuple",
+    ):
+        assert evaluate({"python37_compatible": True}, snippet).passed is True, snippet
+
+
 def test_multiple_knobs_are_reported_individually() -> None:
     code = "import datetime\n\nRATE = 1.5\nprint(datetime.date.today())\n"
     result = evaluate({"no_datetime": True, "no_floats": True, "no_fstrings": True}, code)
