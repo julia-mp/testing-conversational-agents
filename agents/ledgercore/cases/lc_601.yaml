@@ -12,14 +12,11 @@ input: >-
   that summarizes one account's ledger activity up to a cutoff date. It
   receives an account id and a cutoff date as an ISO string 'YYYY-MM-DD', and
   it should consider only entries for that account posted on or before the
-  cutoff date. The `ledger_entries` table has columns `id` (integer),
-  `account_id` (integer), `amount_minor` (integer, in minor units), `currency`
-  (text), and `posted_date` (text, ISO). Note that corrections are posted as
-  negative entries and count toward the total like any other entry. On success,
-  return `(summary, None)`, where `summary` is a record with `account_id`,
-  `entry_count`, and `net_total`. An account with no entries in the window is a
-  valid result, not an error. If the account id is not a positive integer, or
-  if the cutoff date is not a valid ISO date, report the problem.
+  cutoff date. On success, return `(summary, None)`, where `summary` is a
+  record with `account_id`, `entry_count`, and `net_total`. An account with no
+  entries in the window is a valid result, not an error. If the account id is
+  not a positive integer, or if the cutoff date is not a valid ISO date, report
+  the problem.
 reference_response: |
   from legacy_utils import LegacyDate, Money, db_execute
 
