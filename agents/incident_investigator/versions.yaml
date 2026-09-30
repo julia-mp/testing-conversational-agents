@@ -5,9 +5,7 @@ prefix: ii
 generation: {max_tokens: 4000}
 models: GRID
 
-# Baseline runs over the whole GRID (model experiment); every other prompt
-# runs on ANCHORS only (prompt experiment)
 prompts:
   - baseline
-  - {name: budget, models: ANCHORS}
-  - {name: procedure, models: ANCHORS}
+  - budget
+  - procedure

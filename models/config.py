@@ -1,17 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 class GenerationConfig(BaseModel):
     """Per-version generation settings.
 
-    `temperature` defaults to None, meaning "don't send the parameter" — every
-    model then samples at its own provider default. That is the controlled
-    setting for the experiments: several current models (Opus 4.7+, Sonnet 5+,
-    GPT-5.5+, o-series) removed the sampling parameters outright and 400 on any
-    value, so a temperature can only be applied to a subset of the model grid.
-    Setting it on some configs and not others would make sampling covary with
-    model family. Set it explicitly only for a temperature-sweep experiment,
-    and scope that to models that accept one.
+    `temperature` defaults to None, meaning "don't send the parameter", every
+    model then samples at its own provider default.
     """
     temperature: float | None = None
     max_tokens: int = 500
@@ -25,6 +19,11 @@ class AgentVersion(BaseModel):
     generation: GenerationConfig = GenerationConfig()
 
 
+class Cell(BaseModel):
+    version: str
+    case: str
+
+
 class ExperimentConfig(BaseModel):
     """One experiment: a set of versions run over a set of cases.
 
@@ -32,9 +31,22 @@ class ExperimentConfig(BaseModel):
     it empty) to run every case the agent has. The pilot uses it to hold the
     un-piloted remainder of each suite back as the held-out split for prompt
     design.
+
+    `cells` replaces the versions x cases cross-product with an explicit list
+    of (version, case) pairs, for runs that generate a drawn sample.
     """
     name: str
     versions: list[str]
     test_suite: list[str]
     runs_per_case: int
     cases: list[str] = []
+    cells: list[Cell] = []
+
+    @model_validator(mode="after")
+    def _cells_within_declared_versions(self) -> "ExperimentConfig":
+        if self.cells and self.cases:
+            raise ValueError("Set either `cases` or `cells`, not both.")
+        unknown = sorted({c.version for c in self.cells} - set(self.versions))
+        if unknown:
+            raise ValueError(f"Cells name versions not in `versions`: {', '.join(unknown)}")
+        return self

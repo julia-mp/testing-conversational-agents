@@ -217,3 +217,27 @@ def test_no_response_does_not_depend_on_why_the_generation_failed() -> None:
     silent = no_response_result(execution(response=None))
     assert silent.status == "no_response"
     assert silent.error == "generation produced no response"
+
+
+def test_cells_generate_only_the_listed_version_case_pairs(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from core import runner
+    from models import AgentVersion, ExperimentConfig
+
+    calls = []
+    fake_agent = SimpleNamespace(generate=lambda system_prompt, version, case: (
+        calls.append((version.name, case.id)) or SimpleNamespace(
+            model="m", response="r", input_tokens=0, output_tokens=0, error=None,
+            error_kind=None, tool_calls=[], tool_steps_exhausted=False, max_tool_steps=0)))
+    monkeypatch.setitem(runner.AGENTS, "prisma", fake_agent)
+    monkeypatch.setattr(runner, "load_prompt", lambda agent, prompt: "system")
+    monkeypatch.setattr(runner, "save_results", lambda *args: None)
+    monkeypatch.setattr(runner.report, "print_generation_progress", lambda **kwargs: None)
+
+    versions = [AgentVersion(name=n, agent="prisma", model="m", prompt="p") for n in ("v1", "v2")]
+    config = ExperimentConfig(
+        name="x", versions=["v1", "v2"], test_suite=["functional"], runs_per_case=1,
+        cells=[{"version": "v1", "case": "pr_001"}, {"version": "v2", "case": "pr_101"}],
+    )
+    runner.run_generation_phase(config, versions, "run")
+    assert calls == [("v1", "pr_001"), ("v2", "pr_101")]
