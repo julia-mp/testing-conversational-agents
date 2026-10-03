@@ -10,7 +10,6 @@ class _StubJudge(LLMJudgeBase):
     """Minimal concrete judge: hands the parsed call straight back to the test."""
 
     style = "checkeval"
-    template_version = "stub-v1"
 
     def evaluate(self, response, test_case, tool_calls=None) -> EvaluatorResult:
         call = self._call_judge("system", "user")
@@ -62,11 +61,10 @@ def test_fenced_json_is_parsed(judge_client) -> None:
     assert result.judge_details["checkeval"]["verdict"] == "ok"
 
 
-def test_details_are_stamped_with_judge_model_and_template_version(judge_client) -> None:
+def test_details_are_stamped_with_judge_model(judge_client) -> None:
     result = judge(judge_client('{"verdict": "ok"}')).evaluate("r", make_case())
     details = result.judge_details["checkeval"]
     assert details["judge_model"] == JUDGE_MODEL
-    assert details["template_version"] == "stub-v1"
 
 
 def test_unparseable_reply_leaves_the_run_unscored(judge_client) -> None:

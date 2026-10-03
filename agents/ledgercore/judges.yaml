@@ -8,6 +8,12 @@
 #                  the opportunity to exercise.
 
 
+agent_description: >-
+  A Python code-generation agent for a legacy financial ledger codebase. Given
+  a task in the conversation, it returns code, usually with a short prose
+  explanation. It has no tools: it does not run the code or read the
+  repository.
+
 checkeval:
   - id: explanation_faithful
     text: >-

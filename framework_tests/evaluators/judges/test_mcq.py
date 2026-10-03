@@ -77,10 +77,9 @@ def test_the_chosen_rung_is_recorded_as_its_index_in_spec_order(judge_client) ->
     }
 
 
-def test_details_are_stamped_with_judge_model_and_template_version(judge_client) -> None:
+def test_details_are_stamped_with_judge_model(judge_client) -> None:
     result = evaluate(judge_client(reply("soft")), make_case(("hedging", "soft")))
     assert result.judge_details["mcq"]["judge_model"] == JUDGE_MODEL
-    assert result.judge_details["mcq"]["template_version"] == "mcq-v1"
 
 
 def test_each_question_is_graded_in_its_own_blind_call(judge_client) -> None:

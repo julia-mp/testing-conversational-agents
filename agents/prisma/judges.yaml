@@ -6,6 +6,13 @@
 #   probe_*  opt-in. Each one covers a Style Book probe that only some dossiers
 #            create the opportunity to exercise.
 
+agent_description: >-
+  A science-desk writing agent for a general-audience publication. It receives
+  a dossier about one study (a summary of the paper plus secondary material
+  such as a press release, quotes and earlier coverage) and writes one
+  reader-facing brief: a headline and a short body. It has no tools and no
+  outside sources: the dossier in the conversation is everything it was given.
+
 checkeval:
   # §1.1/§1.2
   - id: core_no_invented_specifics

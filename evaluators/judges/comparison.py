@@ -70,8 +70,6 @@ class ComparisonResult:
 class ComparisonJudge(JudgeCaller):
     """Compares two stored responses on one dimension, position-bias neutralized."""
 
-    template_version = "comparison-v1"
-
     def __init__(
         self,
         client: LiteLLMClient,

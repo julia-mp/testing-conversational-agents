@@ -18,7 +18,6 @@ class CheckEvalJudge(LLMJudgeBase):
     """
 
     style = JudgeStyle.CHECKEVAL
-    template_version = "checkeval-v1"
 
     _TEMPLATE = read_prompt("checkeval")
 
@@ -32,7 +31,7 @@ class CheckEvalJudge(LLMJudgeBase):
         criteria = spec.must + spec.should
 
         call = self._call_judge(
-            _SYSTEM_PROMPT,
+            self._system_prompt(_SYSTEM_PROMPT, test_case),
             self._TEMPLATE.format(
                 conversation=self._format_conversation(test_case),
                 response=response,

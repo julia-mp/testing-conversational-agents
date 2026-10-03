@@ -17,7 +17,6 @@ class MCQJudge(LLMJudgeBase):
     """
 
     style = JudgeStyle.MCQ
-    template_version = "mcq-v1"
 
     _TEMPLATE = read_prompt("mcq")
 
@@ -29,13 +28,14 @@ class MCQJudge(LLMJudgeBase):
     ) -> EvaluatorResult:
         spec: MCQSpec = self._spec(test_case)
         conversation = self._format_conversation(test_case)
+        system = self._system_prompt(_SYSTEM_PROMPT, test_case)
 
         checks: dict[str, bool] = {}
         details = []
         errors: list[str] = []
 
         for question in spec.questions:
-            chosen, reason, error = self._ask(question, conversation, response)
+            chosen, reason, error = self._ask(system, question, conversation, response)
 
             option_ids = [option.id for option in question.options]
             ordinal = option_ids.index(chosen) if chosen is not None else None
@@ -68,7 +68,7 @@ class MCQJudge(LLMJudgeBase):
         )
 
     def _ask(
-        self, question: MCQQuestion, conversation: str, response: str
+        self, system: str, question: MCQQuestion, conversation: str, response: str
     ) -> tuple[str | None, str, str | None]:
         """Grade one question -> (chosen option id, reason, error).
 
@@ -76,7 +76,7 @@ class MCQJudge(LLMJudgeBase):
         question alone.
         """
         call = self._call_judge(
-            _SYSTEM_PROMPT, self._prompt(question, conversation, response)
+            system, self._prompt(question, conversation, response)
         )
         if not call.ok:
             return None, "", call.error

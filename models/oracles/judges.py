@@ -150,6 +150,7 @@ class JudgeCatalog(BaseModel):
     """The named criteria an agent's cases can draw on (`agents/<agent>/judges.yaml`)."""
     model_config = ConfigDict(extra="forbid")
 
+    agent_description: str | None = None
     checkeval: list[CheckEvalCriterion] = []
     mcq: list[MCQQuestion] = []
 

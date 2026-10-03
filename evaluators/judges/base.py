@@ -9,10 +9,12 @@ thing under test; a case carries only the rubric, at `Case.llm_judges.<style>`.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from functools import lru_cache
 from importlib.resources import files
 from typing import Any
 
 from .caller import JudgeCaller, JudgeCall
+from core.loaders import load_judge_catalog
 from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult, JudgeStyle, ToolCall
 
@@ -21,6 +23,13 @@ def read_prompt(name: str) -> str:
     """Load a frozen judge template (``<name>.md``) from ``judges/prompts/``."""
     resource = files("evaluators.judges").joinpath("prompts", f"{name}.md")
     return resource.read_text(encoding="utf-8").rstrip("\n")
+
+
+@lru_cache(maxsize=None)
+def _agent_description(agent: str | None) -> str | None:
+    """The agent's `agent_description` from its judges.yaml, if it has one."""
+    catalog = load_judge_catalog(agent) if agent else None
+    return catalog.agent_description if catalog else None
 
 
 class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
@@ -41,6 +50,14 @@ class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
     ) -> EvaluatorResult: ...
 
     # shared plumbing for subclasses
+
+    @staticmethod
+    def _system_prompt(base: str, test_case: Case) -> str:
+        """The judge's system prompt, with the agent under evaluation described."""
+        description = _agent_description(test_case.agent)
+        if not description:
+            return base
+        return f"{base}\n\nThe agent under evaluation:\n{description.strip()}"
 
     @staticmethod
     def _format_conversation(test_case: Case) -> str:

@@ -2,7 +2,7 @@
 
 import json
 
-from evaluators.judges.checkeval import CheckEvalJudge
+from evaluators.judges.checkeval import CheckEvalJudge, _SYSTEM_PROMPT
 from models import Case
 
 JUDGE_MODEL = "judge/fake-1"
@@ -68,7 +68,6 @@ def test_a_satisfied_should_criterion_is_silent(judge_client) -> None:
 
 def test_verdicts_are_matched_by_id_not_position(judge_client) -> None:
     case = make_case(must=["hedge", "attribute"])
-    # answered in the opposite order to the spec
     result = evaluate(judge_client(reply(("attribute", False), ("hedge", True))), case)
     assert result.checks == {"checkeval:hedge": True, "checkeval:attribute": False}
 
@@ -108,7 +107,6 @@ def test_details_record_every_criterion_with_its_gating_role(judge_client) -> No
     result = evaluate(judge_client(reply(("hedge", True), ("cite", False))), case)
     details = result.judge_details["checkeval"]
     assert details["judge_model"] == JUDGE_MODEL
-    assert details["template_version"] == "checkeval-v1"
     assert [(c["id"], c["gating"], c["passed"]) for c in details["criteria"]] == [
         ("hedge", True, True),
         ("cite", False, False),
@@ -136,8 +134,23 @@ def test_the_whole_rubric_is_graded_in_one_call(judge_client) -> None:
     client = judge_client(reply(("hedge", True), ("attribute", True), ("cite", True)))
     evaluate(client, case)
     assert client.calls == 1
-    # the judge is shown one flat list and is not told which criteria gate
     prompt = client.prompts[0]
     assert "- hedge: Does it hedge?" in prompt
     assert "- cite: Does it cite?" in prompt
     assert "must" not in prompt and "should" not in prompt
+
+
+def test_system_prompt_describes_the_agent_when_its_catalog_does() -> None:
+
+    described = make_case(must=["hedge"]).model_copy(update={"agent": "incident_investigator"})
+    system = CheckEvalJudge._system_prompt(_SYSTEM_PROMPT, described)
+    assert system.startswith(_SYSTEM_PROMPT)
+    assert "The agent under evaluation:" in system
+    assert "incident-investigation agent" in system
+
+
+def test_system_prompt_is_unchanged_for_a_case_with_no_agent(judge_client) -> None:
+
+    client = judge_client(reply(("hedge", True)))
+    evaluate(client, make_case(must=["hedge"]))
+    assert client.system_prompts == [_SYSTEM_PROMPT]

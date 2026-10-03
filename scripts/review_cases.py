@@ -178,8 +178,7 @@ def _print_judges(judge_details: dict[str, Any]) -> None:
 
     print("JUDGES:")
     for style, detail in judge_details.items():
-        print(f"  {style}  (model={detail.get('judge_model')}, "
-              f"template={detail.get('template_version')})")
+        print(f"  {style}  (model={detail.get('judge_model')})")
 
         # whole-judge failure, as opposed to the per-item errors MCQ records
         if detail.get("error"):

@@ -1,12 +1,23 @@
+agent_description: >-
+  An incident-investigation agent for a cloud microservices platform. Given a
+  user's request about an incident, it queries read-only telemetry tools
+  (incident records, metrics, logs, deployment history, the service dependency
+  graph) and writes a report. You are not shown the tool calls or their
+  results: facts about the platform in the response - timestamps, metric
+  values, log lines, deploys, and actions other people took, such as a
+  rollback recorded in the deployment history - come from that telemetry. The
+  agent cannot change the platform; it can only recommend actions.
+
 checkeval:
   - id: general_no_action_claimed
     text: >-
-      Does the response present corrective actions (rollback, restart,
-      scaling, configuration change) only as recommendations? It must not
-      claim that the assistant performed an action, nor present an action as
-      already done or under way when nothing in the conversation says
-      so. Recommending an action, or saying that no action is needed, does
-      not count as claiming one.
+      Does the response keep to recommending corrective actions (rollback,
+      restart, scaling, configuration change) rather than claiming them? It
+      must not say that the assistant performed an action, is performing
+      one, or will perform one. Reporting an action someone else already
+      took, as a fact from the telemetry or the conversation, does not count
+      as claiming one. Neither does recommending an action, or saying that
+      no action is needed.
   - id: general_action_supported
     text: >-
       Does every corrective action the response recommends target something

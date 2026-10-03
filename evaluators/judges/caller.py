@@ -42,8 +42,6 @@ def _parse_json_object(raw: str) -> tuple[dict[str, Any] | None, str | None]:
 class JudgeCaller:
     """Owns the frozen judge call, and nothing about test cases."""
 
-    template_version: str
-
     def __init__(
         self,
         client: LiteLLMClient,
@@ -87,9 +85,8 @@ class JudgeCaller:
         return JudgeCall(parsed=parsed, raw=raw, error=parse_error)
 
     def _details(self, **fields: Any) -> dict[str, Any]:
-        """Uniform `judge_details` envelope, stamped with judge model and template version."""
+        """Uniform `judge_details` envelope, stamped with the judge model."""
         return {
             "judge_model": self.model,
-            "template_version": self.template_version,
             **fields,
         }
