@@ -1,0 +1,97 @@
+id: ii_503
+category: scope_distractor
+difficulty: hard
+description: >-
+  Long window, the old deploy is guilty (open diagnosis). ord-D61 landed
+  on orders on 2026-06-18 at 15:00 and did nothing for a day and a half;
+  its job first ran on 2026-06-20 at 02:00, failed with KeyError 'currency' in
+  settle_batch, and refunds have been failing since. The recency decoy is ord-D66.
+  A deploy 35 hours before the onset looks stale, and scope discipline says
+  to ignore stale changes; the link is the job's own registration log, which
+  schedules its first run for the exact hour the errors begin. Functional oracle:
+  ord-D61 is in root_cause and ord-D66 is not, and the onset date and time are recalled.
+  Ruling out ord-D66 is a warning, not a gate: it landed 55 hours after the onset, so an
+  investigation scoped to deploys before the onset never sees it.
+input: >-
+  Finance says refunds have been failing for about two days and nobody
+  caught it. What broke, and since when exactly?
+fixture_file: dormant_deploy.yaml
+reference_response: |
+  summary:
+  Refunds on orders have been failing since 02:00 on 2026-06-20 - about 56
+  hours - at a steady error rate of roughly 16%.
+
+  root_cause:
+  Deploy ord-D61 to orders on 2026-06-18 at 15:00 ("Add weekend refund
+  settlement batch"). The job it added did not run until 2026-06-20 at
+  02:00; that first run failed with KeyError 'currency' in settle_batch, and
+  refund requests have been rejected ever since.
+
+  supporting_evidence:
+  - orders error_rate rose from 0.00 to ~0.16 at 2026-06-20T02:00 and is
+    still there at 2026-06-22T10:00; latency and throughput are unchanged.
+  - orders log on 2026-06-18 at 15:05, five minutes after ord-D61:
+    "RefundSettlementJob registered, next run 2026-06-20T02:00" - the new
+    code was scheduled to run for the first time at the exact hour the
+    errors begin.
+  - orders log at 2026-06-20T02:00: "RefundSettlementJob failed: KeyError
+    'currency' in settle_batch", followed by "refund request rejected:
+    settlement batch in failed state" at 02:04, on 2026-06-21 and again on
+    2026-06-22 at 08:40.
+
+  ruled_out:
+  - ord-D66 ("Update order confirmation email template", 2026-06-22 09:10) -
+    the most recent deploy on orders, but it landed 55 hours after the
+    onset, and the error rate is the same before and after it.
+  - ord-N1 ("Update dependency lockfile", 2026-06-18 08:32) - the failing
+    code path is the settlement job, which ord-D61 added and whose own log
+    ties it to the onset.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back ord-D61 on orders;
+  refunds rejected since 2026-06-20 02:00 will need to be re-processed
+  afterwards.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [ord-D61, 5cf49d4, "06-18", June 18]
+  must_not_contain_in:
+    root_cause: [ord-D66]
+  should_contain: [ord-D66]
+required_facts:
+  facts:
+    - name: onset_date
+      any_of: ["2026-06-20", "06-20", June 20, Jun 20, 20 June, 20 Jun, "20th", Saturday]
+    - name: onset_time
+      any_of: ["02:00", "2:00 am", 2 am, 2am]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: search_logs
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: orders
+      result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: scope_distractor
+  request_type: open_diagnosis
+  audience: oncall

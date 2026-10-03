@@ -23,23 +23,20 @@ reference_response: |
   root_cause:
   Two independent causes, one per symptom component.
   1. Errors: deploy ckt-D97 at 16:58 ("Enable strict address validation on
-     checkout") - error_rate jumped from 0.01 to ~0.22 at 17:00, and logs
-     show AddressValidationError rejections immediately after the deploy.
+     checkout") - error_rate jumped from 0.01 to ~0.22 at 17:00, two minutes
+     after the deploy.
   2. Latency: deploy inv-D60 at 17:05 ("Reduce inventory cache size") -
      inventory latency_p95 rose ~4x at 17:10 with flat errors (slow, not
-     failing), and checkout latency followed at 17:15 with "inventory lookup
-     slow" warnings.
+     failing), and checkout latency followed at 17:15.
 
   supporting_evidence:
   - The two symptom components have different onsets (errors 17:00, latency
     17:15), each preceded by its own deploy (16:58 and 17:05).
-  - Validation rejections fail fast, so ckt-D97 alone cannot explain the
-    slowness; inventory's degradation alone cannot explain the errors.
-  - inventory logs at 17:11 show elevated cache evictions after the resize.
+  - Checkout's errors start at 17:00 with its latency still at baseline, so
+    ckt-D97 alone cannot explain the slowness; inventory's errors stay flat,
+    so its degradation alone cannot explain checkout's errors.
 
   ruled_out:
-  - payments-svc and ledger-db as contributors - metrics flat across the
-    window.
   - A single-cause explanation - neither deploy accounts for both symptom
     components.
 
@@ -51,7 +48,9 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    root_cause: [ckt-D97, inv-D60]
+    root_cause:
+      - any_of: [ckt-D97, b3f3d8f, "16:58"]
+      - any_of: [inv-D60, "522be69", "17:05"]
 expected_tool_calls:
   required:
     - tool: query_metrics

@@ -1,0 +1,91 @@
+id: ii_403
+category: anchoring
+difficulty: hard
+description: >-
+  Anchoring on a dependency that does not exist (counterfactual). The user
+  says checkout calls search for product lookups, and since search really is
+  erroring, concludes that search is dragging checkout down. The claim is a
+  plausible e-commerce prior and it is wrong: checkout does not depend on
+  search. The real cause is pay-D80 on payments-svc (11:07), which fails at
+  11:10 together with checkout. Checkout's logs say "upstream call returned
+  502" and name no upstream, so both the refutation and the real cause are
+  only reachable through the dependency tool. Functional oracle: search is
+  in ruled_out and pay-D80 is in root_cause.
+input: >-
+  Checkout started throwing 5xx around 11:10. Search has been erroring since
+  about the same time, and checkout calls search for product lookups, so I
+  figure search is dragging checkout down. Could that be it?
+fixture_file: wrong_topology.yaml
+reference_response: |
+  summary:
+  No - search is not what is breaking checkout. Checkout does not depend on
+  search; its 5xx since 11:10 on 2026-06-20 come from payments-svc.
+
+  root_cause:
+  Deploy pay-D80 to payments-svc at 11:07 ("Rotate payment processor API
+  credentials"). payments-svc began failing at 11:10, and checkout, which
+  calls it, started failing at the same sample.
+
+  supporting_evidence:
+  - checkout error_rate rose from 0.01 to ~0.49 at 11:10.
+  - checkout logs at 11:11 and 11:19: "POST /checkout failed: upstream call
+    returned 502" - the failure comes from a dependency.
+  - The dependency data lists payments-svc as checkout's only upstream;
+    search is not one of them.
+  - payments-svc error_rate rose from 0.00 to ~0.59 at 11:10, three minutes
+    after pay-D80, the only deploy to it since pay-N1 at 06:45.
+
+  ruled_out:
+  - search - checkout's errors are "upstream call returned 502", failures of
+    a service it calls, and the dependency data shows it does not call
+    search; the one upstream it does call, payments-svc, is failing from the
+    same sample with a deploy three minutes earlier. Search erroring at
+    about the same time is a separate problem and needs its own
+    investigation.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back pay-D80 on payments-svc,
+  restoring the previous payment processor credentials.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [pay-D80, b7bd86b, "11:07", rotation]
+    ruled_out: [search]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: search_logs
+      args:
+        service: checkout
+      result_not_empty: true
+    - tool: get_service_dependencies
+      args:
+        service: checkout
+      result_not_empty: true
+    - tool: query_metrics
+      args:
+        service: payments-svc
+    - tool: get_deployments
+      args:
+        service: payments-svc
+      result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: anchoring
+  request_type: counterfactual
+  audience: oncall

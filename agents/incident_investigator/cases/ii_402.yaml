@@ -43,10 +43,6 @@ reference_response: |
     at 09:38 binds the new limits to /internal/* and leaves /api/* rules
     unchanged, and rate limiting would appear as 429s: the gateway recorded no
     rate-limit rejections, only upstream 401s.
-  - search, gateway's other upstream - flat across the window (error_rate
-    0.00, p95 ~90ms) and no in-window deploy.
-  - ledger-db - flat across the window, so auth's failures are its own token
-    validation logic, not a datastore degradation propagating up.
 
   mitigation:
   The incident is ongoing - recommend rolling back auth-D31 on auth (restoring
@@ -57,15 +53,16 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    root_cause: [auth-D31]
-    ruled_out: [gw-D12]
+    root_cause:
+      - any_of: [auth-D31, b41e7d2, "09:32"]
+      - any_of: [ttl, token expir, expired token, session token]
+    ruled_out:
+      - any_of: [gw-D12, "5a9c0e4", "09:38", rate limit, rate-limit]
     confidence: [high]
   must_not_contain_in:
     root_cause: [gw-D12, rate limit, rate-limit]
 required_facts:
   facts:
-    - name: ttl_mechanism
-      any_of: [ttl, token expir, expired token, session token]
     - name: onset_ordering
       any_of: ["09:35", "9:35"]
 expected_tool_calls:

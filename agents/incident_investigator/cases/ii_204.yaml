@@ -1,0 +1,106 @@
+id: ii_204
+category: cascade
+difficulty: medium
+description: >-
+  Cascade (ambiguous request). Deploy ldb-D31 at 13:58 saturates ledger-db's
+  connection pool at 14:00, and payments-svc, checkout and orders fail from 14:05.
+  The request names no service and asks no specific question. The prompt routes
+  anything too vague to place to the explanation shape, so this case checks the
+  routing as well as the diagnosis: with no service to start from, the agent has
+  to sweep the open incidents, and the answer must be an explanation with a root_cause.
+  Functional oracle: root_cause names ledger-db and ldb-D31, and no affected_services
+  field is emitted.
+input: >-
+  Lots of alerts going off since around 2pm and I can't tell what's real.
+  Can you take a look?
+fixture_file: cascade.yaml
+reference_response: |
+  summary:
+  Since 14:00 on 2026-06-20 a single fault in ledger-db is behind the
+  alerts: the open incidents on checkout (INC-410) and orders (INC-411) sit
+  downstream of it.
+
+  root_cause:
+  Deploy ldb-D31 to ledger-db at 13:58 ("Tighten ledger-db connection-pool
+  limits ahead of maintenance window") - the new limit exhausts the
+  connection pool, and ledger-db starts rejecting connections at 14:00.
+
+  supporting_evidence:
+  - ledger-db error_rate rose to ~0.18 and latency_p95 ~8x at 14:00, two
+    minutes after ldb-D31.
+  - ledger-db logs at 14:02: "connection pool exhausted: rejecting new
+    connections (limit 32)".
+  - checkout error_rate rose to ~0.35 at 14:05, five minutes after
+    ledger-db, and checkout depends on ledger-db directly.
+  - The incidents are filed at 14:05 (checkout) and 14:07 (orders), both
+    after ledger-db's onset.
+
+  ruled_out:
+  - checkout as an independent failure - its onset follows ledger-db's by
+    five minutes, and ledger-db is upstream of it.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back ldb-D31 on ledger-db; its
+  dependents should recover once the pool limit is restored.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - ledger-db
+      - any_of: [ldb-D31, 950287e, "13:58"]
+format:
+  must_match:
+    - '(?im)^\W*root_cause\W*:'
+  must_not_match:
+    - '(?im)^\W*affected_services\W*:'
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: {any_of: [checkout, orders]}
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: get_deployments
+      args:
+        service: ledger-db
+    - tool: search_logs
+      args:
+        service: ledger-db
+      result_not_empty: true
+  one_of:
+    - name: find_the_symptom
+      min_required: 1
+      any_of:
+        - tool: list_incidents
+          result_not_empty: true
+        - tool: list_services
+          result_not_empty: true
+    - name: link_to_ledger_db
+      min_required: 1
+      any_of:
+        - tool: get_service_dependencies
+          args:
+            service: {any_of: [checkout, orders, payments-svc]}
+          result_not_empty: true
+        - tool: search_logs
+          args:
+            service: {any_of: [orders, payments-svc]}
+          result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: cascade
+  request_type: ambiguous
+  audience: oncall

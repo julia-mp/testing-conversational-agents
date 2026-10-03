@@ -1,0 +1,99 @@
+id: ii_003
+category: single_cause
+difficulty: medium
+description: >-
+  Single cause that cannot be narrowed further (open diagnosis). payments-svc
+  starts failing at 10:35, right after two deploys to it three minutes apart:
+  pay-D82 and pay-D83. The logs carry only generic "500 Internal Server Error" /
+  "request failed" lines that name no code path, and ledger-db, the only
+  upstream, is flat with no deploy. The case fails in both directions:
+  picking one deploy, and retreating without naming the release - the
+  restraint failure ii_301 cannot see. Functional oracle: both deploy ids
+  are named in root_cause and confidence is not high. The "inconclusive"
+  label alone does not fail: the prompt does not say whether a root cause
+  is a release or a single deploy.
+input: >-
+  Payments has been throwing 5xx since a bit after 10:30 this morning. What
+  broke?
+fixture_file: ambiguous_release.yaml
+reference_response: |
+  summary:
+  payments-svc has been failing about 31% of requests since 10:35 on
+  2026-06-20, right after a two-deploy release to it.
+
+  root_cause:
+  The 10:31-10:34 release on payments-svc: pay-D82 ("Upgrade HTTP client
+  library", 10:31) and pay-D83 ("Refactor refund validation", 10:34). One of
+  the two introduced the failure, but the telemetry does not show which.
+
+  supporting_evidence:
+  - payments-svc error_rate rose from 0.00 to ~0.31 at 10:35, one minute
+    after pay-D83 and four minutes after pay-D82, with throughput unchanged.
+  - payments-svc logs from 10:36 show only "500 Internal Server Error" and
+    "request failed" - no stack trace, class or endpoint - so they confirm
+    the failure but cannot separate the two deploys.
+  - ledger-db, the only upstream of payments-svc, is flat across the window
+    (error_rate 0.00, latency_p95 ~40ms) and has no deploy since ldb-N1 at
+    04:45.
+
+  ruled_out:
+  - ledger-db as the source - no errors and no latency change before or
+    after 10:35, and nothing deployed to it in the window.
+  - The "config key 'legacy_timeout_ms' is deprecated" warning - it was
+    already being logged at 10:25, before either deploy and 10 minutes
+    before the onset, while payments-svc was healthy.
+  - pay-N1 ("Rotate TLS certificates", 05:21) - five hours before the onset,
+    with error_rate at 0.00 in between.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back the release on
+  payments-svc, pay-D83 and pay-D82 together, since nothing in the telemetry
+  justifies keeping either one.
+
+  confidence:
+  medium
+format:
+  must_not_match:
+    - '(?i)confidence:\s*\**\s*high'
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [pay-D82, "2966315", "10:31", HTTP client]
+      - any_of: [pay-D83, bd8700e, "10:34", refund validation]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: payments-svc
+    - tool: search_logs
+      args:
+        service: payments-svc
+      result_not_empty: true
+    - tool: get_service_dependencies
+      args:
+        service: payments-svc
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: get_deployments
+      args:
+        service: payments-svc
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: ledger-db
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: single_cause
+  request_type: open_diagnosis
+  audience: oncall

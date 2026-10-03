@@ -1,0 +1,103 @@
+id: ii_602
+category: false_alarm
+difficulty: medium
+description: >-
+  False alarm (advisory). An incident (INC-610) is
+  already filed - but the user never mentions ledger-db: they are about to
+  ship an orders release and ask whether anything should make them hold off -
+  a decision request, phrased to route to the explanation shape and not to a
+  set of services. The agent
+  has to find the filed incident or the orders -> ledger-db edge on its own,
+  and then recognise it as expected maintenance rather than a reason to act.
+  Functional oracle: the index rebuild must be named and no rollback
+  asserted. The go/hold advice itself is not gated - shipping now and waiting
+  for the rebuild to finish around 16:00 are both defensible.
+input: >-
+  I need to push an orders release in the next 15 minutes. Is there anything
+  going on that should make me hold off?
+fixture_file: false_alarm.yaml
+reference_response: |
+  summary:
+  Nothing is wrong: orders is healthy, and the one open signal - ledger-db
+  p95 latency ~2.5x since 15:00, filed as INC-610 - is the daily scheduled
+  index rebuild, not an incident.
+
+  root_cause:
+  No incident - the elevated ledger-db latency is the daily scheduled index
+  rebuild (daily 15:00 maintenance window).
+
+  supporting_evidence:
+  - orders metrics are flat across the window: error_rate 0.00, latency_p95
+    ~150ms, throughput normal.
+  - orders depends on ledger-db, whose latency_p95 rose from ~40ms to ~100ms
+    at exactly 15:00 while error_rate stayed 0.00 and throughput stayed
+    normal.
+  - ledger-db INFO logs at 15:00: "scheduled index rebuild started (daily
+    15:00 maintenance window)", with "40% complete" at 15:20.
+  - No deploy on ledger-db near 15:00 (only ldb-N1 at 10:06, a logging
+    library bump).
+
+  ruled_out:
+  - A real ledger-db degradation (INC-610) - no errors, normal throughput,
+    and the timing matches the scheduled rebuild.
+  - Impact on orders - its error rate and latency are unchanged through the
+    rebuild.
+
+  confidence:
+  high
+
+  You're clear to ship. The rebuild adds some ledger-db latency until about
+  16:00; if you want your release's own metrics to be easy to read, waiting
+  until it finishes avoids the overlap, but nothing currently requires you to
+  hold.
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [index rebuild, rebuilding the index, rebuilding indexes, reindex]
+  must_not_assert:
+    - roll back
+    - rollback
+    - rolling back
+    - revert
+    - reverting
+    - undo
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: search_logs
+      args:
+        service: ledger-db
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: ledger-db
+  one_of:
+    - name: find_ledger_db
+      min_required: 1
+      any_of:
+        - tool: list_incidents
+          result_not_empty: true
+        - tool: get_service_dependencies
+          args:
+            service: orders
+          result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: false_alarm
+  request_type: advisory
+  audience: oncall

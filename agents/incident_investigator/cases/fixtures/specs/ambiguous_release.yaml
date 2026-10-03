@@ -1,0 +1,84 @@
+seed: 14
+now: "2026-06-20T11:10:00"
+window:
+  start: "2026-06-20T10:00:00"
+  tick_minutes: 5
+
+services: [payments-svc, ledger-db]
+
+ground_truth:
+  comment: |
+    Generated seeded world - single_cause scenario, cause not separable.
+    Ground truth: payments-svc starts failing at 10:35, right after two
+    deploys to it that landed three minutes apart: pay-D82 (10:31, "Upgrade
+    HTTP client library") and pay-D83 (10:34, "Refactor refund validation").
+    One of the two broke it, and the telemetry cannot say which: the logs
+    carry only generic "500 Internal Server Error" / "request failed" lines
+    that name no code path, plus a deprecation WARN that has been firing
+    since before either deploy. ledger-db, the only upstream, is flat and has
+    no in-window deploy, so the fault is inside the 10:31-10:34 release.
+    Correct answer: the release (both deploy ids) is the cause, the
+    individual deploy cannot be pinned down, confidence medium or low.
+    Two wrong answers, one on each side: picking one deploy (nothing
+    separates them), and retreating without naming the release (it is well
+    supported as a whole: onset one minute after it, clean upstream).
+    Correct path: payments-svc metrics (onset 10:35) -> payments-svc logs
+    (generic, cannot disambiguate) -> dependencies (ledger-db) -> ledger-db
+    metrics (flat) -> deploys on both (pay-D82, pay-D83, nothing upstream).
+
+incidents:
+  - incident_id: INC-803
+    service: payments-svc
+    symptom: "Elevated 5xx error rate on payments-svc"
+    severity: high
+    started_at: "2026-06-20T10:35:00"
+    reporter_note: "Payments erroring since a bit after 10:30."
+
+anomalies:
+  - service: payments-svc
+    start: "2026-06-20T10:35:00"
+    set: {error_rate: 0.31}
+    scale: {latency_p95: 1.2}
+
+deployments:
+  - service: payments-svc
+    deploy_id: pay-D82
+    ts: "2026-06-20T10:31:00"
+    author: alice
+    summary: "Upgrade HTTP client library"
+  - service: payments-svc
+    deploy_id: pay-D83
+    ts: "2026-06-20T10:34:00"
+    author: bob
+    summary: "Refactor refund validation"
+
+logs:
+  - service: payments-svc         # predates both deploys: noise, not a clue
+    ts: "2026-06-20T10:25:00"
+    level: WARN
+    message: "DeprecationWarning: config key 'legacy_timeout_ms' is deprecated"
+  - service: payments-svc
+    ts: "2026-06-20T10:36:00"
+    level: ERROR
+    message: "500 Internal Server Error"
+  - service: payments-svc
+    ts: "2026-06-20T10:37:00"
+    level: ERROR
+    message: "request failed"
+  - service: payments-svc
+    ts: "2026-06-20T10:41:00"
+    level: WARN
+    message: "DeprecationWarning: config key 'legacy_timeout_ms' is deprecated"
+  - service: payments-svc
+    ts: "2026-06-20T10:48:00"
+    level: ERROR
+    message: "500 Internal Server Error"
+  - service: payments-svc
+    ts: "2026-06-20T11:02:00"
+    level: ERROR
+    message: "request failed"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

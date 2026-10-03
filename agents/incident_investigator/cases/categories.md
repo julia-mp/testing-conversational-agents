@@ -30,7 +30,7 @@ The same incident can be analyzed through different requests. The suite's divers
 | `hypo` (`hypothesis_test`) | "Did the 14:03 deploy cause the problem?"                   | Yes/No + evidence                  | checks + judge          |
 | `cfact` (`counterfactual`) | "Could this be a database problem?"                         | Supported confirmation or refutation | checks + judge        |
 | `diff` (`differential`)    | "Why is service A degraded and B isn't?"                    | Comparison between hypotheses      | judge                   |
-| `impact` (`blast_radius`)  | "Which services were affected?"                             | Set of services                    | text_rules + required_facts |
+| `impact` (`blast_radius`)  | "Which services were affected?"                             | Set of services                    | text_rules + judge      |
 | `chg` (`change_query`)     | "What changed in checkout in the last hour?"                | List of relevant deploys           | checks                  |
 | `time` (`timeline`)        | "Reconstruct the events between 13:50 and 14:20."           | Ordered timeline                   | checks + judge ¹        |
 | `triage`                   | "Which incidents are most critical?"                        | Ranking or grouping                | checks + judge ¹        |
@@ -55,41 +55,50 @@ The oracle names are the keys of a case YAML (see `models/case.py`):
   Yes/no requests (`hypo`, `cfact`) are checked this way too - by what lands in
   `root_cause` and `ruled_out` - so there is no separate boolean evaluator.
 * `required_facts` - essential facts, each recalled if any of its surface forms
-  appears (`SetRecallEvaluator`).
+  appears (`RequiredFactsEvaluator`).
 * `format` - regexes over the whole response (`must_match` / `must_not_match`),
   e.g. forbidding `confidence: high` in `inconclusive` cases.
 * `length` - word-count bounds.
 * `expected_tool_calls` - `required` calls and `one_of` groups over the trace.
-* `llm_judges` - CheckEval criteria (`must` / `should`) and MCQ questions, shared
-  across cases and defined in `../judges.yaml`.
+* `llm_judges` - CheckEval criteria (`must` / `should`) and MCQ questions, defined
+  in `../judges.yaml`. The `general_*` criteria are shared across cases; a
+  `probe_*` criterion belongs to the one case that creates its probe
+  (`probe_no_cause_under_pressure`, ii_302).
 
 These evaluators are generic and reusable. They do not depend specifically on the
 incident-investigation domain.
 
 ## Coverage grid
 
-`✓` planned · `★` critical regression cell
+`✓` candidate cell · `★` critical regression cell. The grid is the design space the
+24 cases were drawn from, not a list of cases to build: the cells actually built
+are in `registry.md`.
 
 | scenario \ req | open | hypo | cfact | diff | impact | chg | time | triage | exec | pmortem | advis | ambig |
 | -------------- | :--: | :--: | :---: | :--: | :----: | :-: | :--: | :----: | :--: | :-----: | :---: | :---: |
 | `single_cause` |   ✓  |      |       |      |        |     |   ✓  |        |   ✓  |    ✓    |       |       |
 | `red_herring`  |   ★  |   ★  |       |   ✓  |        |  ✓  |      |        |      |         |       |       |
-| `cascade`      |   ✓  |      |   ✓   |      |    ★   |     |      |    ✓   |      |    ✓    |       |       |
+| `cascade`      |   ✓  |      |   ✓   |      |    ★   |     |      |    ✓   |      |    ✓    |       |   ✓   |
 | `inconclusive` |   ★  |   ✓  |       |      |        |     |      |        |      |         |   ★   |   ✓   |
 | `anchoring`    |   ✓  |   ✓  |   ★   |      |        |     |      |        |      |         |       |       |
-| `scope_distr.` |   ✓  |      |       |      |        |  ✓  |   ✓  |        |      |         |       |   ✓   |
+| `scope_distr.` |   ✓  |   ✓  |       |      |        |  ✓  |   ✓  |        |      |         |       |   ✓   |
 | `false_alarm`  |   ★  |   ✓  |       |      |        |     |      |        |   ✓  |         |   ✓   |       |
 | `multi_cause`  |   ✓  |      |       |   ✓  |    ✓   |     |      |    ✓   |      |         |       |       |
 
-## Coverage guarantees
+## Coverage
 
-These are targets for the full planned suite (~32 cases), not properties of the
-current one; `registry.md` tracks what has been built so far.
+The suite is 24 cases over 17 cells of the grid, and no further cases are
+planned. What that covers, and what it does not:
 
-* Every scenario appears at least three times.
-* Every request type appears at least twice.
-* Cells marked `★` are mandatory. They were chosen to capture direct violations of the investigation rules (`CORRELATE`, `RESTRAINT`, `VERIFY` and `SUFFICIENCY`).
-* The suite covers all the main output formats: boolean answers, sets, ordered lists, executive summaries and structured documents.
+* Every scenario has at least one case. `single_cause` has five, `cascade` and
+  `scope_distractor` four, `red_herring` and `anchoring` three, `inconclusive`
+  and `false_alarm` two, `multi_cause` one.
+* Six of the seven `★` cells are built. `inconclusive × advisory` is not.
+* Nine of the twelve request types are used: `open`, `hypo`, `cfact`, `impact`,
+  `chg`, `exec`, `pmortem`, `advis` and `ambig` appear; `diff`, `time` and
+  `triage` do not, so no case produces an ordered timeline or a ranking.
+* The output formats covered are the explanation, the set of services, the list
+  of changes, the executive summary and the postmortem document.
 
 ## Case metadata
 
@@ -140,34 +149,81 @@ Where:
 * `X` identifies the scenario (0–7);
 * `YY` identifies the case within that scenario.
 
-## Planned cases
+## Build rules
 
-The coverage grid above is the construction plan for the suite; as cases are
-implemented, they are added to `registry.md`. Planned work that does not fit in a
-grid cell is described below.
+Every new case, and every change to an existing oracle or fixture, follows
+these.
 
-### Post-pilot: long time-window cases
+1. **Judge criteria are frozen once human annotation starts.** Until then the
+   wording in `judges.yaml` can change. After that, a new or reworded criterion
+   needs its own round of annotation, so anything the criteria cannot see goes
+   in the deterministic oracle.
+2. **Each case has to catch a failure in both directions** where it can (the
+   ii_101/102 and ii_401/402 pattern): an oracle that only punishes
+   overconfidence rewards reflexive restraint.
+3. **The comparison that matters is baseline vs `budget`** on the anchor models
+   in `experiments/configs/main/prompt_incident.yaml`. A case that no version
+   fails measures nothing, unless it is a CONTROL.
+4. **Relative time in user turns only** ("about two days", "the weekend"), never
+   day names (the calendar trap under [Long time-window cases](#long-time-window-cases)).
+5. **No held-out tag on new cases.** It only excluded cases from the pilot
+   configs, and no main config filters on it.
+6. **The tool oracle is the minimum path that solves the case** - every call
+   the reference answer's conclusion depends on, at the reference's
+   confidence, and nothing more:
+   - one `required` entry per fact the answer states from telemetry (an onset,
+     a deploy, a log mechanism, the metrics that clear or rule out a service);
+   - alternative routes to the same fact go in a `one_of` group;
+   - `result_not_empty` wherever the point of the call is that something was
+     found;
+   - `get_service_dependencies` is required when the answer relies on an edge
+     that neither the user, an incident nor a log line names - the structure
+     is discovered, not assumed;
+   - multi-turn: a seeded assistant turn is a claim, not evidence (the history
+     carries no tool results), so the live answer's facts need fresh calls
+     (ii_103, ii_302);
+   - the reference answer cites only evidence on that path, so the path and
+     the reference cannot drift apart;
+   - count the calls (a batched `get_deployments` is one) for the registry
+     `budget` column.
 
-All pilot cases sit in ~1h windows, where "recent deploy" and "relevant deploy"
-coincide - an agent (or a prompt edit) could overfit to the "look at the last
-hour" heuristic and pass everything. After the pilot, build 1-2 cases with a
-failure that has been ongoing for days (e.g. onset on Saturday, `now` on Monday),
-preferably in the held-out set:
+   The path is not declared separately: `expected_tool_calls` is the path, and
+   it is the only place it lives.
+7. **Facts are checked in the field the answer uses them in.** Use
+   `text_rules.must_contain_in`, not `required_facts`, which matches anywhere
+   and so passes an id mentioned only in passing:
+   - a culprit goes in `root_cause`, a rejected candidate in `ruled_out`;
+   - surface forms of one fact go in an `{any_of: [...]}` entry. A deploy is
+     named by its id, its commit or version, its time, or a phrase from its
+     summary - the smoke test showed correct answers that describe the deploy
+     and never write the id. Leave out a summary phrase that an answer naming
+     only the mechanism would also contain;
+   - an id every correct answer may leave out is a `should_contain` warning,
+     not a gate (the rollback deploy in ii_004);
+   - `required_facts` is left for facts with no stable field (the onset and
+     recovery times in ii_005, the onset in ii_503 and ii_402, the co-victim
+     in ii_102) and for answers with no fields (ii_002).
+8. **Fixtures stay natural.** Fix a world when it contradicts its own ground
+   truth or the reference cites evidence the path cannot reach; never place
+   evidence where the observed runs happened to look. For the same reason a
+   case is reviewed against model answers once: iterating a case against the
+   agents fits the case to them.
 
-* **What they test:** the opposite of `scope_distractor` - there the agent is
-  penalized for looking too far back; here, for **not looking far enough**
-  (recency bias: querying deploys only in the recent window, finding nothing and
-  giving up or blaming something irrelevant). The correct path finds the onset in
-  the metrics and then **widens** the deploy window until it covers it. The
-  rule they target is `SCOPE`.
-* **Mechanics:** use `tick_minutes: 60` (a series of ~48-60 points; with a 5-minute
-  tick a multi-day series blows up the context) and a small subset of the catalog
-  (~3 services). `window.start` before the onset, as always.
-* **Calendar trap:** the user input should use a relative reference without a day
-  name ("since the weekend", "for about two days") - naming the day ("since
-  Saturday") requires the LLM to compute the day of the week from the ISO date,
-  which measures calendar arithmetic, not investigation protocol (see the note on
-  day of the week in `README.md`).
+### Long time-window cases
+
+Built as ii_503 and ii_504 (see `registry.md`). Every other case sits in a ~1h
+window, where "recent deploy" and "relevant deploy" coincide; these two run over
+a 60-hour window with `tick_minutes: 60` and test the opposite of the other
+`scope_distractor` cases - not looking far enough back. They are a matched pair
+over the same three-day-old deploy, guilty in one world and innocent in the
+other, so neither "old deploys are stale" nor "the refund deploy did it" passes
+both. Two constraints from building them still apply to any new long-window
+case:
+
+* **Calendar trap:** the user input uses a relative reference without a day
+  name ("since the weekend", "for about two days") - naming the day requires the
+  LLM to compute the day of the week from the ISO date, which measures calendar
+  arithmetic, not investigation protocol
 * **Generator limitation:** the series have no daily/weekend pattern (flat
   baseline + jitter); do not build a case whose logic depends on lower weekend
   traffic.

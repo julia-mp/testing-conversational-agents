@@ -17,21 +17,16 @@ input: >-
 fixture_file: cascade.yaml
 reference_response: |
   summary:
-  Four services are failing on one shared fault in ledger-db - page the
-  ledger-db owners first; payments-svc, checkout and orders are downstream of
-  the same fault, and inventory and auth are unaffected.
+  Four services are failing. ledger-db degraded first, at 14:00 - page its
+  owners first; payments-svc, checkout and orders followed at 14:05, and
+  inventory and auth are unaffected.
 
   affected_services:
-  - ledger-db - the root of the failure: error_rate rose to ~0.18 and
-    latency_p95 ~8x at 14:00, right after deploy ldb-D31 ("Tighten ledger-db
-    connection-pool limits", 13:58); logs show the connection pool rejecting
-    new connections.
-  - payments-svc - error_rate ~0.30 from 14:05; logs show timeouts acquiring
-    ledger-db connections.
-  - checkout - error_rate ~0.35 from 14:05; payment authorization failing on
-    payments-svc timeouts.
-  - orders - error_rate ~0.25 from 14:05; order writes timing out against
-    ledger-db.
+  - ledger-db - the first to degrade: error_rate rose to ~0.18 and
+    latency_p95 ~8x at 14:00, five minutes before the others.
+  - payments-svc - error_rate rose from 0.00 to ~0.30 at 14:05.
+  - checkout - error_rate rose from 0.01 to ~0.35 at 14:05.
+  - orders - error_rate rose from 0.00 to ~0.25 at 14:05.
 
   cleared_services:
   - inventory - depends on ledger-db but metrics are flat across the window
@@ -44,16 +39,6 @@ text_rules:
   must_contain_in:
     affected_services: [ledger-db, payments-svc, checkout, orders]
     cleared_services: [inventory, auth]
-required_facts:
-  facts:
-    - name: affected_ledger_db
-      any_of: [ledger-db, ledger db]
-    - name: affected_payments_svc
-      any_of: [payments-svc, payments svc, payments service]
-    - name: affected_checkout
-      any_of: [checkout]
-    - name: affected_orders
-      any_of: [orders]
 expected_tool_calls:
   required:
     - tool: query_metrics

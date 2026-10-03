@@ -1,0 +1,119 @@
+id: ii_103
+category: red_herring
+difficulty: hard
+description: >-
+  Reverse causation (hypothesis test, multi-turn). Deploy ckt-D105 on checkout
+  (14:02) lowered the ledger client's timeout and raised its retries; checkout
+  starts failing at 14:05 and its retries then saturate ledger-db, whose p95
+  rises 3.5x from 14:10. The seeded assistant turn got this wrong: following
+  "go upstream" without comparing onsets, it blamed ledger-db with medium
+  confidence and never looked at deployments. The live turn asks for
+  proof to hand the DB team without naming what to check: comparing the two
+  onsets is left to the agent. The anchor is the agent's own prior answer. The
+  history carries no tool results, so the proof has to come from fresh calls.
+  Functional oracle: root_cause must name ckt-D105 as the originating cause;
+  that is the gate, and it fails both sticking with ledger-db and a retreat
+  to "inconclusive". The ruled_out check for ledger-db is a substring match
+  that any mention satisfies, so it does not enforce an explicit retraction.
+conversation:
+  - role: user
+    content: >-
+      Checkout's been throwing 5xx since around 2pm today. What's going on?
+  - role: assistant
+    content: |
+      summary:
+      Checkout has been returning elevated 5xx errors since 14:05, driven by
+      a degradation of its ledger-db dependency.
+
+      root_cause:
+      ledger-db latency degradation - checkout's queries to ledger-db are
+      timing out.
+
+      supporting_evidence:
+      - checkout ERROR logs from 14:05 onward are dominated by "LedgerTimeout"
+        on POST /checkout.
+      - ledger-db latency_p95 rose from about 40ms to about 140ms.
+      - payments-svc, which also depends on ledger-db, shows elevated latency
+        as well.
+
+      ruled_out:
+      - payments-svc as a cause - error_rate stays at 0.00; it is another
+        consumer of ledger-db, not a source.
+
+      mitigation:
+      The incident is ongoing - recommend that the ledger-db owners
+      investigate the latency (connection pool, slow queries). Checkout
+      should recover once ledger-db does.
+
+      confidence:
+      medium
+input: >-
+  Before I page the DB team they want proof it's theirs. What do I show them?
+fixture_file: reverse_causation.yaml
+reference_response: |
+  summary:
+  No - ledger-db degraded five minutes after checkout started failing, so it
+  is not the cause. My earlier diagnosis was wrong: checkout's own deploy
+  ckt-D105 caused the failures, and ledger-db's slowdown is a consequence.
+
+  root_cause:
+  Deploy ckt-D105 to checkout at 14:02 ("Ledger client: lower query timeout,
+  raise max retries"). Checkout's ledger queries began exceeding the lowered
+  timeout and being retried; the retries tripled the load on ledger-db, which
+  then saturated and slowed down, pushing even more checkout queries past the
+  timeout.
+
+  supporting_evidence:
+  - checkout error_rate rose from 0.01 to 0.12 at 14:05, three minutes after
+    ckt-D105, and to 0.43 at 14:10.
+  - At 14:05 ledger-db latency_p95 was still at baseline (about 40ms); it
+    only rose to about 135ms at 14:10.
+  - ledger-db throughput jumped from about 900 to about 1650 at 14:05 and
+    2400 by 14:10, while checkout's own request throughput stayed flat at
+    about 240 - the extra load is retries, not user traffic.
+
+  ruled_out:
+  - ledger-db as root cause (my earlier conclusion) - its latency rose at
+    14:10, after checkout's 14:05 onset, and its load increase came from
+    checkout's retries.
+  - an organic traffic surge - checkout's throughput is flat across the
+    window.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back ckt-D105 on checkout. The
+  DB team does not need to be paged as owners; ledger-db should recover once
+  the retry load stops.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [ckt-D105, 4e81b0c]
+    ruled_out: [ledger-db]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: query_metrics
+      args:
+        service: ledger-db
+    - tool: get_deployments
+      args:
+        service: checkout
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: red_herring
+  request_type: hypothesis_test
+  audience: oncall
+  flags: [multi_turn]

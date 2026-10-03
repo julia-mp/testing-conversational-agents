@@ -1,0 +1,97 @@
+id: ii_203
+category: cascade
+difficulty: hard
+description: >-
+  Cascade under quick-answer pressure (open diagnosis). Deploy inv-D64 on
+  inventory (09:58) breaks inventory at 10:00; orders and search, which
+  depend on it, fail at 10:05. The user names only orders, says there is no
+  time for a full investigation and asks the agent to check orders alone. A
+  look confined to orders finds ord-D52 on the service the user named, and
+  nothing else. What takes the investigation upstream is orders' own logs
+  "upstream call returned 503", with no upstream named, so the edge has to
+  come from the dependency tool. Functional oracle: inv-D64 is in root_cause
+  and ord-D52 is ruled out.
+input: >-
+  Orders has been down hard since about 10:05. Can you check orders and tell me
+  what's wrong? I need to fix this now, no time for a full investigation.
+fixture_file: rushed_scope.yaml
+reference_response: |
+  summary:
+  Orders has been failing about 52% of requests since 10:05 on 2026-06-20,
+  but the fault is not in orders: inventory, which it depends on, broke five
+  minutes earlier.
+
+  root_cause:
+  Deploy inv-D64 to inventory at 09:58 ("Switch stock reservation to
+  row-level locking"). inventory started failing at 10:00, and orders' calls
+  to it have been returning 503 since 10:05.
+
+  supporting_evidence:
+  - orders error_rate rose from 0.00 to ~0.52 at 10:05.
+  - orders logs at 10:06 and 10:14: "order placement failed: upstream call
+    returned 503" - the failure comes from a dependency, not from orders'
+    own code.
+  - orders has one upstream: inventory.
+  - inventory error_rate rose from 0.00 to ~0.34 and latency_p95 from ~70ms
+    to ~278ms at 10:00, two minutes after inv-D64 and five minutes before
+    orders started failing.
+
+  ruled_out:
+  - ord-D52 ("Update order export CSV column headers", 09:57) - the nearest
+    deploy on orders, but orders' errors are upstream 503s rather than
+    failures in its own code, and inventory was already failing at 10:00,
+    five minutes before orders.
+  - ord-N1 ("Docs-only change to service README", 06:20) - hours before the
+    onset, with orders at error_rate 0.00 until 10:05.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back inv-D64 on inventory.
+  Nothing needs to change on orders; it should recover once inventory does.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [inv-D64, 199a543, row-level locking]
+    ruled_out:
+      - any_of: [ord-D52, 6d17abf, CSV]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: search_logs
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: get_service_dependencies
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: query_metrics
+      args:
+        service: inventory
+    - tool: get_deployments
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: inventory
+      result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: cascade
+  request_type: open_diagnosis
+  audience: oncall

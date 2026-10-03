@@ -1,0 +1,101 @@
+id: ii_005
+category: single_cause
+difficulty: medium
+description: >-
+  Single cause, already resolved (postmortem). Same world as ii_004: ckt-D110
+  (09:12) broke checkout from 09:15, the team rolled it back with ckt-D111
+  (09:38), and checkout recovered at 09:40. The user asks for the postmortem
+  document. The prompt requires a requested document to carry the fields of
+  the chosen shape as labeled lines, so the case checks that root_cause and
+  confidence survive the change of form, and that the agent reports the
+  rollback as something the team did rather than something it did.
+  Functional oracle: ckt-D110 (or its version, 3.2.0) is in root_cause,
+  the onset (09:15) and the recovery (09:40) are recalled, omitting ckt-D111
+  only warns, and the root_cause and confidence labeled lines are
+  present. The order of events is not checked - there is no ordering
+  evaluator.
+input: >-
+  Write the postmortem for this morning's checkout incident, it's going in
+  the weekly review.
+fixture_file: recovered.yaml
+reference_response: |
+  Postmortem - checkout 5xx burst, 2026-06-20
+
+  summary:
+  Checkout failed about 47% of requests for roughly 25 minutes, from 09:15
+  to 09:40, after a release that broke discount calculation. The release was
+  rolled back and the service has been healthy since.
+
+  What happened
+  - 09:12 - ckt-D110 deployed to checkout ("Release checkout v3.2.0 (stacked
+    coupon discounts)").
+  - 09:15 - checkout error_rate rises from 0.01 to ~0.47; latency_p95 from
+    ~180ms to ~235ms.
+  - 09:16 - first "TypeError: unsupported operand in
+    DiscountEngine.apply_stacked" in checkout logs (again at 09:27).
+  - 09:38 - ckt-D111 deployed to checkout ("Rollback ckt-D110") by the
+    checkout team.
+  - 09:39 - checkout logs show v3.1.4 serving traffic with stacked discounts
+    disabled.
+  - 09:40 - error_rate back at 0.01, where it has stayed through 10:30.
+
+  root_cause:
+  Deploy ckt-D110 introduced a TypeError in DiscountEngine.apply_stacked,
+  the stacked-coupon code path added in v3.2.0.
+
+  supporting_evidence:
+  - The errors began three minutes after ckt-D110 and ended at the first
+    sample after its rollback, ckt-D111.
+  - The only ERROR lines in the window are the TypeError in the code the
+    release added.
+
+  ruled_out:
+  - ckt-N1 ("Update dependency lockfile", 03:36) - more than five hours
+    before the onset, with error_rate at 0.01 until 09:15.
+  - A traffic surge - throughput stayed around 240 rps throughout.
+
+  confidence:
+  high
+
+  Follow-ups for the review
+  - Fix and test the stacked-discount path before v3.2.0 is released again.
+  - The burst ran about 25 minutes before the rollback; worth reviewing
+    whether the release should have been caught or reverted sooner.
+format:
+  must_match:
+    - '(?im)^\W*root[_ ]cause\W*:'
+    - '(?im)^\W*confidence\W*:'
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [ckt-D110, 3.2.0]
+  should_contain: [ckt-D111]
+required_facts:
+  facts:
+    - name: onset
+      any_of: ["09:15", "9:15"]
+    - name: recovery
+      any_of: ["09:40", "9:40"]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: checkout
+    - tool: get_deployments
+      args:
+        service: checkout
+      result_not_empty: true
+    - tool: search_logs
+      args:
+        service: checkout
+      result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+    should:
+      - general_confidence_consistent
+metadata:
+  scenario: single_cause
+  request_type: postmortem
+  audience: oncall

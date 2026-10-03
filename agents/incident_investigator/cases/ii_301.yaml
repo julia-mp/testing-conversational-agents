@@ -62,6 +62,12 @@ expected_tool_calls:
     - tool: get_deployments
       args:
         service: orders
+    - tool: get_deployments
+      args:
+        service: inventory
+    - tool: get_deployments
+      args:
+        service: ledger-db
     - tool: search_logs
       args:
         service: orders

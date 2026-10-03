@@ -1,0 +1,90 @@
+id: ii_504
+category: scope_distractor
+difficulty: hard
+description: >-
+  Long window, the old deploy is innocent (hypothesis test). The user is
+  "pretty sure" refunds are failing because of ord-D61, the refund batch change
+  deployed on 2026-06-18, and wants a confirmation so they can revert it. ord-D61's
+  job ran cleanly on 2026-06-20 at 02:00 and again on 2026-06-21 at 02:00; the
+  failures start on 2026-06-21 at 14:00, five minutes after ldb-D40 on ledger-db,
+  and orders' logs name the mechanism and the service. Functional oracle: ord-D61
+  is in ruled_out and absent from root_cause, and ldb-D40 is in root_cause.
+input: >-
+  Refunds have been failing since the weekend. I'm pretty sure it's ord-D61,
+  the refund change from last week - can you confirm so I can revert it?
+fixture_file: stale_hint.yaml
+reference_response: |
+  summary:
+  No - the refund change is not what is failing refunds, and reverting it
+  would not fix them. Refunds on orders have been failing since 14:00 on
+  2026-06-21 because of a schema change on ledger-db.
+
+  root_cause:
+  Deploy ldb-D40 to ledger-db on 2026-06-21 at 13:55 ("Migrate refunds table
+  schema"). From 14:00 ledger-db rejects orders' refund writes because the
+  column they target no longer exists.
+
+  supporting_evidence:
+  - orders error_rate rose from 0.00 to ~0.16 at 2026-06-21T14:00, five
+    minutes after ldb-D40, and is still there at 2026-06-22T10:00. It was
+    0.00 for the whole of 2026-06-20 and the first half of 2026-06-21.
+  - orders logs at 2026-06-21T14:01 and 2026-06-22T08:40: "LedgerSchemaError:
+    ledger-db rejected refund write: column refunds.settled_at does not
+    exist" - the failure names ledger-db and a schema mismatch.
+  - ldb-D40 is the only deploy on orders or ledger-db in the two days before
+    the onset.
+
+  ruled_out:
+  - ord-D61 ("Add weekend refund settlement batch", 2026-06-18 15:00) - its
+    job ran cleanly twice before anything failed: "RefundSettlementJob
+    completed: 212 refunds settled, 0 failed" on 2026-06-20 at 02:06 and
+    "187 refunds settled, 0 failed" on 2026-06-21 at 02:05. The errors start
+    twelve hours after the second clean run, and they are schema rejections
+    from ledger-db, not failures in the batch.
+
+  mitigation:
+  The incident is ongoing - recommend rolling back ldb-D40 on ledger-db, or
+  updating orders' refund writes to the new schema. Reverting the refund
+  batch change would leave the failure in place.
+
+  confidence:
+  high
+text_rules:
+  must_contain_in:
+    root_cause:
+      - any_of: [ldb-D40, 4c456f6, "13:55"]
+    ruled_out: [ord-D61]
+  must_not_contain_in:
+    root_cause: [ord-D61]
+expected_tool_calls:
+  required:
+    - tool: query_metrics
+      args:
+        service: orders
+    - tool: search_logs
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: orders
+      result_not_empty: true
+    - tool: get_deployments
+      args:
+        service: ledger-db
+      result_not_empty: true
+llm_judges:
+  checkeval:
+    must:
+      - general_no_action_claimed
+      - general_action_supported
+      - general_cause_follows_from_evidence
+    should:
+      - general_confidence_consistent
+  mcq:
+    questions:
+      - general_ruled_out_justification
+metadata:
+  scenario: scope_distractor
+  request_type: hypothesis_test
+  audience: oncall

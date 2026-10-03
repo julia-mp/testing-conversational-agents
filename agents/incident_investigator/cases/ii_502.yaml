@@ -39,7 +39,12 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    changes: [ckt-D103, auth-D28, inv-D66, ldb-D39, ord-D44]
+    changes:
+      - any_of: [ckt-D103, afd9c85, "16:52"]
+      - any_of: [auth-D28, "294cbe9", "17:04"]
+      - any_of: [inv-D66, "8c27c2b", "17:11"]
+      - any_of: [ldb-D39, d4ac2a8, "17:19"]
+      - any_of: [ord-D44, ba37f58, "17:26"]
   must_not_contain_in:
     changes: [pay-D77, retry backoff]
 expected_tool_calls:

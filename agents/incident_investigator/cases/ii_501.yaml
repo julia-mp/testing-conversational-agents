@@ -34,7 +34,10 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    changes: [ckt-D95, inv-D57, ldb-D34]
+    changes:
+      - any_of: [ckt-D95, "8f8c258", "15:42"]
+      - any_of: [inv-D57, c16410c, "15:55"]
+      - any_of: [ldb-D34, "02c49ab", "16:05"]
   must_not_contain_in:
     changes: [pay-D71, auth-D22, ckt-D91, connection-pool, token signing, promo banner]
 expected_tool_calls:

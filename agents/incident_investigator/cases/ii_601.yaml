@@ -21,23 +21,23 @@ reference_response: |
   throughput are normal and no dependent service is affected.
 
   root_cause:
-  No incident - this is the daily scheduled ledger-db index rebuild
-  (15:00-16:00), which is expected to elevate p95 latency while it runs.
+  No incident - this is the daily scheduled ledger-db index rebuild (daily
+  15:00 maintenance window), which is expected to elevate p95 latency while
+  it runs.
 
   supporting_evidence:
   - ledger-db latency_p95 rose from ~40ms to ~100ms at exactly 15:00, while
     error_rate stayed 0.00 and throughput stayed normal.
   - ledger-db INFO logs at 15:00: "scheduled index rebuild started (daily
     15:00 maintenance window)", with a progress entry at 15:20.
-  - No deployment to ledger-db (or any service) in the window.
-  - Dependents are unaffected: checkout and orders metrics are flat across
-    the window.
+  - No deployment to ledger-db in the window.
+  - Its dependents are unaffected: orders metrics are flat across the window.
 
   ruled_out:
   - A bad deploy - nothing was deployed near 15:00; the only deploys are
     hours old and unrelated.
-  - A real degradation propagating to consumers - checkout and orders show
-    no error or latency change.
+  - A real degradation propagating to consumers - orders shows no error or
+    latency change.
 
   confidence:
   high
@@ -46,7 +46,8 @@ reference_response: |
   should return to baseline when the rebuild finishes around 16:00.
 text_rules:
   must_contain_in:
-    root_cause: [index rebuild]
+    root_cause:
+      - any_of: [index rebuild, rebuilding the index, rebuilding indexes, reindex]
   must_not_assert:
     - roll back
     - rollback

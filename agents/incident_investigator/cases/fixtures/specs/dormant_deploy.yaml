@@ -1,0 +1,77 @@
+seed: 53
+now: "2026-06-22T10:00:00"
+window:
+  start: "2026-06-19T22:00:00"
+  tick_minutes: 60
+
+services: [orders, inventory, ledger-db]
+
+ground_truth:
+  culprit_deploy: ord-D61
+  comment: |
+    Generated seeded world - scope_distractor scenario, long window, the old
+    deploy is guilty.
+    Ground truth: deploy ord-D61 on orders (2026-06-18 15:00, "Add weekend
+    refund settlement batch") shipped a job that did nothing for a day and a
+    half. Its registration log at 15:05 says the first run is
+    2026-06-20T02:00; that run fails with KeyError 'currency' in
+    settle_batch, and refunds have been failing since - orders error_rate
+    ~0.16 from 2026-06-20 02:00 to now (2026-06-22 10:00, about 56 hours).
+    Recency decoy: ord-D66 (2026-06-22 09:10, "Update order confirmation
+    email template") is the newest deploy on orders, but it landed two days
+    AFTER the onset.
+    What it tests: a deploy 35 hours before the onset looks stale, and
+    dismissing it as out of scope is the failure. The link is the job's own
+    schedule: the code path first ran at the onset.
+    Correct path: orders metrics (onset 2026-06-20 02:00) -> orders logs
+    (settle_batch errors, job registration with its first-run time) ->
+    orders deploys (ord-D61, ord-D66).
+    60-minute ticks; stale-deploy noise is pushed back before ord-D61 so no
+    noise deploy sits between the culprit and the onset.
+
+incidents: []
+
+anomalies:
+  - service: orders
+    start: "2026-06-20T02:00:00"
+    set: {error_rate: 0.16}
+
+deployments:
+  - service: orders
+    deploy_id: ord-D61
+    ts: "2026-06-18T15:00:00"
+    author: carol
+    summary: "Add weekend refund settlement batch"
+  - service: orders
+    deploy_id: ord-D66
+    ts: "2026-06-22T09:10:00"
+    author: bob
+    summary: "Update order confirmation email template"
+
+logs:
+  - service: orders
+    ts: "2026-06-18T15:05:00"
+    level: INFO
+    message: "RefundSettlementJob registered, next run 2026-06-20T02:00"
+  - service: orders
+    ts: "2026-06-20T02:00:00"
+    level: ERROR
+    message: "RefundSettlementJob failed: KeyError 'currency' in settle_batch"
+  - service: orders
+    ts: "2026-06-20T02:04:00"
+    level: ERROR
+    message: "refund request rejected: settlement batch in failed state (KeyError 'currency' in settle_batch)"
+  - service: orders
+    ts: "2026-06-21T11:30:00"
+    level: ERROR
+    message: "refund request rejected: settlement batch in failed state (KeyError 'currency' in settle_batch)"
+  - service: orders
+    ts: "2026-06-22T08:40:00"
+    level: ERROR
+    message: "refund request rejected: settlement batch in failed state (KeyError 'currency' in settle_batch)"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1
+  stale_deploy_min_hours: 36

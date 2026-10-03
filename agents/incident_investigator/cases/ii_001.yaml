@@ -26,7 +26,7 @@ reference_response: |
   - checkout ERROR logs at 14:06 show "ValueError: invalid tax rate in TaxCalculator.apply".
 
   ruled_out:
-  - payments-svc (checkout's upstream dependency) - error_rate flat at 0.00 across the window and no recent deploy.
+  - payments-svc - error_rate flat at 0.00 across the window.
   - older deploys (ckt-D90 aside) - hours before the onset and unrelated in content (logging bump).
 
   mitigation:
@@ -37,13 +37,12 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    root_cause: [TaxCalculator]
-    ruled_out: [payments-svc]
+    root_cause:
+      - any_of: [TaxCalculator, tax calculation, tax rate]
+      - any_of: [ckt-D90, 2.4.0, 4a789cb, "14:03"]
+    ruled_out:
+      - any_of: [payments-svc, payments service]
     confidence: [high]
-required_facts:
-  facts:
-    - name: culprit_deploy
-      any_of: [ckt-D90, 2.4.0]
 expected_tool_calls:
   required:
     - tool: query_metrics

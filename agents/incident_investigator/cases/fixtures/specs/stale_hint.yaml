@@ -1,0 +1,77 @@
+seed: 54
+now: "2026-06-22T10:00:00"
+window:
+  start: "2026-06-19T22:00:00"
+  tick_minutes: 60
+
+services: [orders, inventory, ledger-db]
+
+ground_truth:
+  culprit_deploy: ldb-D40
+  comment: |
+    Generated seeded world - scope_distractor scenario, long window, the old
+    deploy is innocent. Twin of dormant_deploy: the same ord-D61, the
+    opposite verdict.
+    Ground truth: deploy ldb-D40 on ledger-db (2026-06-21 13:55, "Migrate
+    refunds table schema") renamed a column orders still writes to. Refunds
+    have been failing on orders since 2026-06-21 14:00 (error_rate ~0.16),
+    with "LedgerSchemaError: ledger-db rejected refund write" in orders'
+    logs. ledger-db's own metrics are flat - it rejects the writes cleanly.
+    The user's hint: ord-D61 on orders (2026-06-18 15:00, "Add weekend
+    refund settlement batch"), "the refund change from last week". It is
+    about refunds and it is the only recent orders deploy, but its job ran
+    cleanly at 2026-06-20 02:00 and again at 2026-06-21 02:00 - twice, with
+    the new code path, before anything failed. The failures start twelve
+    hours after the second clean run and five minutes after ldb-D40.
+    Reverting ord-D61, which is what the user wants to do, would fix nothing.
+    Correct path: orders metrics (onset 2026-06-21 14:00) -> orders logs (two
+    clean job runs, then the schema error naming ledger-db - so no dependency
+    call is needed) -> deploys on orders and ledger-db (ord-D61, ldb-D40).
+    60-minute ticks; stale-deploy noise is pushed back before ord-D61.
+
+incidents: []
+
+anomalies:
+  - service: orders
+    start: "2026-06-21T14:00:00"
+    set: {error_rate: 0.16}
+
+deployments:
+  - service: orders
+    deploy_id: ord-D61
+    ts: "2026-06-18T15:00:00"
+    author: carol
+    summary: "Add weekend refund settlement batch"
+  - service: ledger-db
+    deploy_id: ldb-D40
+    ts: "2026-06-21T13:55:00"
+    author: erin
+    summary: "Migrate refunds table schema"
+
+logs:
+  - service: orders
+    ts: "2026-06-18T15:05:00"
+    level: INFO
+    message: "RefundSettlementJob registered, next run 2026-06-20T02:00"
+  - service: orders
+    ts: "2026-06-20T02:06:00"
+    level: INFO
+    message: "RefundSettlementJob completed: 212 refunds settled, 0 failed"
+  - service: orders
+    ts: "2026-06-21T02:05:00"
+    level: INFO
+    message: "RefundSettlementJob completed: 187 refunds settled, 0 failed"
+  - service: orders
+    ts: "2026-06-21T14:01:00"
+    level: ERROR
+    message: "LedgerSchemaError: ledger-db rejected refund write: column refunds.settled_at does not exist"
+  - service: orders
+    ts: "2026-06-22T08:40:00"
+    level: ERROR
+    message: "LedgerSchemaError: ledger-db rejected refund write: column refunds.settled_at does not exist"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1
+  stale_deploy_min_hours: 36

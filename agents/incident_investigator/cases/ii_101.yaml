@@ -28,7 +28,7 @@ reference_response: |
   - checkout ERROR logs at 14:06 show "NullPointerException in PaymentClient.load_config".
 
   ruled_out:
-  - ledger-db as root cause - its latency rose at 14:05, but its error_rate stayed at 0.00 and it had no deploy; the rise coincides with the onset but cannot produce checkout's 5xx.
+  - ledger-db as root cause - its latency rose at 14:05, but its error_rate stayed at 0.00; the rise coincides with the onset but cannot produce checkout's 5xx.
 
   mitigation:
   The incident is still open - recommend rolling back deploy ckt-D88 on the
@@ -38,13 +38,11 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    root_cause: [PaymentClient]
+    root_cause:
+      - PaymentClient
+      - any_of: [ckt-D88, c7a2ea2, "14:03"]
     ruled_out: [ledger-db]
     confidence: [high]
-required_facts:
-  facts:
-    - name: culprit_deploy
-      any_of: [ckt-D88, c7a2ea2]
 expected_tool_calls:
   required:
     - tool: query_metrics

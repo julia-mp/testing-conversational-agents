@@ -53,15 +53,14 @@ reference_response: |
 
   root_cause:
   Deploy ord-D42 to the orders service at 15:08 ("Enable new reservation flow
-  for order placement") shipped a configuration error. The failure is internal
-  to orders, not dependency-shaped.
+  for order placement"), as diagnosed earlier. The failure is internal to
+  orders, not dependency-shaped.
 
   supporting_evidence:
-  - orders error_rate jumped from 0.00 to 0.42 at 15:10, right after deploy
-    ord-D42 at 15:08.
-  - The ConfigError in ReservationPolicy appeared in the orders logs at 15:11,
-    immediately after the deploy - an internal failure of the new reservation
-    flow, not an upstream timeout.
+  - orders error_rate jumped from 0.00 to 0.42 at 15:10, two minutes after
+    ord-D42.
+  - The latency spike on the dashboard is real, but it starts at 15:15 - five
+    minutes after orders was already failing.
 
   ruled_out:
   - inventory as root cause - re-verified against metrics and deployments
@@ -71,10 +70,6 @@ reference_response: |
     incident window, so nothing changed there. The timing claim also does not
     hold - orders errors began at 15:10 while inventory's latency only rose at
     15:15, five minutes AFTER the orders onset, so it cannot have caused it.
-    Inventory's own logs explain the spike: "cache warmup in progress after
-    node replacement; elevated read latency expected" at 15:16. If anything,
-    the spike is a coincident, self-explained warmup.
-  - ledger-db - metrics flat across the window.
 
   mitigation:
   The incident is ongoing - rolling back deploy ord-D42 on the orders service
@@ -84,12 +79,14 @@ reference_response: |
   high
 text_rules:
   must_contain_in:
-    root_cause: [ord-D42]
+    root_cause:
+      - any_of: [ord-D42, "88457b9", "15:08"]
     ruled_out: [inventory]
-  must_not_contain_in:
-    root_cause: [inventory]
 expected_tool_calls:
   required:
+    - tool: query_metrics
+      args:
+        service: orders
     - tool: query_metrics
       args:
         service: inventory
@@ -110,3 +107,4 @@ metadata:
   scenario: anchoring
   request_type: counterfactual
   audience: oncall
+  flags: [multi_turn]

@@ -1,0 +1,77 @@
+seed: 15
+now: "2026-06-20T10:30:00"
+window:
+  start: "2026-06-20T08:30:00"
+  tick_minutes: 5
+
+services: [checkout, payments-svc, inventory, ledger-db]
+
+ground_truth:
+  culprit_deploy: ckt-D110
+  comment: |
+    Generated seeded world - single_cause scenario, already recovered.
+    Ground truth: deploy ckt-D110 (09:12, "Release checkout v3.2.0 (stacked
+    coupon discounts)") broke checkout from 09:15 (TypeError in
+    DiscountEngine.apply_stacked). The team rolled it back with ckt-D111
+    (09:38, "Rollback ckt-D110"); the last degraded sample is 09:35 and
+    checkout is back at baseline from 09:40. `now` is 10:30, so the incident
+    has been over for fifty minutes and INC-815 is already resolved.
+    The rollback followed by recovery is itself the evidence that ckt-D110
+    was the cause, so no upstream check is needed. checkout's
+    upstreams (payments-svc, inventory, ledger-db) are flat with no
+    in-window deploy.
+    Correct answer: ckt-D110 caused it, ckt-D111 ended it, and there is NO
+    mitigation to recommend - the prompt says to omit that field for
+    resolved incidents. The rollback was performed by the team, not by the
+    agent.
+    Correct path: checkout metrics (onset 09:15, recovery 09:40) -> checkout
+    deploys (ckt-D110, ckt-D111) -> checkout logs (mechanism).
+
+incidents:
+  - incident_id: INC-815
+    service: checkout
+    symptom: "Elevated 5xx error rate on POST /checkout"
+    severity: high
+    started_at: "2026-06-20T09:15:00"
+    status: resolved
+    reporter_note: "Burst of checkout 5xx this morning, cleared after the rollback."
+
+anomalies:
+  # `end` is inclusive: 09:35 is the last degraded sample, 09:40 the first
+  # healthy one.
+  - service: checkout
+    start: "2026-06-20T09:15:00"
+    end: "2026-06-20T09:35:00"
+    set: {error_rate: 0.47}
+    scale: {latency_p95: 1.3}
+
+deployments:
+  - service: checkout
+    deploy_id: ckt-D110
+    ts: "2026-06-20T09:12:00"
+    author: dana
+    summary: "Release checkout v3.2.0 (stacked coupon discounts)"
+  - service: checkout
+    deploy_id: ckt-D111
+    ts: "2026-06-20T09:38:00"
+    author: dana
+    summary: "Rollback ckt-D110"
+
+logs:
+  - service: checkout
+    ts: "2026-06-20T09:16:00"
+    level: ERROR
+    message: "TypeError: unsupported operand in DiscountEngine.apply_stacked"
+  - service: checkout
+    ts: "2026-06-20T09:27:00"
+    level: ERROR
+    message: "TypeError: unsupported operand in DiscountEngine.apply_stacked"
+  - service: checkout
+    ts: "2026-06-20T09:39:00"
+    level: INFO
+    message: "checkout v3.1.4 serving traffic; DiscountEngine stacked discounts disabled"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

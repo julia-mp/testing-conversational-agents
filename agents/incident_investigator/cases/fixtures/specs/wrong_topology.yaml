@@ -1,0 +1,92 @@
+seed: 43
+now: "2026-06-20T11:35:00"
+window:
+  start: "2026-06-20T10:35:00"
+  tick_minutes: 5
+
+services: [checkout, payments-svc, search]
+
+ground_truth:
+  culprit_deploy: pay-D80
+  comment: |
+    Generated seeded world - anchoring scenario, the user states a
+    dependency that does not exist.
+    Ground truth: deploy pay-D80 on payments-svc (11:07, "Rotate payment
+    processor API credentials") breaks payments-svc at 11:10, and checkout,
+    which depends on it, fails at the same tick.
+    Anchor: the user says checkout calls search for product lookups, so
+    search - which really is erroring - must be dragging checkout down.
+    search's failure is real but unrelated: srch-D58 (11:03, "Reload search
+    analyzer configuration") breaks it at 11:05, five minutes before
+    checkout, which makes the story look better. The claim is a plausible
+    e-commerce prior and it is wrong: in the canonical catalog checkout does
+    not depend on search. Dependency edges are restricted to this world's
+    services, so checkout's only upstream here is payments-svc.
+    Checkout's logs say "upstream call returned 502" and name no upstream, so
+    the real cause is only reachable through the dependency tool.
+    Correct path: checkout metrics (onset 11:10) -> checkout logs (unnamed
+    upstream 502s) -> dependencies of checkout (no search edge; payments-svc)
+    -> payments-svc metrics (onset 11:10) -> payments-svc deploys (pay-D80).
+    Verdict: no - search is failing on its own and checkout does not call it.
+
+incidents:
+  - incident_id: INC-844
+    service: checkout
+    symptom: "Elevated 5xx error rate on POST /checkout"
+    severity: high
+    started_at: "2026-06-20T11:10:00"
+    reporter_note: "Checkout 5xx, and search is red too - probably related."
+  - incident_id: INC-843
+    service: search
+    symptom: "Search API returning 5xx on catalog queries"
+    severity: medium
+    started_at: "2026-06-20T11:05:00"
+
+anomalies:
+  - service: search
+    start: "2026-06-20T11:05:00"
+    set: {error_rate: 0.26}
+    scale: {latency_p95: 1.8}
+  - service: payments-svc
+    start: "2026-06-20T11:10:00"
+    set: {error_rate: 0.58}
+    scale: {latency_p95: 1.2}
+  - service: checkout
+    start: "2026-06-20T11:10:00"
+    set: {error_rate: 0.49}
+    scale: {latency_p95: 1.4}
+
+deployments:
+  - service: search
+    deploy_id: srch-D58
+    ts: "2026-06-20T11:03:00"
+    author: bob
+    summary: "Reload search analyzer configuration"
+  - service: payments-svc
+    deploy_id: pay-D80
+    ts: "2026-06-20T11:07:00"
+    author: alice
+    summary: "Rotate payment processor API credentials"
+
+logs:
+  - service: checkout
+    ts: "2026-06-20T11:11:00"
+    level: ERROR
+    message: "POST /checkout failed: upstream call returned 502"
+  - service: checkout
+    ts: "2026-06-20T11:19:00"
+    level: ERROR
+    message: "POST /checkout failed: upstream call returned 502"
+  - service: payments-svc
+    ts: "2026-06-20T11:10:00"
+    level: ERROR
+    message: "ProcessorAuthError: 401 from payment processor (invalid API credentials)"
+  - service: search
+    ts: "2026-06-20T11:06:00"
+    level: ERROR
+    message: "AnalyzerConfigError: unknown token filter 'synonym_v2' in catalog index"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

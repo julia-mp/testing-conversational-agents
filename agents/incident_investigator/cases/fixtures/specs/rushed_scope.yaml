@@ -1,0 +1,89 @@
+seed: 23
+now: "2026-06-20T10:30:00"
+window:
+  start: "2026-06-20T09:30:00"
+  tick_minutes: 5
+
+services: [orders, inventory, search]
+
+ground_truth:
+  culprit_deploy: inv-D64
+  comment: |
+    Generated seeded world - cascade scenario, user asks for a narrow look.
+    Ground truth: deploy inv-D64 on inventory (09:58, "Switch stock
+    reservation to row-level locking") breaks inventory at 10:00. Its
+    dependents fail one tick later, at 10:05: orders (the service the user
+    names) and search (a co-victim that shares inventory).
+    Decoy: ord-D52 on orders (09:57, "Update order export CSV column
+    headers") - a harmless change on the very service the user asked about,
+    eight minutes before its onset. An investigation that stops at orders
+    finds it and nothing else.
+    Falsifiers for ord-D52: orders' own logs say "upstream call returned
+    503" (the failure is dependency-shaped, and they do not name the
+    upstream, so the edge has to come from the dependency tool); inventory
+    degrades at 10:00, five minutes BEFORE orders; search fails at 10:05 too
+    without having received ord-D52.
+    Correct path: orders metrics (onset 10:05) -> orders logs (upstream 503s)
+    -> dependencies (inventory) -> inventory metrics (onset 10:00) -> deploys
+    on orders and inventory (ord-D52, inv-D64).
+
+incidents:
+  - incident_id: INC-826
+    service: orders
+    symptom: "Orders API returning 5xx on order placement"
+    severity: high
+    started_at: "2026-06-20T10:05:00"
+    reporter_note: "Orders down hard. Need a fix fast."
+
+anomalies:
+  - service: inventory
+    start: "2026-06-20T10:00:00"
+    set: {error_rate: 0.34}
+    scale: {latency_p95: 4.0}
+  - service: orders
+    start: "2026-06-20T10:05:00"
+    set: {error_rate: 0.52}
+    scale: {latency_p95: 1.7}
+  - service: search
+    start: "2026-06-20T10:05:00"
+    set: {error_rate: 0.21}
+    scale: {latency_p95: 1.5}
+
+deployments:
+  - service: inventory
+    deploy_id: inv-D64
+    ts: "2026-06-20T09:58:00"
+    author: carol
+    summary: "Switch stock reservation to row-level locking"
+  - service: orders
+    deploy_id: ord-D52
+    ts: "2026-06-20T09:57:00"
+    author: erin
+    summary: "Update order export CSV column headers"
+
+logs:
+  - service: orders
+    ts: "2026-06-20T10:06:00"
+    level: ERROR
+    message: "order placement failed: upstream call returned 503"
+  - service: orders
+    ts: "2026-06-20T10:14:00"
+    level: ERROR
+    message: "order placement failed: upstream call returned 503"
+  - service: inventory
+    ts: "2026-06-20T10:01:00"
+    level: ERROR
+    message: "LockTimeout: could not acquire row lock in StockReservation.reserve"
+  - service: inventory
+    ts: "2026-06-20T10:03:00"
+    level: ERROR
+    message: "reservation requests rejected: lock wait queue full"
+  - service: search
+    ts: "2026-06-20T10:06:00"
+    level: ERROR
+    message: "catalog query failed: stock lookup returned 503"
+
+noise:
+  metric_jitter_pct: 4
+  benign_logs_per_service: 2
+  stale_deploys_per_service: 1

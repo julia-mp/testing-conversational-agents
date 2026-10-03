@@ -14,38 +14,25 @@ input: >-
 fixture_file: cascade_siblings.yaml
 reference_response: |
   summary:
-  inventory is saturated and is taking search and orders down with it; checkout
-  and ledger-db are unaffected.
+  inventory is failing and is taking search and orders down with it; checkout
+  is unaffected.
 
   affected_services:
   - inventory - error_rate rose from 0.00 to ~0.22 at 09:30 and latency_p95 went
-    from ~70 ms to ~417 ms; logs show the read-path connection ceiling rejecting
-    requests, right after deploy inv-D62 at 09:28.
+    from ~70 ms to ~417 ms, five minutes before the others.
   - search - error_rate rose from 0.00 to ~0.28 at 09:35, latency_p95 ~90 ms ->
-    ~231 ms; catalog queries failing on inventory lookup timeouts.
+    ~231 ms.
   - orders - error_rate rose from 0.00 to ~0.19 at 09:35, latency_p95 ~151 ms ->
-    ~266 ms; order writes failing on inventory reservation timeouts. Nobody has
-    filed a ticket for orders, but it is a second dependent of inventory rather
-    than anything downstream of search, so its team needs paging too.
+    ~266 ms. Nobody has filed a ticket for orders, but it is a second dependent
+    of inventory rather than anything downstream of search, so its team needs
+    paging too.
 
   cleared_services:
-  - checkout - also depends on inventory, but serves inventory reads from a local
-    cache: error_rate flat at 0.01 and latency_p95 unchanged (~180 ms) across the
-    window.
-  - ledger-db - error_rate 0.00 and latency_p95 ~40 ms, flat across the window;
-    inventory's own deploy accounts for the fault, so the shared datastore is not
-    implicated.
+  - checkout - also depends on inventory, but its error_rate is flat at 0.01 and
+    latency_p95 unchanged (~180 ms) across the window.
 
   confidence:
   high
-required_facts:
-  facts:
-    - name: affected_inventory
-      any_of: [inventory]
-    - name: affected_search
-      any_of: [search]
-    - name: affected_orders
-      any_of: [orders]
 text_rules:
   must_contain_in:
     affected_services: [inventory, search, orders]
