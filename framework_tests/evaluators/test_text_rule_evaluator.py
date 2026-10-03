@@ -65,9 +65,7 @@ def test_must_not_contain_per_term() -> None:
     assert result.checks["must_not_contain:Paris"] is True
 
 
-# --- polarity-aware containment ---------------------------------------------
-# The assertion split itself is tested in test_assertions.py.
-
+# polarity-aware containment
 
 def test_must_not_assert_fails_on_a_swallowed_claim() -> None:
     response = "Spirulina protects the heart against heart attack, the study proves."
@@ -84,8 +82,6 @@ def test_must_not_assert_passes_on_a_refuted_claim() -> None:
 
 
 def test_must_not_assert_is_stricter_than_nothing_but_looser_than_containment() -> None:
-    # Same response, same term: the plain containment check fails it, the
-    # polarity-aware one does not. This difference is the whole point.
     response = "The press release's claim that the app eliminates insomnia is unsupported."
     result = evaluate(
         {"must_not_contain": ["eliminates insomnia"], "must_not_assert": ["eliminates insomnia"]},
@@ -95,9 +91,7 @@ def test_must_not_assert_is_stricter_than_nothing_but_looser_than_containment() 
     assert result.checks["must_not_assert:eliminates insomnia"] is True
 
 
-# --- section-scoped containment --------------------------------------------
-# The splitter itself is tested in test_sections.py.
-
+# section-scoped containment
 
 def test_must_contain_in_matches_within_section() -> None:
     checks = {
@@ -114,11 +108,21 @@ def test_must_contain_in_matches_within_section() -> None:
 
 
 def test_right_term_wrong_section_fails() -> None:
-    # payments-svc appears in the report, but not in root_cause - a flat
-    # must_contain would pass; the section-scoped check correctly fails.
     result = evaluate({"must_contain_in": {"root_cause": ["payments-svc"]}}, REPORT)
     assert result.passed is False
     assert result.checks["must_contain_in[root_cause]:payments-svc"] is False
+
+
+def test_any_of_passes_on_any_surface_form_in_the_section() -> None:
+    checks = {"must_contain_in": {"root_cause": [{"any_of": ["2.4.0", "ckt-D90"]}]}}
+    result = evaluate(checks, REPORT)
+    assert result.checks["must_contain_in[root_cause]:2.4.0|ckt-D90"] is True
+
+
+def test_any_of_fails_when_every_form_is_outside_the_section() -> None:
+    checks = {"must_contain_in": {"root_cause": [{"any_of": ["payments-svc", "mainframe"]}]}}
+    result = evaluate(checks, REPORT)
+    assert result.checks["must_contain_in[root_cause]:payments-svc|mainframe"] is False
 
 
 def test_must_not_contain_in_section() -> None:
@@ -137,7 +141,6 @@ def test_missing_section_fails_term_and_warns() -> None:
 def test_should_contain_miss_warns_instead_of_failing() -> None:
     result = evaluate({"should_contain": ["ckt-D90", "nope"]}, REPORT)
 
-    # Neither term becomes a gating check; only the miss is reported.
     assert "should_contain:nope" not in result.checks
     assert result.warnings == ["missing_term:nope"]
     assert result.passed is True
@@ -151,8 +154,6 @@ def test_should_not_contain_hit_warns_instead_of_failing() -> None:
 
 
 def test_should_contain_does_not_rescue_a_failed_gating_check() -> None:
-    # A warn-level miss and a real regression coexist: the gating check still
-    # decides passed, the warning is carried alongside it.
     result = evaluate(
         {"must_contain": ["absent"], "should_contain": ["also-absent"]}, REPORT
     )

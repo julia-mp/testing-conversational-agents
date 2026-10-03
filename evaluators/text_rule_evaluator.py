@@ -5,6 +5,7 @@ from core.sections import split_sections
 from evaluators.assertions import asserts, contains
 from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult, ToolCall
+from models.oracles.text import AnyOfTerms
 
 
 @lru_cache(maxsize=None)
@@ -61,9 +62,13 @@ class TextRuleEvaluator(BaseEvaluator):
                     if body is None:
                         missing.add(section)
                     for term in terms:
-                        results[f"{label}[{section}]:{term}"] = (
-                            contains(body or "", term)
-                        ) is expected
+                        if isinstance(term, AnyOfTerms):
+                            name, found = term.label, any(
+                                contains(body or "", alt) for alt in term.any_of
+                            )
+                        else:
+                            name, found = term, contains(body or "", term)
+                        results[f"{label}[{section}]:{name}"] = found is expected
 
             warnings.extend(f"section_missing:{name}" for name in sorted(missing))
 

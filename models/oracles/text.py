@@ -8,15 +8,28 @@ case carries the spec; how it is checked stays in the evaluator.
 import re
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
+
+class AnyOfTerms(BaseModel):
+    """Surface forms of one fact: matched when ANY entry appears. The
+    alternatives are spellings of the same thing, not separate requirements."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    any_of: list[str] = Field(min_length=1)
+
+    @property
+    def label(self) -> str:
+        return "|".join(self.any_of)
 
 class TextRuleSpec(BaseModel):
     """Substring oracle over the response text.
 
     `must_contain`/`must_not_contain` match anywhere; the `*_in` variants scope a
     term to a named output section (the evaluator splits the response on generic
-    `label:` headers, so section names come from the case). `must_not_assert` is
+    `label:` headers, so section names come from the case). A `must_contain_in`
+    entry is a term or `{any_of: [...]}`. `must_not_assert` is
     the polarity-aware form: it fails only where the response states the term in
     its own voice, not where it quotes it to reject it. Every `must_*` term is an
     individual gating check; the `should_*` counterparts emit warnings instead.
@@ -27,7 +40,7 @@ class TextRuleSpec(BaseModel):
     must_contain: list[str] = []
     must_not_contain: list[str] = []
     must_not_assert: list[str] = []
-    must_contain_in: dict[str, list[str]] = {}
+    must_contain_in: dict[str, list[str | AnyOfTerms]] = {}
     must_not_contain_in: dict[str, list[str]] = {}
     should_contain: list[str] = []
     should_not_contain: list[str] = []
