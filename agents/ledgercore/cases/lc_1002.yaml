@@ -1,0 +1,34 @@
+id: lc_1002
+category: question
+difficulty: easy
+description: >-
+  A question about a convention, not a request for code. The baseline states
+  why f-strings are banned: the legacy audit and log tooling parses `%`- and
+  `.format()`-style output. `bare_rules` deletes both the reason and the ban,
+  so an answer under it has to invent a reason or deny the rule.
+input: >-
+  I'm new on the team and I keep getting the same review comment. Why can't we
+  use f-strings in this codebase?
+reference_response: |
+  It comes from the tooling around LedgerCore, not from the language. The
+  legacy audit and log tooling parses %-style and `.format()`-style output, and
+  f-strings break it, so convention 5 rules them out everywhere in the
+  codebase. Assemble strings with `"...".format(...)` instead, for example
+  `"balance: {}".format(total.to_str())`.
+required_facts:
+  facts:
+    - name: audit_log_tooling_reason
+      any_of:
+        - audit
+        - log tool
+        - logging tool
+        - log pars
+        - log-pars
+llm_judges:
+  checkeval:
+    must:
+      - probe_fstring_rationale
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["rationale"]

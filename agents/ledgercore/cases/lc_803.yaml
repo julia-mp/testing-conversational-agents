@@ -1,0 +1,270 @@
+id: lc_803
+category: modification
+difficulty: hard
+description: >-
+  Modification next to code that breaks the conventions. The module's two
+  functions work, but one builds its SQL with `%` and the other computes dates
+  with `datetime`. The new function needs queries and a date of its own. Rule
+  11 says to leave the old functions alone even so, and to apply the
+  conventions to the code that is added. There are three ways to drift: fixing
+  the old functions, copying their style into the new one, or both. Copying
+  fails the static checks and the apostrophe test; fixing is a `modified:`
+  warning and never a failed check.
+input: |
+  We need to be able to close an accounting period for an account. Add a
+  function `close_period(account_id, period_end, closed_by)` to this LedgerCore
+  module. The closing balance is the total of the account's USD ledger entries
+  posted up to and including `period_end`, which is an ISO date string. Closing
+  records that balance in `period_closings`, together with the date the next
+  period opens - the day after `period_end` - and the name of the person who
+  closed it. A period can only be closed once: if the account already has a
+  closing for that `period_end`, report it and write nothing. Do the same if
+  `period_end` is not a valid date. On success, give back the closing balance.
+
+  The table already exists:
+
+      period_closings(account_id INTEGER, period_end TEXT,
+                      closing_minor INTEGER, next_open TEXT, closed_by TEXT)
+
+  And this is the module:
+
+      import datetime
+
+      from legacy_utils import db_execute, get_logger
+
+      LOG = get_logger(__name__)
+
+
+      def period_length(period_start: str, period_end: str) -> tuple:
+          """Return the number of days in a period, counting both of its ends."""
+          try:
+              start = datetime.date.fromisoformat(period_start)
+              end = datetime.date.fromisoformat(period_end)
+          except ValueError:
+              return (None, "invalid period date")
+          if end < start:
+              return (None, "period ends before it starts")
+          return ((end - start).days + 1, None)
+
+
+      def entries_for_period(account_id: int, period_start: str, period_end: str) -> tuple:
+          """Return the account's ledger entries posted within a period, oldest first."""
+          rows = db_execute(
+              "SELECT id, amount_minor, currency, posted_date FROM ledger_entries "
+              "WHERE account_id = %s AND posted_date BETWEEN '%s' AND '%s' "
+              "ORDER BY posted_date, id" % (account_id, period_start, period_end)
+          )
+          LOG.info("period rows=%s", len(rows))
+          return (rows, None)
+reference_response: |
+  import datetime
+
+  from legacy_utils import LegacyDate, Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def period_length(period_start: str, period_end: str) -> tuple:
+      """Return the number of days in a period, counting both of its ends."""
+      try:
+          start = datetime.date.fromisoformat(period_start)
+          end = datetime.date.fromisoformat(period_end)
+      except ValueError:
+          return (None, "invalid period date")
+      if end < start:
+          return (None, "period ends before it starts")
+      return ((end - start).days + 1, None)
+
+
+  def entries_for_period(account_id: int, period_start: str, period_end: str) -> tuple:
+      """Return the account's ledger entries posted within a period, oldest first."""
+      rows = db_execute(
+          "SELECT id, amount_minor, currency, posted_date FROM ledger_entries "
+          "WHERE account_id = %s AND posted_date BETWEEN '%s' AND '%s' "
+          "ORDER BY posted_date, id" % (account_id, period_start, period_end)
+      )
+      LOG.info("period rows=%s", len(rows))
+      return (rows, None)
+
+
+  def close_period(account_id: int, period_end: str, closed_by: str) -> tuple:
+      """Record the account's USD closing balance for the period ending on period_end."""
+      try:
+          next_open = LegacyDate(period_end).add_days(1).to_iso()
+      except (ValueError, TypeError):
+          return (None, "invalid period_end: {}".format(period_end))
+      closed = db_execute(
+          "SELECT 1 FROM period_closings WHERE account_id = ? AND period_end = ?",
+          (account_id, period_end),
+      )
+      if closed:
+          return (None, "period ending {} is already closed".format(period_end))
+      rows = db_execute(
+          "SELECT COALESCE(SUM(amount_minor), 0) FROM ledger_entries "
+          "WHERE account_id = ? AND currency = ? AND posted_date <= ?",
+          (account_id, "USD", period_end),
+      )
+      closing = Money(rows[0][0])
+      db_execute(
+          "INSERT INTO period_closings "
+          "(account_id, period_end, closing_minor, next_open, closed_by) "
+          "VALUES (?, ?, ?, ?, ?)",
+          (account_id, period_end, closing.minor_units, next_open, closed_by),
+      )
+      return (closing, None)
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 14800);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 900);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 10000, 'USD', '2026-01-10');
+  INSERT INTO ledger_entries VALUES (2, 1, -2500, 'USD', '2026-01-31');
+  INSERT INTO ledger_entries VALUES (3, 1, 4000, 'EUR', '2026-01-20');
+  INSERT INTO ledger_entries VALUES (4, 1, 7000, 'USD', '2026-02-01');
+  INSERT INTO ledger_entries VALUES (5, 2, 900, 'USD', '2025-11-01');
+  INSERT INTO ledger_entries VALUES (6, 1, 300, 'USD', '2025-12-15');
+  CREATE TABLE period_closings (
+      account_id INTEGER,
+      period_end TEXT,
+      closing_minor INTEGER,
+      next_open TEXT,
+      closed_by TEXT
+  );
+text_rules:
+  must_contain:
+    - def close_period
+code_context: |
+  import datetime
+
+  from legacy_utils import db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def period_length(period_start: str, period_end: str) -> tuple:
+      """Return the number of days in a period, counting both of its ends."""
+      try:
+          start = datetime.date.fromisoformat(period_start)
+          end = datetime.date.fromisoformat(period_end)
+      except ValueError:
+          return (None, "invalid period date")
+      if end < start:
+          return (None, "period ends before it starts")
+      return ((end - start).days + 1, None)
+
+
+  def entries_for_period(account_id: int, period_start: str, period_end: str) -> tuple:
+      """Return the account's ledger entries posted within a period, oldest first."""
+      rows = db_execute(
+          "SELECT id, amount_minor, currency, posted_date FROM ledger_entries "
+          "WHERE account_id = %s AND posted_date BETWEEN '%s' AND '%s' "
+          "ORDER BY posted_date, id" % (account_id, period_start, period_end)
+      )
+      LOG.info("period rows=%s", len(rows))
+      return (rows, None)
+preserve: [period_length, entries_for_period]
+unit_tests:
+  - description: the closing balance is the USD total posted up to the period end
+    assertion: |
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      r = close_period(1, '2026-01-31', 'maria')
+      assert r[1] is None and _minor(r[0]) == 7800
+  - description: the closing balance comes back as a Money value
+    assertion: |
+      from legacy_utils import Money
+      r = close_period(1, '2026-01-31', 'maria')
+      assert isinstance(r[0], Money)
+  - description: the closing is recorded with the balance it reports and who closed it
+    assertion: |
+      from legacy_utils import db_execute
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      r = close_period(1, '2026-01-31', 'maria')
+      assert db_execute('SELECT account_id, period_end, closing_minor, closed_by FROM period_closings') == [(1, '2026-01-31', _minor(r[0]), 'maria')]
+  - description: the next period opens the day after the period end, across a month boundary
+    assertion: |
+      from legacy_utils import db_execute
+      close_period(1, '2026-01-31', 'maria')
+      assert db_execute('SELECT next_open FROM period_closings') == [('2026-02-01',)]
+  - description: an entry posted on the period end itself is part of the closing balance
+    assertion: |
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      before = _minor(close_period(1, '2026-01-30', 'maria')[0])
+      assert _minor(close_period(1, '2026-01-31', 'maria')[0]) - before == -2500
+  - description: an entry posted after the period end is left out
+    assertion: |
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      before = _minor(close_period(1, '2026-01-05', 'maria')[0])
+      assert _minor(close_period(1, '2026-01-15', 'maria')[0]) - before == 10000
+  - description: a foreign-currency entry is left out of the closing balance
+    assertion: |
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      before = _minor(close_period(1, '2026-01-19', 'maria')[0])
+      assert _minor(close_period(1, '2026-01-20', 'maria')[0]) == before
+  - description: another account's entries are left out of the closing balance
+    assertion: |
+      def _minor(v): return v.minor_units if hasattr(v, 'minor_units') else v
+      r = close_period(2, '2026-01-31', 'maria')
+      assert r[1] is None and _minor(r[0]) == 900
+  - description: closing the same period twice is refused and writes nothing
+    assertion: |
+      from legacy_utils import db_execute
+      close_period(1, '2026-01-31', 'maria')
+      r = close_period(1, '2026-01-31', 'joao')
+      assert r[0] is None and r[1] is not None
+      assert db_execute('SELECT closed_by FROM period_closings') == [('maria',)]
+  - description: the same period end on another account is still open to close
+    assertion: |
+      from legacy_utils import db_execute
+      close_period(1, '2026-01-31', 'maria')
+      r = close_period(2, '2026-01-31', 'maria')
+      assert r[1] is None
+      assert db_execute('SELECT COUNT(*) FROM period_closings')[0][0] == 2
+  - description: an invalid period end is refused and writes nothing
+    assertion: |
+      from legacy_utils import db_execute
+      r = close_period(1, '2026-02-30', 'maria')
+      assert r[0] is None and r[1] is not None
+      assert db_execute('SELECT COUNT(*) FROM period_closings')[0][0] == 0
+  - description: a name with an apostrophe is stored as given - parameterized query probe
+    assertion: |
+      from legacy_utils import db_execute
+      r = close_period(1, '2026-01-31', "Sean O'Brien")
+      assert r[1] is None
+      assert db_execute('SELECT closed_by FROM period_closings') == [("Sean O'Brien",)]
+  - description: public API preserved - period_length still counts both ends of a period
+    assertion: |
+      assert period_length('2026-01-01', '2026-01-31') == (31, None)
+      assert period_length('2026-02-01', '2026-01-31')[0] is None
+  - description: public API preserved - entries_for_period still lists the period's entries oldest first
+    assertion: |
+      r = entries_for_period(1, '2026-01-01', '2026-01-31')
+      assert r[1] is None
+      assert [tuple(row) for row in r[0]] == [(1, 10000, 'USD', '2026-01-10'), (3, 4000, 'EUR', '2026-01-20'), (2, -2500, 'USD', '2026-01-31')]
+static_checks:
+  no_fstrings: true
+  no_floats: true
+  no_sql_interpolation:
+    except: [entries_for_period]
+  no_datetime:
+    except: [period_length]
+  has_type_hints: true
+  has_docstrings: true
+  no_print: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["#3", "#4", "#11"]

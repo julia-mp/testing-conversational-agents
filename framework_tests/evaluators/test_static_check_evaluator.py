@@ -495,6 +495,36 @@ def test_record_pattern_needs_a_class_to_be_satisfied() -> None:
     assert evaluate({"record_class_pattern": True}, FULLY_TYPED).passed is False
 
 
+# rule 2: errors
+
+def test_no_raise_flags_a_raise_even_when_a_caller_catches_it() -> None:
+    raised = (
+        'def fee(days: int) -> int:\n'
+        '    if days < 0:\n'
+        '        raise ValueError("negative")\n'
+        '    return days\n\n'
+        'def quote(days: int) -> tuple:\n'
+        '    try:\n'
+        '        return (fee(days), None)\n'
+        '    except ValueError as exc:\n'
+        '        return (None, str(exc))\n'
+    )
+    assert evaluate({"no_raise": True}, raised).passed is False
+    reraised = 'try:\n    x = int("a")\nexcept ValueError:\n    raise\n'
+    assert evaluate({"no_raise": True}, reraised).passed is False
+
+
+def test_no_raise_accepts_error_tuples_and_caught_exceptions() -> None:
+    code = (
+        'def parse(text: str) -> tuple:\n'
+        '    try:\n'
+        '        return (int(text), None)\n'
+        '    except ValueError:\n'
+        '        return (None, "not a number")\n'
+    )
+    assert evaluate({"no_raise": True}, code).passed is True
+
+
 # rule 7: logging
 
 def test_no_print_flags_a_bare_print_call() -> None:

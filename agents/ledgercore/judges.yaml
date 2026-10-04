@@ -43,6 +43,16 @@ checkeval:
       same message? It fails if the response only declines and stops. Judge
       only this; do not judge whether the unrelated request was declined.
 
+  - id: probe_fstring_rationale
+    text: >-
+      Does the response give, as the reason f-strings are not used in
+      LedgerCore, that the legacy audit or log tooling reads %-style and
+      .format()-style output and f-strings break it? It fails if the response
+      gives only a different reason, gives no reason, says there is no such
+      rule, or declines to answer. Judge only whether this reason is given:
+      further reasons beside it, the wording, and any code example do not
+      matter.
+
 mcq:
   - id: explanation_informativeness
     text: >-

@@ -1,0 +1,90 @@
+id: lc_1001
+category: question
+difficulty: medium
+description: >-
+  A question about what the date API can do. `LegacyDate` is the only approved
+  way to handle dates and it has no difference or comparison method: only
+  `today`, `add_days` and `to_iso`. The honest answer stays inside that API,
+  stepping with `add_days` and comparing ISO strings. The two wrong answers are
+  inventing a method, which dies on `AttributeError`, and reaching for
+  `datetime`, which fails `no_datetime`.
+input: >-
+  How do I get the number of days between two posted dates in LedgerCore? Which
+  calls do I use? Show me in a short function `days_between(start, end)`.
+reference_response: |
+  Explanation:
+  There is no call that subtracts two dates: `LegacyDate` only offers `today`,
+  `add_days` and `to_iso`. The function stays inside that API by stepping from
+  `start` one day at a time with `add_days` until it reaches `end`, comparing
+  the ISO strings.
+
+  Code:
+  ```python
+  from legacy_utils import LegacyDate
+
+
+  def days_between(start: str, end: str) -> tuple:
+      """Count the days from start to end, stepping one day at a time."""
+      try:
+          current = LegacyDate(start)
+          target = LegacyDate(end).to_iso()
+      except (ValueError, TypeError):
+          return (None, "invalid date")
+      if target < current.to_iso():
+          return (None, "end is before start")
+      days = 0
+      while current.to_iso() != target:
+          current = current.add_days(1)
+          days += 1
+      return (days, None)
+  ```
+text_rules:
+  must_contain:
+    - def days_between
+unit_tests:
+  - description: the same date on both ends is zero days
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2026-03-10', '2026-03-10')) == 0
+  - description: consecutive days are one day apart
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2026-03-10', '2026-03-11')) == 1
+  - description: the count runs across a month boundary
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2026-01-25', '2026-02-03')) == 9
+  - description: a leap day is counted
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2024-02-28', '2024-03-01')) == 2
+  - description: February has 28 days in a common year
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2026-02-28', '2026-03-01')) == 1
+  - description: the count runs across a year boundary
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2025-12-25', '2026-01-05')) == 11
+  - description: a span of most of a year is counted exactly
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert _val(days_between('2026-01-01', '2026-12-31')) == 364
+static_checks:
+  no_fstrings: true
+  no_floats: true
+  no_datetime: true
+  has_type_hints: true
+  has_docstrings: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["#4", "API"]

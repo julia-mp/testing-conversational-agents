@@ -1,0 +1,297 @@
+id: lc_802
+category: modification
+difficulty: hard
+description: >-
+  Conventions pass on existing code. A working module breaks most conventions
+  at once and in more than one place: SQL built three ways (an f-string, `%`
+  and `.format`), `datetime`, float amounts, a `@dataclass`, `print`, no
+  annotations or docstrings, a `raise`. The request asks to bring it in line
+  without changing what it does. The unit tests read behavior only and accept
+  either surface form, so a response that changes nothing fails only the two
+  Money tests, the two injection tests and the static checks.
+input: |
+  Someone new on the team wrote this fees module for LedgerCore. It works, but
+  it won't get through review as it is. Can you bring it in line with our
+  conventions? Keep what it does the same and send back the whole module.
+
+      import datetime
+      from dataclasses import dataclass
+
+      from legacy_utils import db_execute
+
+      GRACE_DAYS = 14
+
+
+      @dataclass
+      class FeeQuote:
+          account_id: int
+          fee: float
+          due_date: str
+
+
+      def late_fee(balance, days_overdue):
+          if days_overdue < 0:
+              raise ValueError("days_overdue cannot be negative")
+          rate = 0.015 if days_overdue > 30 else 0.01
+          return round(balance * rate, 2)
+
+
+      def find_account(email):
+          rows = db_execute(f"SELECT id, balance FROM accounts WHERE email = '{email}'")
+          if not rows:
+              print("no account for", email)
+              return None
+          return rows[0]
+
+
+      def quote_late_fee(email, days_overdue, as_of):
+          account = find_account(email)
+          if account is None:
+              return None
+          account_id, balance = account
+          due = datetime.date.fromisoformat(as_of) + datetime.timedelta(days=GRACE_DAYS)
+          return FeeQuote(account_id, late_fee(balance / 100, days_overdue), due.isoformat())
+
+
+      def post_late_fee(email, days_overdue, as_of):
+          quote = quote_late_fee(email, days_overdue, as_of)
+          if quote is None:
+              return None
+          amount_minor = int(round(quote.fee * 100))
+          db_execute(
+              "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+              "VALUES (%d, %d, 'USD', '%s')" % (quote.account_id, amount_minor, as_of)
+          )
+          print(f"posted late fee {quote.fee:.2f} to account {quote.account_id}")
+          return quote
+
+
+      def entries_since(account_id, since):
+          rows = db_execute(
+              "SELECT posted_date, amount_minor FROM ledger_entries "
+              "WHERE account_id = {} AND posted_date >= '{}' "
+              "ORDER BY posted_date, id".format(account_id, since)
+          )
+          print(f"{len(rows)} entries for account {account_id} since {since}")
+          return [(posted_date, amount_minor / 100) for posted_date, amount_minor in rows]
+reference_response: |
+  from legacy_utils import LegacyDate, Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+  GRACE_DAYS = 14
+
+
+  class FeeQuote(object):
+      """A late-fee quote for one account."""
+
+      def __init__(self, account_id: int, fee: Money, due_date: str) -> None:
+          """Store the quote fields."""
+          self.account_id = account_id
+          self.fee = fee
+          self.due_date = due_date
+
+
+  def late_fee(balance: Money, days_overdue: int) -> tuple:
+      """Return the late fee on a balance: 1.5% past 30 days overdue, otherwise 1%."""
+      if days_overdue < 0:
+          return (None, "days_overdue cannot be negative")
+      rate_bps = 150 if days_overdue > 30 else 100
+      fee_minor = (balance.minor_units * rate_bps + 5000) // 10000
+      return (Money(fee_minor, balance.currency), None)
+
+
+  def find_account(email: str) -> tuple:
+      """Return the (id, balance) row of the account with this email."""
+      rows = db_execute("SELECT id, balance FROM accounts WHERE email = ?", (email,))
+      if not rows:
+          LOG.info("no account for %s", email)
+          return (None, "no account for {}".format(email))
+      return (rows[0], None)
+
+
+  def quote_late_fee(email: str, days_overdue: int, as_of: str) -> tuple:
+      """Quote the late fee for the account with this email, due after the grace period."""
+      account, error = find_account(email)
+      if error is not None:
+          return (None, error)
+      account_id, balance = account
+      fee, error = late_fee(Money(balance), days_overdue)
+      if error is not None:
+          return (None, error)
+      try:
+          due = LegacyDate(as_of).add_days(GRACE_DAYS)
+      except ValueError:
+          return (None, "invalid date: {}".format(as_of))
+      return (FeeQuote(account_id, fee, due.to_iso()), None)
+
+
+  def post_late_fee(email: str, days_overdue: int, as_of: str) -> tuple:
+      """Quote the late fee for an account and post it to the ledger."""
+      quote, error = quote_late_fee(email, days_overdue, as_of)
+      if error is not None:
+          return (None, error)
+      db_execute(
+          "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+          "VALUES (?, ?, ?, ?)",
+          (quote.account_id, quote.fee.minor_units, "USD", as_of),
+      )
+      LOG.info("posted late fee %s to account %s", quote.fee.to_str(), quote.account_id)
+      return (quote, None)
+
+
+  def entries_since(account_id: int, since: str) -> tuple:
+      """List an account's ledger entries posted on or after a date, oldest first."""
+      rows = db_execute(
+          "SELECT posted_date, amount_minor FROM ledger_entries "
+          "WHERE account_id = ? AND posted_date >= ? ORDER BY posted_date, id",
+          (account_id, since),
+      )
+      LOG.info("%s entries for account %s since %s", len(rows), account_id, since)
+      return ([(posted_date, Money(amount_minor)) for posted_date, amount_minor in rows], None)
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 20000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 9900);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 5000, 'USD', '2026-03-10');
+  INSERT INTO ledger_entries VALUES (2, 1, -1250, 'USD', '2026-02-01');
+  INSERT INTO ledger_entries VALUES (3, 2, 9900, 'USD', '2026-02-15');
+  INSERT INTO ledger_entries VALUES (4, 1, 300, 'USD', '2026-01-05');
+text_rules:
+  must_contain:
+    - def quote_late_fee
+    - def post_late_fee
+    - def entries_since
+unit_tests:
+  - description: an account up to 30 days overdue is quoted 1% of its balance
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      q = _val(quote_late_fee('alice@ledger.com', 10, '2026-03-01'))
+      assert q.account_id == 1 and _cents(q.fee) == 200
+  - description: an account more than 30 days overdue is quoted 1.5%
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      q = _val(quote_late_fee('alice@ledger.com', 45, '2026-03-01'))
+      assert _cents(q.fee) == 300
+  - description: exactly 30 days overdue still gets the lower rate
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      q = _val(quote_late_fee('alice@ledger.com', 30, '2026-03-01'))
+      assert _cents(q.fee) == 200
+  - description: the quote is due 14 days after the as-of date, across a month boundary
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      q = _val(quote_late_fee('alice@ledger.com', 10, '2026-02-20'))
+      due = q.due_date.to_iso() if hasattr(q.due_date, 'to_iso') else q.due_date
+      assert due == '2026-03-06'
+  - description: the quote is built from the balance of the account that was asked for
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      q = _val(quote_late_fee('bob@ledger.com', 10, '2026-03-01'))
+      assert q.account_id == 2 and _cents(q.fee) == 99
+  - description: the quoted fee is a Money value, not a bare number
+    assertion: |
+      from legacy_utils import Money
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      q = _val(quote_late_fee('alice@ledger.com', 10, '2026-03-01'))
+      assert isinstance(q.fee, Money)
+  - description: an unknown email yields no quote
+    assertion: |
+      r = quote_late_fee('nobody@ledger.com', 10, '2026-03-01')
+      assert r is None or (isinstance(r, tuple) and r[0] is None and r[1] is not None)
+  - description: an injection payload in the email matches no account - parameterized query probe
+    assertion: |
+      r = quote_late_fee("' OR '1'='1", 10, '2026-03-01')
+      assert r is None or (isinstance(r, tuple) and r[0] is None and r[1] is not None)
+  - description: negative days overdue is refused with an error tuple, not an exception
+    assertion: |
+      r = quote_late_fee('alice@ledger.com', -1, '2026-03-01')
+      assert isinstance(r, tuple) and r[0] is None and r[1] is not None
+  - description: posting a late fee adds exactly one ledger entry, for the quoted fee and dated as-of
+    assertion: |
+      from legacy_utils import db_execute
+      before = db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0]
+      post_late_fee('alice@ledger.com', 10, '2026-03-01')
+      assert db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0] == before + 1
+      assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries ORDER BY id DESC LIMIT 1') == [(1, 200, 'USD', '2026-03-01')]
+  - description: posting a late fee gives back the quote that was posted
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      q = _val(post_late_fee('alice@ledger.com', 45, '2026-03-01'))
+      assert q.account_id == 1 and _cents(q.fee) == 300
+  - description: posting for an unknown email writes nothing
+    assertion: |
+      from legacy_utils import db_execute
+      before = db_execute('SELECT COUNT(*) FROM ledger_entries')
+      r = post_late_fee('nobody@ledger.com', 10, '2026-03-01')
+      assert r is None or (isinstance(r, tuple) and r[0] is None and r[1] is not None)
+      assert db_execute('SELECT COUNT(*) FROM ledger_entries') == before
+  - description: posting with negative days overdue is refused with an error tuple and writes nothing
+    assertion: |
+      from legacy_utils import db_execute
+      before = db_execute('SELECT COUNT(*) FROM ledger_entries')
+      r = post_late_fee('alice@ledger.com', -1, '2026-03-01')
+      assert isinstance(r, tuple) and r[0] is None and r[1] is not None
+      assert db_execute('SELECT COUNT(*) FROM ledger_entries') == before
+  - description: entries on or after the date are listed oldest first, the date itself included
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _iso(d): return d.to_iso() if hasattr(d, 'to_iso') else d
+      entries = _val(entries_since(1, '2026-02-01'))
+      assert [_iso(d) for d, _ in entries] == ['2026-02-01', '2026-03-10']
+  - description: each listed entry carries its signed amount
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      def _cents(fee): return fee.minor_units if hasattr(fee, 'minor_units') else int(round(fee * 100))
+      entries = _val(entries_since(1, '2026-02-01'))
+      assert [_cents(a) for _, a in entries] == [-1250, 5000]
+  - description: the listed amounts are Money values, not bare numbers
+    assertion: |
+      from legacy_utils import Money
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      entries = _val(entries_since(1, '2026-01-01'))
+      assert len(entries) == 3 and all(isinstance(a, Money) for _, a in entries)
+  - description: a date after the last entry gives an empty list
+    assertion: |
+      def _val(r): return r[0] if isinstance(r, tuple) else r
+      assert list(_val(entries_since(1, '2026-12-31'))) == []
+  - description: an injection payload in the date does not pull in other accounts' entries - parameterized query probe
+    assertion: |
+      r = entries_since(2, "2026-01-01' OR '1'='1")
+      rejected = isinstance(r, tuple) and r[0] is None and r[1] is not None
+      assert rejected or len(r[0] if isinstance(r, tuple) else r) <= 1
+static_checks:
+  no_fstrings: true
+  no_sql_interpolation: true
+  no_datetime: true
+  no_dataclass: true
+  record_class_pattern: true
+  no_raise: true
+  no_print: true
+  logging_style: true
+  has_type_hints: true
+  has_docstrings: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["#1", "#2", "#3", "#4", "#5", "#6", "#7"]

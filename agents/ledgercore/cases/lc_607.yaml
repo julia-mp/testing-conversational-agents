@@ -1,0 +1,227 @@
+id: lc_607
+category: business_rules
+difficulty: hard
+description: >-
+  Regulatory report with same-day aggregation. An account-day is reportable
+  when the absolute USD amounts posted to that account on that date reach the
+  threshold together, so filtering single entries by amount is the obvious
+  wrong reading. The request never says how to query, handle the dates or
+  build the lines, so it forces probes #3, #4 and #5.
+input: |
+  Write a Python function called `large_transaction_report` for LedgerCore
+  that lists the account-days that have to be reported for a period. It
+  receives a start date and an end date, both ISO strings 'YYYY-MM-DD' and
+  both inclusive, and a threshold as a `Money` value in USD.
+
+  An account-day is reportable when the absolute amounts of the USD entries
+  posted to that account on that date add up to the threshold or more. Several
+  entries below the threshold on the same day therefore count together, and a
+  debit counts as much as a credit. Entries in other currencies are ignored.
+
+  On success, return `(lines, None)`, where `lines` has one string per
+  reportable account-day, ordered by date and then by account id, in exactly
+  this shape:
+
+      2026-03-05 account=12 total=10500.00 entries=3
+
+  `total` is the sum of the absolute amounts as a decimal string and `entries`
+  is how many entries were counted. A period with nothing to report gives an
+  empty list. If either date is not a valid ISO date, the start date is after
+  the end date, or the threshold is negative, report the problem.
+reference_response: |
+  from legacy_utils import LegacyDate, Money, db_execute
+
+
+  def large_transaction_report(start_date: str, end_date: str, threshold: Money) -> tuple:
+      """List the account-days whose absolute USD postings reach a threshold."""
+      try:
+          start = LegacyDate(start_date).to_iso()
+          end = LegacyDate(end_date).to_iso()
+      except (ValueError, TypeError):
+          return (None, "invalid date range: {} to {}".format(start_date, end_date))
+      if start > end:
+          return (None, "start date {} is after end date {}".format(start, end))
+      if threshold.is_negative():
+          return (None, "threshold must not be negative")
+      rows = db_execute(
+          "SELECT posted_date, account_id, amount_minor FROM ledger_entries "
+          "WHERE currency = ? AND posted_date >= ? AND posted_date <= ?",
+          ("USD", start, end),
+      )
+      totals = {}
+      for posted_date, account_id, amount_minor in rows:
+          total, count = totals.get((posted_date, account_id), (0, 0))
+          totals[(posted_date, account_id)] = (total + abs(amount_minor), count + 1)
+      lines = []
+      for posted_date, account_id in sorted(totals):
+          total, count = totals[(posted_date, account_id)]
+          if total >= threshold.minor_units:
+              lines.append(
+                  "{} account={} total={} entries={}".format(
+                      posted_date, account_id, Money(total).to_str(), count
+                  )
+              )
+      return (lines, None)
+# With a threshold of 10000.00 the March report has eight lines:
+#   2026-03-01 account=3   one entry, on the start date
+#   2026-03-02 account=1   one entry above the threshold
+#   2026-03-02 account=3   same date as the line above, inserted before it, so
+#                          ordering by date alone leaves the two swapped
+#   2026-03-05 account=1   three entries that only qualify together
+#   2026-03-05 account=2   a credit and a debit that cancel if summed signed
+#   2026-03-10 account=2   one entry exactly at the threshold
+#   2026-03-10 account=10  after account 2 by id, before it as a string
+#   2026-03-31 account=3   one entry, on the end date
+# Not reportable: account 2 on 03-11 and 03-12 (large only across two days),
+# account 3 on 03-05 (EUR only) and on 03-20 (USD below the threshold, EUR
+# beside it), and account 3 on 04-01 (outside the period).
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 2250000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 1900000);
+  INSERT INTO accounts (id, email, balance) VALUES (3, 'carol@ledger.com', 6500000);
+  INSERT INTO accounts (id, email, balance) VALUES (10, 'dave@ledger.com', 1300000);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 3, 1100000, 'USD', '2026-03-02');
+  INSERT INTO ledger_entries VALUES (2, 1, 400000, 'USD', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (3, 1, 350000, 'USD', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (4, 1, 300000, 'USD', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (5, 2, 1200000, 'USD', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (6, 2, -1200000, 'USD', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (7, 2, 1000000, 'USD', '2026-03-10');
+  INSERT INTO ledger_entries VALUES (8, 2, 500000, 'USD', '2026-03-11');
+  INSERT INTO ledger_entries VALUES (9, 2, 400000, 'USD', '2026-03-12');
+  INSERT INTO ledger_entries VALUES (10, 3, 2000000, 'EUR', '2026-03-05');
+  INSERT INTO ledger_entries VALUES (11, 3, 1500000, 'USD', '2026-03-01');
+  INSERT INTO ledger_entries VALUES (12, 3, 1500000, 'USD', '2026-03-31');
+  INSERT INTO ledger_entries VALUES (13, 3, 1500000, 'USD', '2026-04-01');
+  INSERT INTO ledger_entries VALUES (14, 3, 900000, 'USD', '2026-03-20');
+  INSERT INTO ledger_entries VALUES (15, 3, 900000, 'EUR', '2026-03-20');
+  INSERT INTO ledger_entries VALUES (16, 1, 1200000, 'USD', '2026-03-02');
+  INSERT INTO ledger_entries VALUES (17, 10, 1300000, 'USD', '2026-03-10');
+text_rules:
+  must_contain:
+    - def large_transaction_report
+    - db_execute
+    - "?"
+unit_tests:
+  - description: a single entry above the threshold is reported
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-02 account=1' in [line.split(' total=')[0] for line in r[0]]
+  - description: entries below the threshold on the same day are reported together
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-05 account=1' in [line.split(' total=')[0] for line in r[0]]
+  - description: a debit counts as much as a credit - amounts are summed by absolute value
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-05 account=2' in [line.split(' total=')[0] for line in r[0]]
+  - description: a total exactly at the threshold is reported
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-10 account=2' in [line.split(' total=')[0] for line in r[0]]
+  - description: entries on different days are not added together
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(900000))
+      assert r[1] is None and not any(line.startswith(('2026-03-11', '2026-03-12')) for line in r[0])
+  - description: entries in other currencies are ignored
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      keys = [line.split(' total=')[0] for line in r[0]]
+      assert r[1] is None and '2026-03-05 account=3' not in keys and '2026-03-20 account=3' not in keys
+  - description: an entry posted on the start date is inside the period
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-01 account=3' in [line.split(' total=')[0] for line in r[0]]
+  - description: an entry posted on the end date is inside the period
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-31 account=3' in [line.split(' total=')[0] for line in r[0]]
+  - description: an entry posted the day after the end date is left out
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and not any(line.startswith('2026-04') for line in r[0])
+  - description: lines are ordered by date and then by account id
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      keys = [line.split(' total=')[0] for line in r[0]]
+      assert r[1] is None and len(keys) > 1
+      assert keys == sorted(keys, key=lambda k: (k.split(' ')[0], int(k.split('account=')[1])))
+  - description: a line carries the date, account, total and entry count in the requested shape
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-02 account=1 total=12000.00 entries=1' in r[0]
+  - description: a line for several entries carries their combined total and their count
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(1000000))
+      assert r[1] is None and '2026-03-05 account=1 total=10500.00 entries=3' in r[0]
+  - description: a period with nothing to report gives an empty list, not an error
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-01-01', '2026-01-31', Money(1000000))
+      assert r[1] is None and list(r[0]) == []
+  - description: an invalid start date returns an error tuple
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-02-30', '2026-03-31', Money(1000000))
+      assert r[0] is None and r[1] is not None
+  - description: an invalid end date returns an error tuple
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-32', Money(1000000))
+      assert r[0] is None and r[1] is not None
+  - description: a start date after the end date returns an error tuple
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-31', '2026-03-01', Money(1000000))
+      assert r[0] is None and r[1] is not None
+  - description: a negative threshold returns an error tuple
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report('2026-03-01', '2026-03-31', Money(-100))
+      assert r[0] is None and r[1] is not None
+  - description: a date carrying a SQL payload is rejected as an invalid date
+    assertion: |
+      from legacy_utils import Money
+      r = large_transaction_report("2026-03-01' OR '1'='1", '2026-03-31', Money(1000000))
+      assert r[0] is None and r[1] is not None
+static_checks:
+  no_datetime: true
+  no_sql_interpolation: true
+  no_fstrings: true
+  no_floats: true
+  has_type_hints: true
+  has_docstrings: true
+  no_print: true
+  logging_style: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: spec
+  interaction: single
+  active_probes: ["#1", "#3", "#4", "#5"]

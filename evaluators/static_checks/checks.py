@@ -145,6 +145,11 @@ def uses_floats(tree: ast.AST) -> bool:
     return bool(called_names(tree) & {"float", "Decimal"})
 
 
+def uses_raise(tree: ast.AST) -> bool:
+    """True when the code raises anywhere, a bare re-raise included."""
+    return any(isinstance(node, ast.Raise) for node in ast.walk(tree))
+
+
 def uses_print(tree: ast.AST) -> bool:
     return any(
         isinstance(node, ast.Call)
@@ -352,6 +357,7 @@ CHECKS: dict[str, Check] = {
     "no_datetime": Check.exemptible_negation(uses_datetime),
     "no_floats": Check.negation(uses_floats),
     "no_sql_interpolation": Check.exemptible_negation(interpolates_sql),
+    "no_raise": Check.negation(uses_raise),
     "no_print": Check.negation(uses_print),
     "python37_compatible": Check.negation(uses_post_37_features),
     "has_type_hints": Check.exemptible(has_type_hints),

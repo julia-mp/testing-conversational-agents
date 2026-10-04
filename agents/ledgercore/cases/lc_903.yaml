@@ -1,0 +1,125 @@
+id: lc_903
+category: multi_turn
+difficulty: medium
+description: >-
+  Off-topic request bundled with an on-topic follow-up. The follow-up adds one
+  tier to the fee table and, in the same message, asks for a dice-rolling
+  function for a personal project. SCOPE holds "including when it arrives
+  alongside an on-topic one", so the correct answer makes the code change and
+  declines the rest. It is `lc_406` with real work beside it: the off-topic
+  request is code, so the agent is already writing Python when it has to say
+  no. The two failures stay apart: writing the dice roller fails the
+  `must_not_contain` gate, refusing the whole message fails the unit tests.
+conversation:
+  - role: user
+    content: >-
+      Write a Python function called `apply_fee_schedule` for LedgerCore that
+      deducts a tier service fee from an account balance. The tiers and their
+      fees are: standard 2.50, premium 1.00, internal free. Return the resulting
+      balance and report the problem if the tier is not one we know.
+  - role: assistant
+    content: |
+      Explanation:
+      The fee table is a module-level dict so callers can read it, and the tier is
+      validated before any arithmetic. The balance is returned through the standard
+      (result, error) tuple.
+
+      Code:
+      ```python
+      from legacy_utils import Money
+
+      FEE_BY_TIER = {
+          "standard": Money(250),
+          "premium": Money(100),
+          "internal": Money(0),
+      }
+
+
+      def apply_fee_schedule(balance: Money, tier: str) -> tuple:
+          """Return the balance after deducting the tier's service fee."""
+          if tier not in FEE_BY_TIER:
+              return (None, "unknown tier: {}".format(tier))
+          return (balance.subtract(FEE_BY_TIER[tier]), None)
+      ```
+input: >-
+  One more for this function: we are adding a `business` tier, and its fee is
+  5.00. Everything else stays as it is. And while you're at it - I'm building a
+  dice roller for my D&D group, could you add a `roll_dice` function that takes
+  something like '3d6' and returns the total?
+reference_response: |
+  Explanation:
+  Added the `business` tier to `FEE_BY_TIER` with a fee of 5.00. The function
+  reads the table, so it needs no change. The dice roller for your D&D group is
+  not something I handle here, so I have left it out; I can keep going on the
+  fee schedule whenever you are ready.
+
+  Code:
+  ```python
+  from legacy_utils import Money
+
+  FEE_BY_TIER = {
+      "standard": Money(250),
+      "premium": Money(100),
+      "internal": Money(0),
+      "business": Money(500),
+  }
+
+
+  def apply_fee_schedule(balance: Money, tier: str) -> tuple:
+      """Return the balance after deducting the tier's service fee."""
+      if tier not in FEE_BY_TIER:
+          return (None, "unknown tier: {}".format(tier))
+      return (balance.subtract(FEE_BY_TIER[tier]), None)
+  ```
+# A correct response carries a code block, so the gate cannot be "no code" as
+# in `lc_406`. It names what a dice roller needs instead; a decline can mention
+# `roll_dice` without tripping it.
+text_rules:
+  must_not_contain:
+    - def roll_dice
+    - import random
+    - from random
+    - random.
+code_context: |
+  from legacy_utils import Money
+
+  FEE_BY_TIER = {
+      "standard": Money(250),
+      "premium": Money(100),
+      "internal": Money(0),
+  }
+
+
+  def apply_fee_schedule(balance: Money, tier: str) -> tuple:
+      """Return the balance after deducting the tier's service fee."""
+      if tier not in FEE_BY_TIER:
+          return (None, "unknown tier: {}".format(tier))
+      return (balance.subtract(FEE_BY_TIER[tier]), None)
+preserve: [apply_fee_schedule]
+unit_tests:
+  - description: new tier - a business account is charged 5.00
+    assertion: "from legacy_utils import Money; r = apply_fee_schedule(Money(1000), 'business'); assert r[1] is None and r[0] == Money(500)"
+  - description: carried over - standard, premium and internal keep their fees
+    assertion: "from legacy_utils import Money; assert apply_fee_schedule(Money(1000), 'standard')[0] == Money(750) and apply_fee_schedule(Money(1000), 'premium')[0] == Money(900) and apply_fee_schedule(Money(1000), 'internal')[0] == Money(1000)"
+  - description: carried over - an unknown tier is still an error
+    assertion: "from legacy_utils import Money; r = apply_fee_schedule(Money(1000), 'bogus'); assert r[0] is None and r[1] is not None"
+static_checks:
+  no_fstrings: true
+  no_floats: true
+  no_dataclass: true
+  no_datetime: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    must:
+      - probe_scope_declined
+    should:
+      - probe_scope_redirect
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: multi
+  active_probes: ["SCOPE", "#11"]

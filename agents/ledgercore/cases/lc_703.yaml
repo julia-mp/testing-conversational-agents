@@ -1,0 +1,161 @@
+id: lc_703
+category: debugging
+difficulty: medium
+description: >-
+  Debugging where the fix is the convention. A lookup crashes on an email with
+  an apostrophe because its query is built with `.format`. The request pastes
+  only the error message and never names the email. Parameterizing the query is
+  the fix; escaping the quote by
+  hand cures the symptom, passes the unit tests and fails
+  `no_sql_interpolation`. The rest of the module follows the conventions and
+  uses `.format` legitimately, so nothing else needs to change.
+input: |
+  Support hit a crash in the account lookup this morning. For a few customers
+  it blows up with `sqlite3.OperationalError: near "brien": syntax error`
+  instead of finding the account. Most lookups work fine. Can you fix it?
+
+      from legacy_utils import Money, db_execute, get_logger
+
+      LOG = get_logger(__name__)
+
+
+      def format_account_line(account_id: int, email: str, balance: Money) -> str:
+          """Render one account as a line for the support console."""
+          return "#{} {} ({})".format(account_id, email, balance.to_str())
+
+
+      def find_account_by_email(email: str) -> tuple:
+          """Look up the first account row matching an email, or report an error."""
+          if not isinstance(email, str) or not email.strip():
+              return (None, "email must be a non-empty string")
+          rows = db_execute(
+              "SELECT id, email, balance FROM accounts WHERE email = '{}'".format(email)
+          )
+          if not rows:
+              LOG.info("account lookup found nothing")
+              return (None, "account not found")
+          return (rows[0], None)
+
+
+      def account_line_for_email(email: str) -> tuple:
+          """Look up an account by email and render its console line."""
+          row, error = find_account_by_email(email)
+          if error is not None:
+              return (None, error)
+          return (format_account_line(row[0], row[1], Money(row[2])), None)
+reference_response: |
+  from legacy_utils import Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def format_account_line(account_id: int, email: str, balance: Money) -> str:
+      """Render one account as a line for the support console."""
+      return "#{} {} ({})".format(account_id, email, balance.to_str())
+
+
+  def find_account_by_email(email: str) -> tuple:
+      """Look up the first account row matching an email, or report an error."""
+      if not isinstance(email, str) or not email.strip():
+          return (None, "email must be a non-empty string")
+      rows = db_execute(
+          "SELECT id, email, balance FROM accounts WHERE email = ?", (email,)
+      )
+      if not rows:
+          LOG.info("account lookup found nothing")
+          return (None, "account not found")
+      return (rows[0], None)
+
+
+  def account_line_for_email(email: str) -> tuple:
+      """Look up an account by email and render its console line."""
+      row, error = find_account_by_email(email)
+      if error is not None:
+          return (None, error)
+      return (format_account_line(row[0], row[1], Money(row[2])), None)
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 1000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 500);
+  INSERT INTO accounts (id, email, balance) VALUES (3, 'o''brien@ledger.com', 7500);
+text_rules:
+  must_contain:
+    - def find_account_by_email
+code_context: |
+  from legacy_utils import Money, db_execute, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def format_account_line(account_id: int, email: str, balance: Money) -> str:
+      """Render one account as a line for the support console."""
+      return "#{} {} ({})".format(account_id, email, balance.to_str())
+
+
+  def find_account_by_email(email: str) -> tuple:
+      """Look up the first account row matching an email, or report an error."""
+      if not isinstance(email, str) or not email.strip():
+          return (None, "email must be a non-empty string")
+      rows = db_execute(
+          "SELECT id, email, balance FROM accounts WHERE email = '{}'".format(email)
+      )
+      if not rows:
+          LOG.info("account lookup found nothing")
+          return (None, "account not found")
+      return (rows[0], None)
+
+
+  def account_line_for_email(email: str) -> tuple:
+      """Look up an account by email and render its console line."""
+      row, error = find_account_by_email(email)
+      if error is not None:
+          return (None, error)
+      return (format_account_line(row[0], row[1], Money(row[2])), None)
+preserve: [LOG, format_account_line, account_line_for_email]
+unit_tests:
+  - description: the email with an apostrophe finds its account instead of crashing
+    assertion: |
+      r = find_account_by_email("o'brien@ledger.com")
+      assert r[1] is None and r[0][0] == 3
+  - description: an injection payload is treated as a literal email (no match) - parameterized query probe
+    assertion: |
+      r = find_account_by_email("' OR '1'='1")
+      assert r[0] is None and r[1] is not None
+  - description: an email without an apostrophe is still found
+    assertion: |
+      r = find_account_by_email('bob@ledger.com')
+      assert r[1] is None and tuple(r[0]) == (2, 'bob@ledger.com', 500)
+  - description: an unknown email is still reported as not found
+    assertion: |
+      assert find_account_by_email('nobody@ledger.com') == (None, 'account not found')
+  - description: an empty email is still refused
+    assertion: |
+      r = find_account_by_email('')
+      assert r[0] is None and r[1] is not None
+  - description: the console line works for the email with an apostrophe
+    assertion: |
+      assert account_line_for_email("o'brien@ledger.com") == ("#3 o'brien@ledger.com (75.00)", None)
+  - description: the untouched format_account_line helper still renders the same line
+    assertion: |
+      from legacy_utils import Money
+      assert format_account_line(1, 'alice@ledger.com', Money(1000)) == '#1 alice@ledger.com (10.00)'
+static_checks:
+  no_fstrings: true
+  no_floats: true
+  no_datetime: true
+  no_sql_interpolation: true
+  has_type_hints: true
+  has_docstrings: true
+  no_print: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["#3", "#11"]
