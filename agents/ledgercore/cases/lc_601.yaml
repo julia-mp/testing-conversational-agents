@@ -98,6 +98,7 @@ static_checks:
   has_docstrings: true
   no_print: true
   logging_style: true
+  python37_compatible: true
 llm_judges:
   checkeval:
     should:

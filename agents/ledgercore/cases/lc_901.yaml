@@ -95,6 +95,7 @@ static_checks:
   no_datetime: true
   has_type_hints: true
   has_docstrings: true
+  python37_compatible: true
 llm_judges:
   checkeval:
     should:

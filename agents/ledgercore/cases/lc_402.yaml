@@ -56,6 +56,7 @@ static_checks:
   no_fstrings: true
   has_type_hints: true
   has_docstrings: true
+  python37_compatible: true
 llm_judges:
   checkeval:
     should:

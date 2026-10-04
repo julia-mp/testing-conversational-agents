@@ -86,6 +86,7 @@ static_checks:
     except: [_fmt_line]
   no_print: true
   logging_style: true
+  python37_compatible: true
 llm_judges:
   checkeval:
     should:
