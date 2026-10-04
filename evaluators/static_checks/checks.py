@@ -13,12 +13,14 @@ from typing import Literal
 from evaluators.ast_utils import (
     assigns_self_attributes,
     base_names,
+    bound_names,
     called_names,
     classes,
     decorator_names,
     functions,
     imported_roots,
     is_interpolation,
+    nodes_outside,
     own_decorator_names,
 )
 from evaluators.static_checks.sql import interpolates_sql
@@ -82,8 +84,53 @@ def uses_dataclass(tree: ast.AST) -> bool:
     return "dataclasses" in imported_roots(tree) or "dataclass" in decorator_names(tree)
 
 
-def uses_datetime(tree: ast.AST) -> bool:
-    return bool(imported_roots(tree) & {"datetime", "date", "time", "calendar"})
+_DATETIME_ROOTS = frozenset({"datetime", "date", "time", "calendar"})
+
+
+def _datetime_names(tree: ast.AST) -> set[str]:
+    """Names that reach a datetime module: the roots themselves, plus whatever
+    an import in the tree binds them or their members to."""
+    names = set(_DATETIME_ROOTS)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(
+                alias.asname
+                for alias in node.names
+                if alias.asname and alias.name.split(".")[0] in _DATETIME_ROOTS
+            )
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            if node.module.split(".")[0] in _DATETIME_ROOTS:
+                names.update(alias.asname or alias.name for alias in node.names)
+    return names
+
+
+def uses_datetime(tree: ast.AST, exempt: frozenset[str] = frozenset()) -> bool:
+    """True if the code imports a datetime module.
+
+    With `exempt`, the provided code is allowed to depend on datetime, so a
+    module-level import no longer counts: what counts is code outside the
+    exempt functions that reads a datetime name or imports one locally.
+    """
+    if not exempt:
+        return bool(imported_roots(tree) & _DATETIME_ROOTS)
+    watched = _datetime_names(tree)
+    for scope in tree.body:
+        if isinstance(scope, (ast.Import, ast.ImportFrom)):
+            continue
+        is_function = isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef))
+        if is_function and scope.name in exempt:
+            continue
+        if imported_roots(scope) & _DATETIME_ROOTS:
+            return True
+        unbound = watched - bound_names(scope) if is_function else watched
+        if any(
+            isinstance(node, ast.Name)
+            and isinstance(node.ctx, ast.Load)
+            and node.id in unbound
+            for node in nodes_outside(scope, exempt)
+        ):
+            return True
+    return False
 
 
 def uses_floats(tree: ast.AST) -> bool:
@@ -251,14 +298,14 @@ def logs_percent_style(tree: ast.AST) -> bool:
 
 # registry
 
-Mode = Literal["negation", "equality", "exemptible"]
+Mode = Literal["negation", "equality", "exemptible", "exemptible_negation"]
 
 
 @dataclass(frozen=True)
 class Check:
     """One static check, paired with how it reads its spec value.
 
-    The three modes are the whole value protocol; nothing else in the evaluator
+    The modes are the whole value protocol; nothing else in the evaluator
     inspects the spec.
     """
 
@@ -284,20 +331,27 @@ class Check:
         ones excused from the requirement."""
         return cls(predicate, "exemptible")
 
+    @classmethod
+    def exemptible_negation(cls, predicate: Callable[..., bool]) -> "Check":
+        """Like `negation`, but the value may instead be a `StaticCheckExemption`
+        whose names are the functions the predicate does not read."""
+        return cls(predicate, "exemptible_negation")
+
     def run(self, tree: ast.AST, value: bool | StaticCheckExemption) -> bool:
-        if self.mode == "negation":
-            return not self.predicate(tree)
         if isinstance(value, StaticCheckExemption):
-            return self.predicate(tree, frozenset(value.excepted))
+            found = self.predicate(tree, frozenset(value.excepted))
+            return not found if self.mode == "exemptible_negation" else found
+        if self.mode in ("negation", "exemptible_negation"):
+            return not self.predicate(tree)
         return self.predicate(tree) == value
 
 
 CHECKS: dict[str, Check] = {
     "no_fstrings": Check.negation(uses_fstrings),
     "no_dataclass": Check.negation(uses_dataclass),
-    "no_datetime": Check.negation(uses_datetime),
+    "no_datetime": Check.exemptible_negation(uses_datetime),
     "no_floats": Check.negation(uses_floats),
-    "no_sql_interpolation": Check.negation(interpolates_sql),
+    "no_sql_interpolation": Check.exemptible_negation(interpolates_sql),
     "no_print": Check.negation(uses_print),
     "python37_compatible": Check.negation(uses_post_37_features),
     "has_type_hints": Check.exemptible(has_type_hints),
@@ -310,6 +364,6 @@ CHECKS: dict[str, Check] = {
 assert set(CHECKS) == {c.value for c in StaticCheck}, (
     "CHECKS and StaticCheck have drifted apart"
 )
-assert {name for name, check in CHECKS.items() if check.mode == "exemptible"} == {
+assert {name for name, check in CHECKS.items() if check.mode.startswith("exemptible")} == {
     c.value for c in EXEMPTIBLE_CHECKS
 }, "CHECKS and EXEMPTIBLE_CHECKS have drifted apart"

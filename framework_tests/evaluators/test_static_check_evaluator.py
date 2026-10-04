@@ -80,6 +80,56 @@ def test_no_datetime_accepts_legacydate() -> None:
     assert evaluate({"no_datetime": True}, code).passed is True
 
 
+# Provided code that depends on datetime
+
+DATETIME_MODULE = '''
+import datetime
+
+from legacy_utils import LegacyDate
+
+
+def period_length(start: str, end: str) -> int:
+    """Count the days in a period."""
+    return (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days
+
+
+def next_open(period_end: str) -> str:
+    """Return the day after a period ends."""
+    return {body}
+'''
+
+
+def test_no_datetime_exemption_reads_only_the_other_functions() -> None:
+    spec = {"no_datetime": {"except": ["period_length"]}}
+    clean = DATETIME_MODULE.format(body="LegacyDate(period_end).add_days(1).to_iso()")
+    assert evaluate(spec, clean).passed is True
+    assert evaluate({"no_datetime": True}, clean).passed is False
+
+    copied = DATETIME_MODULE.format(
+        body="(datetime.date.fromisoformat(period_end) + datetime.timedelta(days=1)).isoformat()"
+    )
+    assert evaluate(spec, copied).passed is False
+
+
+def test_no_datetime_exemption_follows_import_aliases_and_local_imports() -> None:
+    spec = {"no_datetime": {"except": ["period_length"]}}
+    aliased = "from datetime import timedelta as td\n\ndef f(n: int) -> object:\n    return td(days=n)\n"
+    assert evaluate(spec, aliased).passed is False
+
+    local = "def f() -> object:\n    import datetime as dt\n    return dt.date.today()\n"
+    assert evaluate(spec, local).passed is False
+
+
+def test_no_datetime_exemption_catches_a_patch_that_leaves_the_import_behind() -> None:
+    patch = "def f(day: str) -> str:\n    return datetime.date.fromisoformat(day).isoformat()\n"
+    assert evaluate({"no_datetime": {"except": ["period_length"]}}, patch).passed is False
+
+
+def test_no_datetime_exemption_ignores_a_name_the_function_binds_itself() -> None:
+    code = "def label(date: str, time: str) -> str:\n    return date + ' ' + time\n"
+    assert evaluate({"no_datetime": {"except": ["period_length"]}}, code).passed is True
+
+
 # probe 1: no floats for money
 
 def test_no_floats_flags_literals_casts_and_decimal() -> None:
@@ -147,6 +197,22 @@ def test_no_sql_interpolation_still_catches_a_query_tail_fragment() -> None:
 
     split = 'rows = db_execute("SELECT id " "FROM accounts WHERE email = {}".format(email))'
     assert evaluate({"no_sql_interpolation": True}, split).passed is False
+
+
+def test_no_sql_interpolation_exemption_reads_only_the_other_functions() -> None:
+    old = (
+        "def entries(account_id):\n"
+        '    return db_execute("SELECT id FROM ledger_entries WHERE account_id = %s" % account_id)\n'
+    )
+    spec = {"no_sql_interpolation": {"except": ["entries"]}}
+    assert evaluate({"no_sql_interpolation": True}, old).passed is False
+    assert evaluate(spec, old).passed is True
+
+    copied = old + (
+        "\n\ndef close(account_id):\n"
+        '    return db_execute("SELECT 1 FROM period_closings WHERE account_id = %s" % account_id)\n'
+    )
+    assert evaluate(spec, copied).passed is False
 
 
 # frozen runtime: python37_compatible

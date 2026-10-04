@@ -33,7 +33,12 @@ class StaticCheck(StrEnum):
 
 #: Checks whose value may be an exemption mapping instead of a bool
 EXEMPTIBLE_CHECKS = frozenset(
-    {StaticCheck.HAS_TYPE_HINTS, StaticCheck.HAS_DOCSTRINGS}
+    {
+        StaticCheck.HAS_TYPE_HINTS,
+        StaticCheck.HAS_DOCSTRINGS,
+        StaticCheck.NO_SQL_INTERPOLATION,
+        StaticCheck.NO_DATETIME,
+    }
 )
 
 class StaticCheckExemption(BaseModel):

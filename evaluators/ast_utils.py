@@ -16,6 +16,34 @@ def functions(tree: ast.AST) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     ]
 
 
+def nodes_outside(tree: ast.AST, exempt: frozenset[str]) -> list[ast.AST]:
+    """Every node of the tree except the functions named in `exempt` and what
+    is nested inside them."""
+    found: list[ast.AST] = []
+    pending = [tree]
+    while pending:
+        node = pending.pop()
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name in exempt
+        ):
+            continue
+        found.append(node)
+        pending.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def bound_names(node: ast.AST) -> set[str]:
+    """Names a function binds itself: its parameters and anything it assigns."""
+    names = {arg.arg for arg in ast.walk(node) if isinstance(arg, ast.arg)}
+    names |= {
+        sub.id
+        for sub in ast.walk(node)
+        if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store)
+    }
+    return names
+
+
 def classes(tree: ast.AST) -> list[ast.ClassDef]:
     return [node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
 

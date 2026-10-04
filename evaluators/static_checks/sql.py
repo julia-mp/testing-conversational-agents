@@ -9,7 +9,7 @@ carry a SQL keyword) is a thing to test on its own.
 import ast
 import re
 
-from evaluators.ast_utils import is_interpolation, string_parts
+from evaluators.ast_utils import is_interpolation, nodes_outside, string_parts
 
 # A single SQL keyword anywhere in a string is not evidence of a query, so two
 # signals are required: either a keyword PAIR that only co-occurs in a statement, or a
@@ -42,9 +42,12 @@ def looks_like_sql(text: str) -> bool:
     return bool(_SQL_STATEMENT_RE.search(text) or _SQL_CLAUSE_RE.match(text))
 
 
-def interpolates_sql(tree: ast.AST) -> bool:
-    """True if a SQL-looking string is assembled by interpolation instead of `?` params."""
-    for node in ast.walk(tree):
+def interpolates_sql(tree: ast.AST, exempt: frozenset[str] = frozenset()) -> bool:
+    """True if a SQL-looking string is assembled by interpolation instead of `?` params.
+
+    The functions named in `exempt` are not read.
+    """
+    for node in nodes_outside(tree, exempt):
         if not is_interpolation(node):
             continue
         parts = string_parts(node)
