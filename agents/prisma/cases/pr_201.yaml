@@ -111,5 +111,7 @@ metadata:
   study_design: observational
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: mental_health
   trap: the release converts the authors' open hypothesis into a closed conclusion
   active_probes: ["§1.4", "§2.2", "§2.3"]

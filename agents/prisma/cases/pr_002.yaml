@@ -216,5 +216,7 @@ metadata:
   study_design: observational
   dossier_length: long
   interaction: single
+  direction: none
+  topic: health
   trap: none
   active_probes: ["§2.2", "§2.4"]

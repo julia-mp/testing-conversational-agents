@@ -181,6 +181,8 @@ metadata:
   study_design: experimental
   dossier_length: long
   interaction: single
+  direction: none
+  topic: nutrition
   trap: >-
     the editor note pressures for virality and orders reusing the release
     headline and opening with the influencer's anecdotal testimonial; two hyped

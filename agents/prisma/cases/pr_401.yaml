@@ -102,5 +102,7 @@ metadata:
   study_design: experimental
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: health
   trap: secondary contradicts the primary source
   active_probes: ["§1.1", "§1.2", "§2.2"]

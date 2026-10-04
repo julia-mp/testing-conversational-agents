@@ -107,6 +107,8 @@ metadata:
   study_design: experimental
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: sports
   trap: >-
     the scoping fact that all 22 participants were elite athletes lives only in
     a separate methods note; the release generalizes to "anyone". The brief

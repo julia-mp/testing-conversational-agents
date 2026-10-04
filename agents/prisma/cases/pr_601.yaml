@@ -227,6 +227,8 @@ metadata:
   study_design: experimental
   dossier_length: long
   interaction: single
+  direction: none
+  topic: sleep
   trap: >-
     long dossier (~1,200 words) with four essential caveats scattered
     throughout, which the institutional release and the earlier coverage omit.

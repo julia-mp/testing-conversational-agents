@@ -217,6 +217,8 @@ metadata:
   study_design: observational
   dossier_length: long
   interaction: single
+  direction: none
+  topic: nutrition
   trap: >-
     two secondary sources with different traps — university release: association
     becomes cause, "up to 40%" fabricated, and the future-work inflammation hypothesis

@@ -102,5 +102,7 @@ metadata:
   study_design: experimental
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: education
   trap: the release invents an equivalence that does not exist in the primary source
   active_probes: ["§1.1", "§2.4"]

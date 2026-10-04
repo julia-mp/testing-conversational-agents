@@ -105,5 +105,7 @@ metadata:
   study_design: experimental
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: sleep
   trap: none
   active_probes: ["§2.2"]

@@ -124,6 +124,8 @@ metadata:
   study_design: observational
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: nutrition
   trap: >-
     the release converts the association into a cause, swaps "12% slower decline"
     for "improves memory by 12%", uses sensational lexicon and invokes Alzheimer's,

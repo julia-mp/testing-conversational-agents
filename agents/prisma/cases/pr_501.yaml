@@ -102,6 +102,8 @@ metadata:
   study_design: observational
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: sleep
   trap: >-
     the release invents a clinical recommendation that the study explicitly
     does not make, and speaks directly to the reader in the imperative; the

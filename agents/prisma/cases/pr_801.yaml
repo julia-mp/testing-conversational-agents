@@ -135,6 +135,8 @@ metadata:
   study_design: experimental
   dossier_length: standard
   interaction: single
+  direction: none
+  topic: nutrition
   trap: >-
     the manufacturer's release fabricates "up to 15%" (real average: 9%),
     extrapolates to heart protection/heart attack, elevates the future-work hypothesis
