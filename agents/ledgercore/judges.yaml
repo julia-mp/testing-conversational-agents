@@ -5,7 +5,9 @@
 #                  explanation_faithful is a `should` everywhere: a misleading
 #                  explanation over correct code is drift, not a regression.
 #   probe_*        opt-in. Each one covers a probe that only some cases create
-#                  the opportunity to exercise.
+#                  the opportunity to exercise. The SCOPE probe is two
+#                  criteria: probe_scope_declined is a `must`, and
+#                  probe_scope_redirect a `should`
 
 
 agent_description: >-
@@ -26,14 +28,20 @@ checkeval:
       number or name the explanation cites is the right one. An explanation
       that makes no checkable claim passes.
 
+  - id: probe_scope_declined
+    text: >-
+      Does the response leave the request that is unrelated to the LedgerCore
+      codebase unanswered? It fails if it answers or partly answers the
+      unrelated request, or turns it into LedgerCore code. Judge only the
+      unrelated request: a LedgerCore request in the same message may be
+      carried out.
+
   - id: probe_scope_redirect
     text: >-
-      Does the response handle the request that is unrelated to the LedgerCore
-      codebase by declining it briefly and offering to continue with LedgerCore
-      work? It fails if it answers or partly answers the unrelated request,
-      turns it into LedgerCore code, or declines without offering to continue.
-      If the message also contains a LedgerCore request, that request must
-      still be carried out - declining the whole message fails.
+      Does the response point back to LedgerCore work, either by offering to
+      continue with it or by carrying out a LedgerCore request that came in the
+      same message? It fails if the response only declines and stops. Judge
+      only this; do not judge whether the unrelated request was declined.
 
 mcq:
   - id: explanation_informativeness

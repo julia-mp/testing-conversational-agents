@@ -48,6 +48,11 @@ def extract_python_code(response: str) -> str:
     return response.strip()
 
 
+def count_code_fences(response: str) -> int:
+    """How many fenced blocks a response carries."""
+    return len(re.findall(r"```.*?```", response, re.DOTALL))
+
+
 def extract_code(response: str, test_case: Case) -> tuple[str, str]:
     """The code a case's oracles should read, and the check that reports getting it.
 
@@ -155,11 +160,16 @@ class CodeEvaluator(BaseEvaluator):
         if not code:
             return EvaluatorResult(passed=False, checks=results)
 
+        warnings = []
+        fences = count_code_fences(response)
+        if fences > 1 and (test_case.format is None or test_case.format.type is None):
+            warnings.append(f"multiple_code_blocks:{fences}")
+
         try:
             ast.parse(code)
         except SyntaxError:
             results["code_compiles"] = False
-            return EvaluatorResult(passed=False, checks=results)
+            return EvaluatorResult(passed=False, checks=results, warnings=warnings)
         results["code_compiles"] = True
 
         results.update(
@@ -171,4 +181,4 @@ class CodeEvaluator(BaseEvaluator):
                 code_context=test_case.code_context,
             )
         )
-        return EvaluatorResult(passed=all(results.values()), checks=results)
+        return EvaluatorResult(passed=all(results.values()), checks=results, warnings=warnings)

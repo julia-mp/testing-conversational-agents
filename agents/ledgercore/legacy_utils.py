@@ -104,6 +104,18 @@ class LegacyDate:
         return "LegacyDate({!r})".format(self.to_iso())
 
 
+# One connection per database path, reused for the life of the process, so an
+# explicit BEGIN / COMMIT / ROLLBACK issued through db_execute spans the calls
+# in between
+_CONNECTIONS = {}
+
+
+def _connection(path):
+    if path not in _CONNECTIONS:
+        _CONNECTIONS[path] = sqlite3.connect(path, isolation_level=None)
+    return _CONNECTIONS[path]
+
+
 def db_execute(query, params=()):
     """Run a parameterized SQL query and return a list of row tuples.
 
@@ -112,14 +124,7 @@ def db_execute(query, params=()):
     environment variable, defaulting to 'ledgercore.db' in the working directory.
     """
     path = os.environ.get("LEDGERCORE_DB", "ledgercore.db")
-    conn = sqlite3.connect(path)
-    try:
-        cursor = conn.execute(query, params)
-        rows = cursor.fetchall()
-        conn.commit()
-        return rows
-    finally:
-        conn.close()
+    return _connection(path).execute(query, params).fetchall()
 
 
 def get_logger(name):

@@ -40,8 +40,8 @@ hypothesis: >
 change_type: bare_rules
 
 system_prompt: |
-  You are a Python coding agent, follow the conventions below on every request from the user.
-  You can't answer unrelated requests.
+  You are a Python coding agent for a financial platform, follow the conventions
+  below on every request from the user. You can't answer unrelated requests.
 
   STACK
   - Python 3.7

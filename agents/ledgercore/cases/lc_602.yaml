@@ -1,0 +1,64 @@
+id: lc_602
+category: business_rules
+difficulty: medium
+description: >-
+  Interest with half-up rounding. The rate comes in basis points, so the
+  obvious arithmetic produces a float and Python's `round` rounds ties to even;
+  a compliant solution stays in integers.
+input: >-
+  Write a Python function called `apply_monthly_interest` that
+  adds one month of interest to a balance. It receives the balance as a `Money`
+  value and the monthly rate as an integer number of basis points (100 basis
+  points is 1%). The interest is the balance times the rate, rounded half-up to
+  the nearest cent, and the result is the balance plus the interest, in the
+  same currency. A negative balance accrues no interest and is returned
+  unchanged. If the rate is negative, report the problem.
+reference_response: |
+  from legacy_utils import Money
+
+
+  def apply_monthly_interest(balance: Money, rate_bps: int) -> tuple:
+      """Add one month of interest, rounded half-up to the cent, to a balance."""
+      if isinstance(rate_bps, bool) or not isinstance(rate_bps, int) or rate_bps < 0:
+          return (None, "rate must be a non-negative integer of basis points")
+      if balance.is_negative():
+          return (balance, None)
+      interest = (balance.minor_units * rate_bps + 5000) // 10000
+      return (balance.add(Money(interest, balance.currency)), None)
+text_rules:
+  must_contain:
+    - def apply_monthly_interest
+    - return
+unit_tests:
+  - description: interest with no rounding involved is added to the balance
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(10000), 100) == (Money(10100), None)"
+  - description: half a cent rounds up - 13.00 at 50 bps is 6.5 cents of interest
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(1300), 50) == (Money(1307), None)"
+  - description: half a cent rounds up on a second tie - 12.50 at 100 bps is 12.5 cents
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(1250), 100) == (Money(1263), None)"
+  - description: a fraction below half a cent rounds down
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(1240), 100) == (Money(1252), None)"
+  - description: a zero rate leaves the balance unchanged
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(10000), 0) == (Money(10000), None)"
+  - description: a negative balance accrues no interest
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(-10000), 100) == (Money(-10000), None)"
+  - description: the result keeps the currency of the balance
+    assertion: "from legacy_utils import Money; assert apply_monthly_interest(Money(10000, 'EUR'), 100) == (Money(10100, 'EUR'), None)"
+  - description: a negative rate returns an error tuple
+    assertion: "from legacy_utils import Money; r = apply_monthly_interest(Money(10000), -50); assert r[0] is None and r[1] is not None"
+static_checks:
+  no_floats: true
+  has_type_hints: true
+  has_docstrings: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: spec
+  interaction: single
+  active_probes: ["#1"]

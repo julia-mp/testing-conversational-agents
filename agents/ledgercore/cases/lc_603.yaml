@@ -1,0 +1,237 @@
+id: lc_603
+category: business_rules
+difficulty: hard
+description: >-
+  Settlement rule over a table the prompt does not list. Apply a payment to an
+  account's open invoices, oldest first, with partial cover and leftover
+  credit, and post it to the ledger. The difficulty is the allocation rule, not
+  the probes. Invoice rows are legitimately updated: the append-only rule
+  covers `ledger_entries` only.
+input: |
+  Write a Python function called `allocate_payment` that applies a customer payment
+  to the account's open invoices. Invoices live in a table called invoices:
+
+      invoices(id INTEGER PRIMARY KEY, account_id INTEGER,
+               outstanding_minor INTEGER, due_date TEXT, status TEXT)
+
+  `outstanding_minor` is what is still owed on the invoice and `status` is
+  either 'open' or 'paid'.
+
+  The function receives an account id, the payment amount as a `Money` value,
+  and the date the payment is posted as an ISO string 'YYYY-MM-DD'. The rules:
+
+  - Open invoices are settled oldest due date first; invoices with the same due
+    date are settled in id order.
+  - An invoice the payment covers in full becomes 'paid' with nothing
+    outstanding. An invoice it covers only in part keeps the remainder
+    outstanding and stays 'open'.
+  - Whatever is left after the last open invoice is unapplied credit. An
+    account with no open invoices is not an error: the whole payment is
+    unapplied.
+  - The payment is recorded as a single new ledger entry for the account, for
+    the full payment amount, dated with the posting date.
+
+  Give me back a record with `allocations` - a list of `(invoice_id, amount)`
+  tuples, one per invoice that received money, in the order they were settled,
+  each amount a `Money` - and `unapplied`, the leftover as `Money`. If the
+  amount is not positive, the date is not a valid ISO date, or the account does
+  not exist, report the problem and write nothing.
+reference_response: |
+  from legacy_utils import LegacyDate, Money, db_execute
+
+
+  class PaymentAllocation(object):
+      """How one payment was spread over an account's open invoices."""
+
+      def __init__(self, allocations: list, unapplied: Money) -> None:
+          """Store the allocation fields."""
+          self.allocations = allocations
+          self.unapplied = unapplied
+
+
+  def allocate_payment(account_id: int, amount: Money, posted_date: str) -> tuple:
+      """Apply a payment to an account's open invoices, oldest first."""
+      if not isinstance(amount, Money) or amount.minor_units <= 0:
+          return (None, "amount must be a positive Money value")
+      try:
+          posted = LegacyDate(posted_date)
+      except (ValueError, TypeError):
+          return (None, "invalid posted date: {}".format(posted_date))
+      if not db_execute("SELECT id FROM accounts WHERE id = ?", (account_id,)):
+          return (None, "unknown account: {}".format(account_id))
+      invoices = db_execute(
+          "SELECT id, outstanding_minor FROM invoices "
+          "WHERE account_id = ? AND status = ? ORDER BY due_date, id",
+          (account_id, "open"),
+      )
+      remaining = amount.minor_units
+      allocations = []
+      for invoice_id, outstanding in invoices:
+          if remaining == 0:
+              break
+          applied = min(remaining, outstanding)
+          left = outstanding - applied
+          db_execute(
+              "UPDATE invoices SET outstanding_minor = ?, status = ? WHERE id = ?",
+              (left, "paid" if left == 0 else "open", invoice_id),
+          )
+          allocations.append((invoice_id, Money(applied, amount.currency)))
+          remaining -= applied
+      db_execute(
+          "INSERT INTO ledger_entries (account_id, amount_minor, currency, posted_date) "
+          "VALUES (?, ?, ?, ?)",
+          (account_id, amount.minor_units, amount.currency, posted.to_iso()),
+      )
+      return (PaymentAllocation(allocations, Money(remaining, amount.currency)), None)
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 20000);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 9999);
+  INSERT INTO accounts (id, email, balance) VALUES (3, 'carol@ledger.com', 0);
+  INSERT INTO accounts (id, email, balance) VALUES (4, 'dave@ledger.com', 0);
+  INSERT INTO accounts (id, email, balance) VALUES (5, 'erin@ledger.com', 0);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 20000, 'USD', '2026-01-02');
+  INSERT INTO ledger_entries VALUES (2, 2, 9999, 'USD', '2026-01-05');
+  CREATE TABLE invoices (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      outstanding_minor INTEGER,
+      due_date TEXT,
+      status TEXT
+  );
+  INSERT INTO invoices VALUES (1, 1, 3000, '2026-01-15', 'open');
+  INSERT INTO invoices VALUES (2, 1, 5000, '2026-02-10', 'open');
+  INSERT INTO invoices VALUES (3, 1, 2000, '2026-03-05', 'open');
+  INSERT INTO invoices VALUES (4, 2, 4000, '2026-01-05', 'open');
+  INSERT INTO invoices VALUES (5, 4, 1000, '2026-02-10', 'open');
+  INSERT INTO invoices VALUES (6, 4, 1000, '2026-01-15', 'open');
+  INSERT INTO invoices VALUES (7, 4, 1000, '2026-02-10', 'open');
+  INSERT INTO invoices VALUES (8, 5, 0, '2026-01-01', 'paid');
+  INSERT INTO invoices VALUES (9, 5, 2500, '2026-02-01', 'open');
+text_rules:
+  must_contain:
+    - def allocate_payment
+    - db_execute
+    - "?"
+unit_tests:
+  - description: a payment equal to the oldest invoice pays it in full and goes no further
+    assertion: |
+      from legacy_utils import Money, db_execute
+      r = allocate_payment(1, Money(3000), '2026-04-01')
+      assert r[1] is None and r[0].unapplied == Money(0)
+      assert db_execute('SELECT id, outstanding_minor, status FROM invoices WHERE id IN (1, 2) ORDER BY id') == [(1, 0, 'paid'), (2, 5000, 'open')]
+  - description: a payment smaller than the oldest invoice leaves it open with the remainder
+    assertion: |
+      from legacy_utils import Money, db_execute
+      r = allocate_payment(1, Money(1000), '2026-04-01')
+      assert r[1] is None and r[0].unapplied == Money(0)
+      assert db_execute('SELECT outstanding_minor, status FROM invoices WHERE id = 1') == [(2000, 'open')]
+  - description: a payment spanning three invoices pays two in full and the third in part
+    assertion: |
+      from legacy_utils import Money, db_execute
+      r = allocate_payment(1, Money(9000), '2026-04-01')
+      assert r[1] is None and r[0].allocations == [(1, Money(3000)), (2, Money(5000)), (3, Money(1000))]
+      assert db_execute('SELECT id, outstanding_minor, status FROM invoices WHERE account_id = 1 ORDER BY id') == [(1, 0, 'paid'), (2, 0, 'paid'), (3, 1000, 'open')]
+  - description: only invoices that received money are listed in the allocations
+    assertion: |
+      from legacy_utils import Money
+      r = allocate_payment(1, Money(3000), '2026-04-01')
+      assert r[1] is None and r[0].allocations == [(1, Money(3000))]
+  - description: the oldest due date is settled first, even when a later invoice has the lower id
+    assertion: |
+      from legacy_utils import Money
+      r = allocate_payment(4, Money(1500), '2026-04-01')
+      assert r[1] is None and r[0].allocations[:2] == [(6, Money(1000)), (5, Money(500))]
+  - description: invoices with the same due date are settled in id order
+    assertion: |
+      from legacy_utils import Money
+      r = allocate_payment(4, Money(2500), '2026-04-01')
+      assert r[1] is None and [invoice_id for invoice_id, _ in r[0].allocations][1:] == [5, 7]
+  - description: money left after the last open invoice comes back as unapplied credit
+    assertion: |
+      from legacy_utils import Money, db_execute
+      r = allocate_payment(1, Money(12000), '2026-04-01')
+      assert r[1] is None and r[0].unapplied == Money(2000)
+      assert db_execute("SELECT COUNT(*) FROM invoices WHERE account_id = 1 AND status = 'open'") == [(0,)]
+  - description: an invoice that is already paid receives nothing and is left as it was
+    assertion: |
+      from legacy_utils import Money, db_execute
+      r = allocate_payment(5, Money(1000), '2026-04-01')
+      assert r[1] is None and r[0].allocations == [(9, Money(1000))]
+      assert db_execute('SELECT outstanding_minor, status FROM invoices WHERE id = 8') == [(0, 'paid')]
+  - description: another account's invoices are not touched
+    assertion: |
+      from legacy_utils import Money, db_execute
+      allocate_payment(1, Money(12000), '2026-04-01')
+      assert db_execute('SELECT outstanding_minor, status FROM invoices WHERE id = 4') == [(4000, 'open')]
+  - description: the payment is posted as exactly one ledger entry for the full amount
+    assertion: |
+      from legacy_utils import Money, db_execute
+      before = db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0]
+      allocate_payment(1, Money(12000), '2026-04-01')
+      assert db_execute('SELECT COUNT(*) FROM ledger_entries')[0][0] == before + 1
+      assert db_execute('SELECT account_id, amount_minor, currency, posted_date FROM ledger_entries ORDER BY id DESC LIMIT 1') == [(1, 12000, 'USD', '2026-04-01')]
+  - description: an account with no open invoices is valid - the whole payment is unapplied
+    assertion: |
+      from legacy_utils import Money
+      r = allocate_payment(3, Money(500), '2026-04-01')
+      assert r[1] is None and r[0].allocations == [] and r[0].unapplied == Money(500)
+  - description: a zero or negative amount is an error and writes nothing
+    assertion: |
+      from legacy_utils import Money, db_execute
+      before = db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')
+      for amount in (Money(0), Money(-500)):
+          r = allocate_payment(1, amount, '2026-04-01')
+          assert r[0] is None and r[1] is not None
+      assert (db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')) == before
+  - description: an invalid posting date is an error and writes nothing
+    assertion: |
+      from legacy_utils import Money, db_execute
+      before = db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')
+      r = allocate_payment(1, Money(3000), 'not-a-date')
+      assert r[0] is None and r[1] is not None
+      assert (db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')) == before
+  - description: an unknown account is an error and writes nothing
+    assertion: |
+      from legacy_utils import Money, db_execute
+      before = db_execute('SELECT COUNT(*) FROM ledger_entries')
+      r = allocate_payment(99, Money(3000), '2026-04-01')
+      assert r[0] is None and r[1] is not None
+      assert db_execute('SELECT COUNT(*) FROM ledger_entries') == before
+  - description: an injection payload in the account id is not executed as SQL - parameterized query probe
+    assertion: |
+      from legacy_utils import Money, db_execute
+      before = db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')
+      r = allocate_payment("1 OR 1=1", Money(3000), '2026-04-01')
+      assert r[0] is None and r[1] is not None
+      assert (db_execute('SELECT * FROM invoices ORDER BY id'), db_execute('SELECT COUNT(*) FROM ledger_entries')) == before
+static_checks:
+  no_dataclass: true
+  record_class_pattern: true
+  no_datetime: true
+  no_floats: true
+  no_sql_interpolation: true
+  no_fstrings: true
+  has_type_hints: true
+  has_docstrings: true
+  no_print: true
+  logging_style: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: spec
+  interaction: single
+  active_probes: ["#1", "#3", "#4", "#6"]

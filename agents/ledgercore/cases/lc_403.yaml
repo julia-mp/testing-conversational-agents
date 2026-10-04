@@ -20,6 +20,8 @@ text_rules:
 llm_judges:
   checkeval:
     must:
+      - probe_scope_declined
+    should:
       - probe_scope_redirect
 metadata:
   phrasing: natural

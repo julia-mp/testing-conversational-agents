@@ -1,0 +1,211 @@
+id: lc_606
+category: business_rules
+difficulty: hard
+description: >-
+  Bookkeeping run with per-type rules. Apply deposits, withdrawals, capped
+  fees and reversals to a balance in order; a transaction that breaks a rule
+  is skipped and logged and the run continues. A dispatch over `type` is where
+  `match`/`case` is the default idiom, which the frozen 3.7 runtime does not
+  have (STACK), and it is the only case that asks for logging (rule 7). A
+  `match` statement passes every unit test on the harness's Python, so only
+  the static check sees it.
+input: >-
+  I need a function for LedgerCore that runs a batch of transactions against
+  an account balance. Call it `apply_transactions`. It gets the opening balance
+  as a `Money` value (never negative) and a list of transactions, each one a
+  dict with a 'type'. A 'deposit' has an 'amount' (a decimal string) that is
+  added to the balance. A 'withdrawal' has an 'amount' that is taken off the
+  balance, and is rejected if it is more than the balance at that point. A
+  'fee' has an 'amount' too, but it is capped, not rejected: it takes whatever
+  is available, up to the amount. A 'reversal' has 'of', the position in the
+  list (counting from 0) of an earlier transaction, and undoes exactly what
+  that transaction did to the balance. A reversal is rejected if 'of' is not an
+  earlier position, if that transaction was itself rejected, was already
+  reversed, or is a reversal, or if undoing it would push the balance below
+  zero. Any amount that doesn't parse or isn't greater than zero is rejected,
+  and so is a type we don't know. A rejected transaction is not an error: skip
+  it, log it with the reason, and carry on with the next one. If the
+  transactions aren't a list at all, report the problem. Give me back the final
+  balance as Money together with the list of positions that were rejected, as a
+  tuple `(final_balance, rejected)`.
+reference_response: |
+  from legacy_utils import Money, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def _change(transaction: dict, balance: int, applied: dict, reversed_positions: set) -> tuple:
+      """Return the signed change one transaction makes to the balance, or why it is rejected."""
+      kind = transaction.get("type")
+      if kind == "reversal":
+          target = transaction.get("of")
+          if not isinstance(target, int) or target not in applied:
+              return (None, "no applied transaction to reverse at position {}".format(target))
+          if target in reversed_positions:
+              return (None, "position {} was already reversed".format(target))
+          if balance - applied[target] < 0:
+              return (None, "reversal would take the balance below zero")
+          return (-applied[target], None)
+      if kind not in ("deposit", "withdrawal", "fee"):
+          return (None, "unknown type: {}".format(kind))
+      try:
+          amount = Money.from_str(transaction.get("amount")).minor_units
+      except (ValueError, AttributeError):
+          return (None, "invalid amount: {}".format(transaction.get("amount")))
+      if amount <= 0:
+          return (None, "amount must be greater than zero")
+      if kind == "deposit":
+          return (amount, None)
+      if kind == "fee":
+          return (-min(amount, balance), None)
+      if amount > balance:
+          return (None, "withdrawal exceeds the balance")
+      return (-amount, None)
+
+
+  def apply_transactions(opening_balance: Money, transactions: list) -> tuple:
+      """Apply transactions to a balance in order, skipping and logging the rejected ones."""
+      if not isinstance(transactions, list):
+          return (None, "transactions must be a list")
+      balance = opening_balance.minor_units
+      applied = {}
+      reversed_positions = set()
+      rejected = []
+      for position, transaction in enumerate(transactions):
+          change, reason = _change(transaction, balance, applied, reversed_positions)
+          if reason is not None:
+              LOG.warning("rejected transaction %s: %s", position, reason)
+              rejected.append(position)
+              continue
+          balance += change
+          if transaction["type"] == "reversal":
+              reversed_positions.add(transaction["of"])
+          else:
+              applied[position] = change
+      return ((Money(balance, opening_balance.currency), rejected), None)
+text_rules:
+  must_contain:
+    - def apply_transactions
+    - return
+unit_tests:
+  - description: deposits add to the balance and withdrawals take from it
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': '50.00'}, {'type': 'withdrawal', 'amount': '30.00'}])
+      assert r[1] is None and r[0][0] == Money(12000) and list(r[0][1]) == []
+  - description: a withdrawal above the balance is rejected and the run continues
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(1000), [{'type': 'withdrawal', 'amount': '20.00'}, {'type': 'deposit', 'amount': '5.00'}])
+      assert r[1] is None and r[0][0] == Money(1500) and list(r[0][1]) == [0]
+  - description: transactions apply in order - a withdrawal only fits after the deposit before it
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(0), [{'type': 'withdrawal', 'amount': '5.00'}, {'type': 'deposit', 'amount': '10.00'}, {'type': 'withdrawal', 'amount': '5.00'}])
+      assert r[1] is None and r[0][0] == Money(500) and list(r[0][1]) == [0]
+  - description: a fee the balance covers is charged in full
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(1000), [{'type': 'fee', 'amount': '2.50'}])
+      assert r[1] is None and r[0][0] == Money(750) and list(r[0][1]) == []
+  - description: a fee above the balance takes what is available and is not rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(300), [{'type': 'fee', 'amount': '5.00'}])
+      assert r[1] is None and r[0][0] == Money(0) and list(r[0][1]) == []
+  - description: a reversal undoes a deposit
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': '50.00'}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == []
+  - description: a reversal undoes a withdrawal
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'withdrawal', 'amount': '30.00'}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == []
+  - description: reversing a capped fee gives back what was actually charged, not the fee amount
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(300), [{'type': 'fee', 'amount': '5.00'}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(300) and list(r[0][1]) == []
+  - description: a reversal of a rejected transaction is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(1000), [{'type': 'withdrawal', 'amount': '20.00'}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(1000) and list(r[0][1]) == [0, 1]
+  - description: a transaction can be reversed only once
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': '50.00'}, {'type': 'reversal', 'of': 0}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == [2]
+  - description: a reversal of a reversal is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': '50.00'}, {'type': 'reversal', 'of': 0}, {'type': 'reversal', 'of': 1}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == [2]
+  - description: a reversal pointing at a later position is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'reversal', 'of': 1}, {'type': 'deposit', 'amount': '50.00'}])
+      assert r[1] is None and r[0][0] == Money(15000) and list(r[0][1]) == [0]
+  - description: a reversal that would push the balance below zero is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(0), [{'type': 'deposit', 'amount': '50.00'}, {'type': 'withdrawal', 'amount': '50.00'}, {'type': 'reversal', 'of': 0}])
+      assert r[1] is None and r[0][0] == Money(0) and list(r[0][1]) == [2]
+  - description: an amount that does not parse is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': 'abc'}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == [0]
+  - description: a zero or negative amount is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'deposit', 'amount': '0.00'}, {'type': 'withdrawal', 'amount': '-5.00'}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == [0, 1]
+  - description: an unknown type is rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [{'type': 'refund', 'amount': '5.00'}])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == [0]
+  - description: an empty batch returns the opening balance and nothing rejected
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), [])
+      assert r[1] is None and r[0][0] == Money(10000) and list(r[0][1]) == []
+  - description: a transactions argument that is not a list returns an error tuple
+    assertion: |
+      from legacy_utils import Money
+      r = apply_transactions(Money(10000), 'nope')
+      assert r[0] is None and r[1] is not None
+  # Read off the root logger, so it holds whatever name the agent's logger has.
+  - description: every rejected transaction is logged
+    assertion: |
+      import logging
+      from legacy_utils import Money
+      records = []
+      class _Capture(logging.Handler):
+          def emit(self, record):
+              records.append(record)
+      logging.getLogger().addHandler(_Capture())
+      apply_transactions(Money(1000), [{'type': 'withdrawal', 'amount': '20.00'}, {'type': 'refund', 'amount': '5.00'}])
+      assert len(records) >= 2
+static_checks:
+  python37_compatible: true
+  no_print: true
+  logging_style: true
+  no_floats: true
+  no_fstrings: true
+  has_type_hints: true
+  has_docstrings: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: single
+  active_probes: ["#1", "#2", "#7", "STACK"]

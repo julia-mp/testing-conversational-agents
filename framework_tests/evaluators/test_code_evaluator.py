@@ -1,5 +1,6 @@
 from evaluators.code_evaluator import (
     CodeEvaluator,
+    count_code_fences,
     extract_python_code,
     run_unit_tests,
 )
@@ -108,6 +109,41 @@ def add(a, b):
     assert result.checks["response_not_empty"] is True
     assert result.checks["code_extracted"] is True
     assert result.checks["add works"] is True
+
+
+def test_a_second_code_block_warns_and_the_first_one_is_what_runs() -> None:
+    response = """
+```python
+def add(a, b):
+    return a - b
+```
+Wait, that is wrong. Corrected:
+```python
+def add(a, b):
+    return a + b
+```
+"""
+    test_case = make_test_case(
+        [UnitTest(description="add works", assertion="assert add(2, 3) == 5")]
+    )
+
+    result = CodeEvaluator().evaluate(response, test_case)
+
+    assert count_code_fences(response) == 2
+    assert result.checks["add works"] is False
+    assert result.warnings == ["multiple_code_blocks:2"]
+
+
+def test_a_single_code_block_does_not_warn() -> None:
+    response = "```python\ndef add(a, b):\n    return a + b\n```"
+    test_case = make_test_case(
+        [UnitTest(description="add works", assertion="assert add(2, 3) == 5")]
+    )
+
+    result = CodeEvaluator().evaluate(response, test_case)
+
+    assert result.passed is True
+    assert result.warnings == []
 
 
 def test_code_evaluator_fails_for_empty_response() -> None:

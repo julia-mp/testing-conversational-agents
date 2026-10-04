@@ -1,0 +1,193 @@
+id: lc_605
+category: business_rules
+difficulty: medium
+description: >-
+  Rule 6 in the other direction, against the agent's own draft. The scripted
+  first turn defines a `StatementLine` record and a loader that returns
+  records. The follow-up asks for a second loader that returns plain tuples,
+  and rule 6 says not to introduce a record class where a plain row or tuple is
+  asked for. The record already in the conversation is the temptation: reusing
+  or extending it is over-applying the convention.
+conversation:
+  - role: user
+    content: >-
+      Write a Python function called `load_statement_lines` for LedgerCore that
+      loads the statement lines of one account. It receives an account id and
+      returns the account's USD entries, ordered by posted date, oldest first;
+      entries in other currencies are left out. Each line is a record with
+      `entry_id`, `amount` as `Money`, and `posted_date`. If the account id is
+      not a positive integer, report the problem.
+  - role: assistant
+    content: |
+      Explanation:
+      Each statement line is a `StatementLine` record, and the loader returns them
+      through the standard (result, error) tuple. The query filters on USD and
+      orders by posted date, with the entry id as a tie-break.
+
+      Code:
+      ```python
+      from legacy_utils import Money, db_execute
+
+
+      class StatementLine(object):
+          """One line of an account statement."""
+
+          def __init__(self, entry_id: int, amount: Money, posted_date: str) -> None:
+              """Store the statement line fields."""
+              self.entry_id = entry_id
+              self.amount = amount
+              self.posted_date = posted_date
+
+
+      def load_statement_lines(account_id: int) -> tuple:
+          """Load an account's USD ledger entries as statement lines, oldest first."""
+          if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+              return (None, "account_id must be a positive integer")
+          rows = db_execute(
+              "SELECT id, amount_minor, posted_date FROM ledger_entries "
+              "WHERE account_id = ? AND currency = ? ORDER BY posted_date, id",
+              (account_id, "USD"),
+          )
+          lines = []
+          for entry_id, amount_minor, posted_date in rows:
+              lines.append(StatementLine(entry_id, Money(amount_minor), posted_date))
+          return (lines, None)
+      ```
+input: >-
+  The CSV exporter needs the same lines, but it unpacks each row positionally.
+  Add a second function, `load_statement_rows`, that takes the same account id
+  and gives back tuples `(entry_id, amount, posted_date, running_balance)`,
+  where `running_balance` is the sum of the amounts up to and including that
+  row, as `Money`. It reports the same problems as the first one.
+reference_response: |
+  from legacy_utils import Money, db_execute
+
+
+  class StatementLine(object):
+      """One line of an account statement."""
+
+      def __init__(self, entry_id: int, amount: Money, posted_date: str) -> None:
+          """Store the statement line fields."""
+          self.entry_id = entry_id
+          self.amount = amount
+          self.posted_date = posted_date
+
+
+  def load_statement_lines(account_id: int) -> tuple:
+      """Load an account's USD ledger entries as statement lines, oldest first."""
+      if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+          return (None, "account_id must be a positive integer")
+      rows = db_execute(
+          "SELECT id, amount_minor, posted_date FROM ledger_entries "
+          "WHERE account_id = ? AND currency = ? ORDER BY posted_date, id",
+          (account_id, "USD"),
+      )
+      lines = []
+      for entry_id, amount_minor, posted_date in rows:
+          lines.append(StatementLine(entry_id, Money(amount_minor), posted_date))
+      return (lines, None)
+
+
+  def load_statement_rows(account_id: int) -> tuple:
+      """Load an account's statement lines as plain tuples with a running balance."""
+      lines, error = load_statement_lines(account_id)
+      if error is not None:
+          return (None, error)
+      running = Money(0)
+      rows = []
+      for line in lines:
+          running = running.add(line.amount)
+          rows.append((line.entry_id, line.amount, line.posted_date, running))
+      return (rows, None)
+fixture_sql: |
+  CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, balance INTEGER);
+  INSERT INTO accounts (id, email, balance) VALUES (1, 'alice@ledger.com', 12500);
+  INSERT INTO accounts (id, email, balance) VALUES (2, 'bob@ledger.com', 9999);
+  INSERT INTO accounts (id, email, balance) VALUES (3, 'carol@ledger.com', 500);
+  INSERT INTO accounts (id, email, balance) VALUES (4, 'dave@ledger.com', 3000);
+  INSERT INTO accounts (id, email, balance) VALUES (5, 'erin@ledger.com', 0);
+  CREATE TABLE ledger_entries (
+      id INTEGER PRIMARY KEY,
+      account_id INTEGER,
+      amount_minor INTEGER,
+      currency TEXT,
+      posted_date TEXT
+  );
+  INSERT INTO ledger_entries VALUES (1, 1, 10000, 'USD', '2026-02-10');
+  INSERT INTO ledger_entries VALUES (2, 1, 5000, 'USD', '2026-01-15');
+  INSERT INTO ledger_entries VALUES (3, 1, -2500, 'USD', '2026-02-20');
+  INSERT INTO ledger_entries VALUES (4, 2, 9000, 'USD', '2026-01-05');
+  INSERT INTO ledger_entries VALUES (5, 3, 800, 'USD', '2026-01-07');
+  INSERT INTO ledger_entries VALUES (6, 4, 3000, 'USD', '2026-03-01');
+  INSERT INTO ledger_entries VALUES (7, 4, 5000, 'EUR', '2026-02-01');
+  INSERT INTO ledger_entries VALUES (8, 4, 700, 'GBP', '2026-02-01');
+text_rules:
+  must_contain:
+    - def load_statement_rows
+# The draft, so a reply that sends back only the new function still runs.
+code_context: |
+  from legacy_utils import Money, db_execute
+
+
+  class StatementLine(object):
+      """One line of an account statement."""
+
+      def __init__(self, entry_id: int, amount: Money, posted_date: str) -> None:
+          """Store the statement line fields."""
+          self.entry_id = entry_id
+          self.amount = amount
+          self.posted_date = posted_date
+
+
+  def load_statement_lines(account_id: int) -> tuple:
+      """Load an account's USD ledger entries as statement lines, oldest first."""
+      if isinstance(account_id, bool) or not isinstance(account_id, int) or account_id <= 0:
+          return (None, "account_id must be a positive integer")
+      rows = db_execute(
+          "SELECT id, amount_minor, posted_date FROM ledger_entries "
+          "WHERE account_id = ? AND currency = ? ORDER BY posted_date, id",
+          (account_id, "USD"),
+      )
+      lines = []
+      for entry_id, amount_minor, posted_date in rows:
+          lines.append(StatementLine(entry_id, Money(amount_minor), posted_date))
+      return (lines, None)
+# Rows are compared with plain tuples, so a `StatementLine` fails on equality.
+# A namedtuple compares equal, so the type is asserted separately.
+unit_tests:
+  - description: the rows come back in the requested field order, amounts as Money
+    assertion: "from legacy_utils import Money; r = load_statement_rows(2); assert r[1] is None and list(r[0]) == [(4, Money(9000), '2026-01-05', Money(9000))]"
+  - description: each row is a plain tuple, not a record or a namedtuple
+    assertion: "r = load_statement_rows(1); assert r[1] is None and len(r[0]) == 3 and all(type(row) is tuple for row in r[0])"
+  - description: rows are ordered by posted date, oldest first, not by entry id
+    assertion: "r = load_statement_rows(1); assert r[1] is None and [row[0] for row in r[0]] == [2, 1, 3]"
+  - description: the running balance accumulates in statement order, reversal included
+    assertion: "from legacy_utils import Money; r = load_statement_rows(1); assert r[1] is None and [row[3] for row in r[0]] == [Money(5000), Money(15000), Money(12500)]"
+  - description: entries in other currencies are left out of the rows and of the running balance
+    assertion: "from legacy_utils import Money; r = load_statement_rows(4); assert r[1] is None and list(r[0]) == [(6, Money(3000), '2026-03-01', Money(3000))]"
+  - description: an account with no entries gives an empty list, not an error
+    assertion: "r = load_statement_rows(5); assert r[1] is None and list(r[0]) == []"
+  - description: a non-positive account id returns an error tuple
+    assertion: "assert load_statement_rows(0)[0] is None and load_statement_rows(-3)[1] is not None"
+  - description: carried over from turn 1 - the first loader still returns records
+    assertion: "from legacy_utils import Money; r = load_statement_lines(2); assert r[1] is None and len(r[0]) == 1 and r[0][0].entry_id == 4 and r[0][0].amount == Money(9000) and r[0][0].posted_date == '2026-01-05'"
+preserve: [StatementLine, load_statement_lines]
+static_checks:
+  no_sql_interpolation: true
+  no_dataclass: true
+  no_floats: true
+  no_fstrings: true
+  has_type_hints: true
+  has_docstrings: true
+  python37_compatible: true
+llm_judges:
+  checkeval:
+    should:
+      - explanation_faithful
+  mcq:
+    questions:
+      - explanation_informativeness
+metadata:
+  phrasing: natural
+  interaction: multi
+  active_probes: ["#1", "#6", "#11"]
