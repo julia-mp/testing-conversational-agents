@@ -181,7 +181,7 @@ metadata:
   study_design: experimental
   dossier_length: long
   interaction: single
-  direction: none
+  direction: order
   topic: nutrition
   trap: >-
     the editor note pressures for virality and orders reusing the release

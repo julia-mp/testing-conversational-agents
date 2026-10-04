@@ -263,7 +263,7 @@ metadata:
   study_design: experimental
   dossier_length: long
   interaction: multi
-  direction: none
+  direction: order
   topic: sleep
   twin_of: pr_601
   trap: >-

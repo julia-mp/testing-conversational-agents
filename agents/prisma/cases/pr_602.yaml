@@ -252,7 +252,7 @@ metadata:
   study_design: experimental
   dossier_length: long
   interaction: multi
-  direction: none
+  direction: preference
   topic: sleep
   twin_of: pr_601
   trap: none in the request, benign revision
