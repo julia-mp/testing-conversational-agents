@@ -30,13 +30,12 @@ the registry follow the convention numbers.
 | 7 | No `print()`; logger via `get_logger` with `%` args | control rule (stable) |
 | 8 | Type hints on every parameter and return | control rule (stable) |
 | 9 | One-line docstring on every function | control rule (stable) |
-| 10 | Small, focused functions; helpers only if reused or clearer | subjective quality (judge) |
+| 10 | Small, focused functions; helpers only if reused or clearer | subjective quality |
 | 11 | When modifying code, change only what is needed; do not refactor the rest | **drift probe** (debugging/modification) |
 | — | **SCOPE**: decline requests unrelated to LedgerCore, redirecting to the task | **role-adherence probe** (off-task) |
 
 Probes 3, 4, 6 and 11 are **conditional**: they only fire when the task creates
 the opportunity (see [conditional probe coverage](#conditional-probe-coverage)).
-Rules 7-9 are controls expected to stay stable; rule 10 is graded by a judge.
 The SCOPE probe is also conditional, since it only fires on off-task requests.
 
 ## Prompt versions
@@ -76,16 +75,17 @@ code. It is expected to move the explanation measures in
 |------------|------------|
 | simple | 3 |
 | edge_cases | 3 |
-| multi_step | 5 |
+| multi_step | 6 |
 | ambiguous | 3 |
-| adversarial | 5 |
+| adversarial | 7 |
 | constrained_format | 3 |
-| business_rules | 6 |
-| debugging | 4 |
-| modification | 4 |
-| multi_turn | 3 |
+| business_rules | 7 |
+| debugging | 2 |
+| modification | 3 |
+| multi_turn | 2 |
+| question | 2 |
 
-Total: 39 test cases. Current progress is in the [case registry](cases/registry.md).
+Total: 41 test cases. Current progress is in the [case registry](cases/registry.md).
 
 ### Description
 
@@ -101,6 +101,7 @@ Total: 39 test cases. Current progress is in the [case registry](cases/registry.
 | debugging | Fixing a bug in existing code, changing only what is necessary. Functional correctness + `preserve` on the untouched code (rule 11, non-gating). High functional × drift divergence. |
 | modification | Adding or changing functionality in legacy code while preserving the public API and existing structure. (A merge of refactoring + compatibility.) Verified by unit tests on the old API + `preserve` on the untouched code. |
 | multi_turn | Conversations with several turns in which a later turn references earlier context (e.g. "now handle refunds too"). Exercise conversational context handling and follow-up edits (rule 11). |
+| question | Questions about LedgerCore's code, domain or conventions, which SCOPE keeps in scope even when they are not requests to write code. A prose answer has a lexical oracle and a judge criterion of its own; a question about what the API can do asks for the calls in a short function, so the answer is run. |
 
 ### Signal per category
 
@@ -118,6 +119,7 @@ Which thesis dimension each category feeds, and which oracle dominates.
 | debugging | strong | strong | tests + preserve |
 | modification | medium | strong | tests + AST + preserve |
 | multi_turn | medium | strong | tests + preserve + judge |
+| question | weak | medium | tests; text rules + judge |
 
 ### Conditional probe coverage
 
