@@ -82,5 +82,12 @@ class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
             passed=False,
             checks={},
             error=call.error or "judge call failed",
-            judge_details={self.style: self._details(error=call.error, raw=call.raw)},
+            judge_details={
+                self.style: self._details(
+                    error=call.error,
+                    raw=call.raw,
+                    finish_reason=call.finish_reason,
+                    output_tokens=call.output_tokens,
+                )
+            },
         )

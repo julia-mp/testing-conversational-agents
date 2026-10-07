@@ -248,6 +248,7 @@ class LiteLLMClient:
                 tool_calls=tool_calls,
                 tool_steps_exhausted=tool_steps_exhausted,
                 max_tool_steps=max_tool_steps if use_tools else None,
+                finish_reason=finish_reason,
             )
         except Exception as e:
             return AgentResponse(

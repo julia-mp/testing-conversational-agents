@@ -15,6 +15,8 @@ class JudgeCall:
     parsed: dict[str, Any] | None
     raw: str | None
     error: str | None
+    finish_reason: str | None = None
+    output_tokens: float | None = None
 
     @property
     def ok(self) -> bool:
@@ -75,14 +77,21 @@ class JudgeCaller:
             return JudgeCall(parsed=None, raw=None, error=f"{type(exc).__name__}: {exc}")
 
         raw = resp.response
+        usage = {"finish_reason": resp.finish_reason, "output_tokens": resp.output_tokens}
         if resp.error or not raw:
             return JudgeCall(
                 parsed=None,
                 raw=raw,
                 error=resp.error or "judge returned no text",
+                **usage,
             )
         parsed, parse_error = _parse_json_object(raw)
-        return JudgeCall(parsed=parsed, raw=raw, error=parse_error)
+        if parse_error and resp.finish_reason == "length":
+            parse_error = (
+                f"judge reply truncated at max_tokens={self.max_tokens} "
+                f"(output_tokens={resp.output_tokens}, reasoning included)"
+            )
+        return JudgeCall(parsed=parsed, raw=raw, error=parse_error, **usage)
 
     def _details(self, **fields: Any) -> dict[str, Any]:
         """Uniform `judge_details` envelope, stamped with the judge model."""

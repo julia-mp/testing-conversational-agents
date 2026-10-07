@@ -1,7 +1,7 @@
 """Plumbing every judge style shares: the gate, the call, and the envelope."""
 
 from evaluators.judges.base import LLMJudgeBase
-from models import Case, EvaluatorResult
+from models import AgentResponse, Case, EvaluatorResult
 
 JUDGE_MODEL = "judge/fake-1"
 
@@ -75,6 +75,27 @@ def test_unparseable_reply_leaves_the_run_unscored(judge_client) -> None:
     assert "JSON parse failed" in details["error"]
     # the raw text survives for calibration and debugging
     assert details["raw"] == "not json at all"
+
+
+def test_a_reply_cut_at_max_tokens_is_reported_as_truncated(judge_client) -> None:
+    cut = AgentResponse(
+        response='```json\n{"criteria": [{"id": "c1", "reason": "The brief stri',
+        finish_reason="length",
+        output_tokens=3000,
+    )
+    result = judge(judge_client(cut)).evaluate("r", make_case())
+    assert result.checks == {}
+    assert "truncated at max_tokens" in result.error
+    details = result.judge_details["checkeval"]
+    assert details["finish_reason"] == "length"
+    assert details["output_tokens"] == 3000
+
+
+def test_a_malformed_reply_that_finished_normally_stays_a_parse_failure(judge_client) -> None:
+    done = AgentResponse(response="not json at all", finish_reason="stop", output_tokens=12)
+    result = judge(judge_client(done)).evaluate("r", make_case())
+    assert "JSON parse failed" in result.error
+    assert result.judge_details["checkeval"]["finish_reason"] == "stop"
 
 
 def test_json_array_is_rejected_as_not_an_object(judge_client) -> None:

@@ -9,6 +9,8 @@ class FakeJudgeClient:
     One reply is consumed per call, in order:
       - a `str` is returned as the judge's raw text (give it junk to exercise
         the unparseable path),
+      - an `AgentResponse` is returned as is, for replies that need a
+        finish_reason or a token count,
       - `None` stands for a provider error carried on the response,
       - an `Exception` instance is raised, as a transport failure would be.
 
@@ -32,6 +34,8 @@ class FakeJudgeClient:
         reply = self._replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, AgentResponse):
+            return reply
         if reply is None:
             return AgentResponse(response=None, error="provider exploded")
         return AgentResponse(response=reply)

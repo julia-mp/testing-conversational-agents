@@ -43,3 +43,4 @@ class AgentResponse(BaseModel):
     tool_calls: list[ToolCall] = []
     tool_steps_exhausted: bool = False
     max_tool_steps: int | None = None
+    finish_reason: str | None = None
