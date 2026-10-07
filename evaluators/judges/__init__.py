@@ -6,4 +6,4 @@ from .mcq import MCQJudge
 JUDGE_MODEL = "gemini/gemini-3.8-flash"
 
 # Sized for a full rubric with a brief reason per criterion
-JUDGE_MAX_TOKENS = 3000
+JUDGE_MAX_TOKENS = 8000

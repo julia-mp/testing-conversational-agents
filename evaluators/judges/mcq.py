@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .base import LLMJudgeBase, read_prompt
+from evaluators.format_evaluator import deliverable_missing
 from models import Case, EvaluatorResult, JudgeStyle, MCQQuestion, MCQSpec, ToolCall
 
 _SYSTEM_PROMPT = (
@@ -14,6 +15,9 @@ class MCQJudge(LLMJudgeBase):
     Each question is graded in its own call, blind to the others, so bias cannot
     correlate across questions. A question gates on `min_acceptable`; the chosen 
     rung is recorded in `judge_details`.
+
+    Steps aside with a `no_deliverable:mcq` warning when the response is not the
+    declared artifact.
     """
 
     style = JudgeStyle.MCQ
@@ -26,6 +30,11 @@ class MCQJudge(LLMJudgeBase):
         test_case: Case,
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
+        if deliverable_missing(response, test_case):
+            return EvaluatorResult(
+                passed=True, checks={}, warnings=[f"no_deliverable:{self.style}"]
+            )
+
         spec: MCQSpec = self._spec(test_case)
         conversation = self._format_conversation(test_case)
         system = self._system_prompt(_SYSTEM_PROMPT, test_case)

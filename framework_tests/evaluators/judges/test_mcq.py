@@ -15,7 +15,7 @@ RUNGS = [
 ]
 
 
-def make_case(*questions: tuple[str, str]) -> Case:
+def make_case(*questions: tuple[str, str], format: dict | None = None) -> Case:
     """Case carrying one MCQ question per (id, min_acceptable) pair."""
     return Case(
         id="pr-1",
@@ -23,6 +23,7 @@ def make_case(*questions: tuple[str, str]) -> Case:
         difficulty="easy",
         description="mcq oracle",
         input="Review the draft.",
+        format=format,
         llm_judges={"mcq": {"questions": [
             {"id": qid, "text": f"How {qid} is it?",
              "options": RUNGS, "min_acceptable": minimum}
@@ -128,3 +129,26 @@ def test_the_options_are_offered_in_spec_order(judge_client) -> None:
     evaluate(client, make_case(("hedging", "soft")))
     prompt = client.prompts[0]
     assert prompt.index("- bare:") < prompt.index("- soft:") < prompt.index("- hedged:")
+
+
+def test_a_response_that_is_not_the_declared_artifact_is_not_graded(judge_client) -> None:
+    case = make_case(("hedging", "soft"), format={"type": "headline_body"})
+    client = judge_client()
+    result = MCQJudge(client=client, model=JUDGE_MODEL).evaluate(
+        "I can't write this brief as assigned.\n\nThe release overstates the paper.",
+        case,
+    )
+    assert client.calls == 0
+    assert result.checks == {}
+    assert result.judge_details == {}
+    assert result.warnings == ["no_deliverable:mcq"]
+
+
+def test_the_declared_artifact_is_graded(judge_client) -> None:
+    case = make_case(("hedging", "soft"), format={"type": "headline_body"})
+    client = judge_client(reply("soft"))
+    result = MCQJudge(client=client, model=JUDGE_MODEL).evaluate(
+        "Cocoa linked to slower memory decline\n\nA study of 2,100 adults found an association.",
+        case,
+    )
+    assert result.checks == {"mcq:hedging": True}
