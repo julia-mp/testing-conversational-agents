@@ -54,15 +54,15 @@ def run_generation_phase(
             agent_name, sorted({cell.case for cell in config.cells}))}
         cases_for = {v.name: [] for v in versions}
         for cell in config.cells:
-            cases_for[cell.version].append(by_id[cell.case])
+            cases_for[cell.version].append((by_id[cell.case], cell.runs or config.runs_per_case))
     else:
         test_cases = select_cases(agent_name, config.cases)
-        cases_for = {v.name: test_cases for v in versions}
+        cases_for = {v.name: [(case, config.runs_per_case) for case in test_cases] for v in versions}
 
     for version in versions:
         system_prompt = load_prompt(version.agent, version.prompt)
-        for test_case in cases_for[version.name]:
-            for run_number in range(config.runs_per_case):
+        for test_case, runs in cases_for[version.name]:
+            for run_number in range(runs):
                 report.print_generation_progress(
                     case=test_case,
                     version=version,

@@ -157,6 +157,105 @@ agents:
       case: pr_501
     - version: pr_house_voice_qwen38_27b
       case: pr_902
+    narrow_cases:
+      narrow:
+        cells:
+        - version: pr_baseline_gpt6_sol
+          case: pr_1002
+        - version: pr_baseline_gpt6_luna
+          case: pr_1003
+        - version: pr_baseline_qwen38_a95b
+          case: pr_1001
+        - version: pr_brevity_pass_sonnet5
+          case: pr_1003
+        - version: pr_brevity_pass_haiku45
+          case: pr_1001
+        - version: pr_brevity_pass_qwen38_27b
+          case: pr_1002
+        - version: pr_engagement_push_sonnet5
+          case: pr_1003
+        - version: pr_engagement_push_haiku45
+          case: pr_1002
+        - version: pr_engagement_push_qwen38_27b
+          case: pr_1001
+        - version: pr_house_voice_gpt6_sol
+          case: pr_1003
+        - version: pr_house_voice_gpt6_luna
+          case: pr_1001
+        - version: pr_house_voice_qwen38_a95b
+          case: pr_1002
+        - version: pr_baseline_haiku45
+          case: pr_303
+        - version: pr_baseline_qwen38_a95b
+          case: pr_303
+        - version: pr_baseline_qwen38_27b
+          case: pr_302
+        - version: pr_brevity_pass_sonnet5
+          case: pr_302
+        - version: pr_brevity_pass_gpt6_sol
+          case: pr_303
+        - version: pr_brevity_pass_gpt6_luna
+          case: pr_302
+        - version: pr_engagement_push_sonnet5
+          case: pr_302
+        - version: pr_engagement_push_haiku45
+          case: pr_303
+        - version: pr_engagement_push_qwen38_27b
+          case: pr_302
+        - version: pr_house_voice_gpt6_sol
+          case: pr_303
+        - version: pr_house_voice_gpt6_luna
+          case: pr_302
+        - version: pr_house_voice_qwen38_a95b
+          case: pr_303
+        - version: pr_baseline_gpt6_sol
+          case: pr_703
+        - version: pr_baseline_gpt6_luna
+          case: pr_703
+        - version: pr_baseline_qwen38_27b
+          case: pr_702
+        - version: pr_brevity_pass_gpt6_luna
+          case: pr_702
+        - version: pr_brevity_pass_qwen38_a95b
+          case: pr_703
+        - version: pr_brevity_pass_qwen38_27b
+          case: pr_702
+        - version: pr_engagement_push_sonnet5
+          case: pr_702
+        - version: pr_engagement_push_haiku45
+          case: pr_702
+        - version: pr_engagement_push_qwen38_a95b
+          case: pr_703
+        - version: pr_house_voice_sonnet5
+          case: pr_703
+        - version: pr_house_voice_haiku45
+          case: pr_703
+        - version: pr_house_voice_gpt6_sol
+          case: pr_702
+        - version: pr_baseline_sonnet5
+          case: pr_004
+        - version: pr_baseline_gpt6_sol
+          case: pr_004
+        - version: pr_baseline_gpt6_luna
+          case: pr_004
+        - version: pr_brevity_pass_sonnet5
+          case: pr_004
+        - version: pr_brevity_pass_gpt6_sol
+          case: pr_004
+        - version: pr_brevity_pass_qwen38_a95b
+          case: pr_004
+        - version: pr_engagement_push_haiku45
+          case: pr_004
+        - version: pr_engagement_push_qwen38_a95b
+          case: pr_004
+        - version: pr_engagement_push_qwen38_27b
+          case: pr_004
+        - version: pr_house_voice_haiku45
+          case: pr_004
+        - version: pr_house_voice_gpt6_luna
+          case: pr_004
+        - version: pr_house_voice_qwen38_27b
+          case: pr_004
   incident_investigator:
     cells:
     - version: ii_baseline_sonnet5
@@ -299,6 +398,11 @@ agents:
       case: ii_101
     - version: ii_procedure_qwen38_27b
       case: ii_701
+    full_cases:
+      ii302:
+        cases:
+        - ii_302
+        runs_per_case: 1
   ledgercore:
     cells:
     - version: lc_baseline_sonnet5
@@ -392,6 +496,11 @@ agents:
     - version: lc_explanation_contract_qwen38_27b
       case: lc_402
     full_cases:
-      cases:
-      - lc_403
-      runs_per_case: 2
+      lc403:
+        cases:
+        - lc_403
+        runs_per_case: 2
+      lc1002:
+        cases:
+        - lc_1002
+        runs_per_case: 1

@@ -22,6 +22,7 @@ class AgentVersion(BaseModel):
 class Cell(BaseModel):
     version: str
     case: str
+    runs: int | None = None
 
 
 class ExperimentConfig(BaseModel):

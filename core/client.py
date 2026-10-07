@@ -48,6 +48,22 @@ def _route(model: str) -> str:
     return model
 
 
+def _streams(model: str) -> bool:
+    return model.startswith("dashscope/")
+
+
+def _complete(**kwargs: Any) -> Any:
+    """One provider call. Qwen on DashScope is streamed and reassembled into the
+    same response object: its thinking can run for many minutes before the first
+    answer token, and a non-streaming call sends nothing back until the end, so
+    the whole reasoning time counted against COMPLETION_TIMEOUT_S and long calls
+    were cut off and restarted."""
+    if not _streams(kwargs["model"]):
+        return litellm.completion(**kwargs)
+    chunks = list(litellm.completion(**kwargs, stream=True, stream_options={"include_usage": True}))
+    return litellm.stream_chunk_builder(chunks, messages=kwargs["messages"])
+
+
 def _is_anthropic(model: str) -> bool:
     return model.startswith("anthropic/") or _bare_model(model).startswith("claude-")
 
@@ -128,7 +144,7 @@ class LiteLLMClient:
                     completion_kwargs["tools"] = tools
                     completion_kwargs["tool_choice"] = "auto"
 
-                response = litellm.completion(**completion_kwargs)
+                response = _complete(**completion_kwargs)
 
                 model_name = response.model
                 if response.usage:
@@ -205,7 +221,7 @@ class LiteLLMClient:
                     if temperature is not None:
                         completion_kwargs["temperature"] = temperature
                     try:
-                        response = litellm.completion(**completion_kwargs)
+                        response = _complete(**completion_kwargs)
                     except Exception as e:
                         final_answer_errors.append(f"{type(e).__name__}: {e}")
                         continue

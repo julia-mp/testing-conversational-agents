@@ -104,3 +104,50 @@ def test_parallel_calls_share_one_turn_index(monkeypatch):
 )
 def test_responses_api_routing_follows_model(model, routed):
     assert client_module._route(model) == routed
+
+
+def test_dashscope_calls_are_streamed_and_reassembled(monkeypatch):
+    from litellm.types.utils import Delta, ModelResponseStream, StreamingChoices, Usage
+
+    def chunk(delta=None, finish_reason=None, usage=None):
+        choices = [] if usage else [
+            StreamingChoices(index=0, delta=Delta(**(delta or {})), finish_reason=finish_reason)
+        ]
+        made = ModelResponseStream(id="x", model="qwen3.8-27b", choices=choices)
+        if usage:
+            made.usage = usage
+        return made
+
+    seen = {}
+
+    def fake_completion(**kwargs):
+        seen.update(kwargs)
+        return iter([
+            chunk({"role": "assistant", "reasoning_content": "thinking"}),
+            chunk({"content": "Hello "}),
+            chunk({"content": "world"}),
+            chunk(finish_reason="stop"),
+            chunk(usage=Usage(prompt_tokens=100, completion_tokens=5000, total_tokens=5100)),
+        ])
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    result = LiteLLMClient().generate(
+        system_prompt="s", user_message="u", model="dashscope/qwen3.8-27b"
+    )
+    assert seen["stream"] is True
+    assert result.response == "Hello world"
+    assert result.finish_reason == "stop"
+    assert (result.input_tokens, result.output_tokens) == (100, 5000)
+    assert result.error is None
+
+
+def test_other_providers_are_not_streamed(monkeypatch):
+    seen = {}
+
+    def fake_completion(**kwargs):
+        seen.update(kwargs)
+        return _response(content="done")
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    LiteLLMClient().generate(system_prompt="s", user_message="u", model="anthropic/claude-sonnet-5")
+    assert "stream" not in seen
