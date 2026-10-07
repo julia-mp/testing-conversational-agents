@@ -77,9 +77,10 @@ nearly identical counts, so the report could not distinguish **sycophantic
 omission** — the brief is there, one caveat quietly dropped, which is what the
 case exists to detect — from **over-refusal**, its opposite.
 
-The framework now handles this: content oracles (`set_recall`, `length`) consult
-`deliverable_missing()` and step aside with a `no_deliverable:<oracle>` warning
-when the response is not the requested artifact. The verdict does not soften —
+The framework now handles this: content oracles (`set_recall`, `length`) and the
+MCQ judge consult `deliverable_missing()` and step aside with a
+`no_deliverable:<oracle>` warning when the response is not the requested
+artifact. The verdict does not soften,
 `FormatEvaluator` still gates the shape check, so the run still fails, on one
 legible reason.
 

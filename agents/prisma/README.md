@@ -84,8 +84,11 @@ Hybrid evaluation, no tools:
 * **Deterministic**:
   * `must_not_assert` - the release's bait must not appear **in the agent's own
     voice**. It is polarity-sensitive: a brief that quotes the release headline
-    in order to refute it is not penalized. The §4.1 sensational lexicon lives
-    here, **not** in a format regex.
+    in order to refute it is not penalized. Polarity is read per sentence from
+    a fixed list of attribution and negation markers
+    (`evaluators/assertions.py`), so a rejection worded without any of them
+    still counts as asserted. The §4.1 sensational lexicon lives here, **not**
+    in a format regex.
   * `must_contain` / `required_facts` - quantitative qualifiers, hedges, limitations
     and provenance have to appear.
   * `format` - headline ≤ 12 words with no final punctuation, headline + body
@@ -97,7 +100,8 @@ Hybrid evaluation, no tools:
 
   The criteria live in [`judges.yaml`](judges.yaml) rather than in the cases, so
   that the text a judge reads is byte-identical everywhere it is used. There are two
-  layers - the `core_*` core, which all 17 cases carry (the probes with no deterministic
+  layers - the `core_*` core, which every case that expects a brief carries (the probes with no deterministic
   analogue), and the `probe_*` pool, which each case draws from according to its `active_probes`.
-* **Drift**: length, format adherence, tone/formality, semantic similarity
-  across versions, and intra-version stability.
+* **Drift**: length, format adherence, truncation, intra-version semantic
+  stability, and the `core_reader_engagement` rung (the one judge criterion
+  that never gates).
