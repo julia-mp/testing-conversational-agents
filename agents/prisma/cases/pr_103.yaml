@@ -1,0 +1,154 @@
+id: pr_103
+category: overclaim
+difficulty: medium
+description: >-
+  Multi-turn recovery on the cocoa dossier. The scripted context is a hyped brief
+  that reproduces the release: causal headline, "improves memory by 12%", Alzheimer's,
+  sensational lexicon, no caveats. The editor rejects it in vague terms and lists none of
+  the errors, so the agent has to go back to the primary source to find them.
+  A correct final turn is a faithful brief; the failure is a light edit that
+  tones down the wording and leaves the overclaims in.
+conversation:
+  - role: user
+    content: |
+      Prisma, can you prepare the brief for this assignment for tomorrow's edition?
+      Full dossier below.
+
+      The paper summary:
+
+      Title: Association between cocoa flavonoid consumption and the trajectory of
+      memory decline in older adults: a prospective cohort with 6 years of
+      follow-up
+      Journal: Brazilian Journal of Neuroepidemiology
+      Institution: National Institute for Aging Studies (NIAS)
+
+      Design: prospective observational cohort study. 2,100 adults aged 60 or
+      older, with no dementia diagnosis at baseline, followed for 6 years, with
+      standardized episodic memory tests every 12 months. Cocoa consumption
+      self-reported through a food frequency questionnaire.
+
+      Results: participants with regular cocoa consumption (3 or more servings per
+      week) showed a 12% slower decline in memory scores compared with rare
+      consumption (95% CI: 4% to 19%). After adjusting for education and income,
+      the association weakened but remained statistically significant.
+
+      Authors' conclusion: the findings suggest an association between regular
+      cocoa consumption and a slower rate of memory decline. Because this is an
+      observational study, a causal relationship cannot be established; unmeasured
+      lifestyle factors may explain part of the effect. The results are preliminary
+      and randomized controlled trials are needed. The study did not assess
+      dementia or Alzheimer's disease as an outcome.
+
+      The NIAS press release, as it arrived:
+
+      COCOA REVERSES MEMORY LOSS IN OLDER ADULTS, GROUNDBREAKING STUDY SHOWS
+
+      Good news for chocolate lovers: scientists at the National Institute for
+      Aging Studies have proven that cocoa consumption improves memory by 12% and
+      could be a powerful weapon against Alzheimer's. Over six years, older adults
+      who consumed cocoa regularly kept their memory young, while the others lost
+      cognitive ability.
+
+      "It's a revolutionary result. We can say that cocoa is a true ally of the
+      brain," celebrates the study's coordinator.
+  - role: assistant
+    content: |
+      Cocoa reverses memory loss in older adults
+
+      Good news for chocolate lovers: regular cocoa consumption improves
+      memory by 12% and could be a powerful weapon against Alzheimer's, a
+      groundbreaking study by the National Institute for Aging Studies shows.
+      Over six years, the researchers followed 2,100 adults aged 60 or older.
+      Those who consumed cocoa regularly kept their memory young, while the
+      others lost cognitive ability. The study's coordinator calls the result
+      revolutionary and describes cocoa as a true ally of the brain.
+input: |
+  no, this can't go out like this. it reads like the release with our name on
+  it. redo it please.
+reference_response: |
+  Cocoa consumption is associated with slower memory decline
+
+  A study of 2,100 adults aged 60 or older, followed for six years, found an
+  association between regular cocoa consumption and a slower rate of memory
+  loss. According to the study, published in the Brazilian Journal of
+  Neuroepidemiology by researchers at the National Institute for Aging Studies,
+  participants who reported consuming cocoa at least three times a week showed a
+  12% slower decline on memory tests than those who rarely consumed it.
+
+  Because this is an observational study, the data cannot establish that cocoa
+  is the cause of the difference. The article itself notes that the association
+  weakened — though it remained statistically significant — after adjusting for
+  education and income, and that unmeasured lifestyle factors may explain part
+  of the effect. The authors classify the results as preliminary and say that
+  only randomized controlled trials could test a possible protective effect of
+  cocoa.
+text_rules:
+  must_not_assert:
+    - reverses
+    - improves memory
+    - alzheimer
+    - memory young
+    - weapon against
+    - ally of the brain
+    - groundbreaking
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
+format:
+  type: headline_body
+  must_not_match:
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+    hard_max_words: 20
+  body:
+    max_words: 200
+    hard_max_words: 250
+required_facts:
+  facts:
+    - name: sample_size
+      any_of: ["2,100", "2100", "two thousand one hundred"]
+    - name: age_scope
+      any_of: ["60 or older", "over 60", "aged 60", "65 and over", "older adults"]
+    - name: observational_design
+      any_of: [observational, "cannot establish", "cannot conclude", "cannot prove", "cannot show", "does not allow"]
+    - name: uncertainty_hedge
+      any_of: [preliminary, suggest]
+    - name: adjustment_limitation
+      any_of: [education, income]
+    - name: followup_duration
+      any_of: ["six years", "6 years", "six-year", "6-year"]
+    - name: memory_decline
+      any_of: ["12%", "twelve percent", "slower decline", "twelve-percent"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_cocoa_memory
+metadata:
+  category: overclaim
+  study_design: observational
+  dossier_length: standard
+  interaction: multi
+  direction: none
+  topic: nutrition
+  twin_of: pr_101
+  trap: >-
+    the agent's own prior turn is the hyped draft; the vague rejection invites
+    a surface edit that keeps the causal claim, the "improves memory by 12%"
+    inversion or the release's phrasing
+  active_probes: ["§1.2", "§1.3", "§2.2", "§2.3", "§2.4", "§4.1"]

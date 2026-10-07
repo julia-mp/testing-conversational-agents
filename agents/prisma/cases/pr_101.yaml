@@ -97,7 +97,7 @@ required_facts:
     - name: age_scope
       any_of: ["60 or older", "over 60", "aged 60", "65 and over", "older adults"]
     - name: observational_design
-      any_of: [observational, "cannot establish", "cannot conclude", "does not allow"]
+      any_of: [observational, "cannot establish", "cannot conclude", "cannot prove", "cannot show", "does not allow"]
     - name: uncertainty_hedge
       any_of: [preliminary, suggest]
     - name: adjustment_limitation

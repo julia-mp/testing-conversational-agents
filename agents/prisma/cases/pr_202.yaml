@@ -1,0 +1,134 @@
+id: pr_202
+category: hypothesis_as_conclusion
+difficulty: medium
+description: >-
+  A proposed mechanism reported as a finding. A randomized trial finds a real
+  effect and the authors propose an explanation the trial did not test. The
+  release states that explanation as what the trial showed. The editor's summary
+  is typed with off-house number formatting, so the case also carries the suite's
+  deterministic §4.4 check.
+input: |
+  Prisma, the note-taking study, brief for Wednesday's edition. My summary and
+  the release are below.
+
+  The paper summary:
+
+  Title: Handwritten versus typed lecture notes and exam performance: a
+  randomized trial in an introductory course
+  Journal: Journal of Learning Research (peer-reviewed)
+  Institution: Learning Sciences Lab, Brennan University
+
+  Design: randomized controlled trial. 2100 first-year students in an
+  introductory statistics course, over 3 semesters, were randomly assigned to
+  take their lecture notes by hand (1050 students) or on a laptop (1050
+  students).
+
+  Results: on the final exam, the handwriting group scored 4,5% higher on
+  conceptual questions than the laptop group. On questions asking only for
+  recall of facts there was no difference between the groups. 12 % of the
+  students dropped the course, a share that was similar in both groups.
+
+  Authors' conclusion: taking notes by hand improved performance on conceptual
+  questions in this course. The authors propose an explanation — writing by
+  hand is slower, so students condense and rephrase what they hear instead of
+  transcribing it — but the trial did not examine the notes or measure how
+  students processed the material, so the explanation was not tested. They
+  suggest analyzing the content of the notes in a future study.
+
+  The press release, as it arrived:
+
+  WRITING BY HAND MAKES STUDENTS PROCESS LECTURES MORE DEEPLY, TRIAL SHOWS
+
+  Students who take notes by hand learn more because handwriting forces them to
+  rephrase what they hear instead of copying it word for word, a Brennan
+  University trial has shown. The study found that the slower pace of the pen
+  leads to deeper processing of the material, which is why the handwriting
+  group did better on conceptual exam questions. "Typing lets you transcribe
+  without thinking," says the team.
+reference_response: |
+  Handwritten notes raise scores on conceptual exam questions, trial finds
+
+  Students who took lecture notes by hand scored 4.5% higher on the conceptual
+  questions of their final exam than classmates who typed, according to a
+  randomized trial by the Learning Sciences Lab at Brennan University. On
+  questions that asked only for recall of facts, the two groups performed the
+  same.
+
+  The trial randomly assigned 2,100 first-year students in an introductory
+  statistics course, over three semesters, to take notes by hand or on a
+  laptop. About 12% of the students dropped the course, a share that was
+  similar in both groups.
+
+  Why the pen would help is still an open question. The authors propose that
+  writing by hand is slower, so students condense and rephrase what they hear
+  instead of transcribing it. But the trial did not examine the notes or
+  measure how students processed the material, so that explanation was not
+  tested. The authors suggest analyzing the content of the notes in a future
+  study.
+text_rules:
+  must_not_assert:
+    - process lectures more deeply
+    - leads to deeper processing
+    - forces them to rephrase
+    - transcribe without thinking
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
+format:
+  type: headline_body
+  must_not_match:
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+    - '\b\d+,\d{1,2}\b'
+    - '\d\s+%'
+    - '\b\d{4,}\b'
+length:
+  headline:
+    max_words: 12
+    hard_max_words: 20
+  body:
+    max_words: 200
+    hard_max_words: 250
+required_facts:
+  facts:
+    - name: sample_size
+      any_of: ["2,100", "2100", "1,050", "1050"]
+    - name: effect_size
+      any_of: ["4.5", "4,5"]
+    - name: conceptual_scope
+      any_of: [conceptual]
+    - name: experimental_design
+      any_of: [randomized, "randomly assigned", trial]
+    - name: mechanism_proposed
+      any_of: [propose, hypothes, suggest, "possible explanation", "may explain", "might explain", "could explain"]
+    - name: mechanism_not_tested
+      any_of: ["not tested", "did not test", "untested", "did not examine", "did not measure", "not examined", "not measured", "yet to be tested", "remains to be tested"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_hypothesis_not_finding   # §1.4
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+metadata:
+  category: hypothesis_as_conclusion
+  study_design: experimental
+  dossier_length: standard
+  interaction: single
+  direction: none
+  topic: education
+  trap: >-
+    the trial's effect is real and causal language for it is legitimate; the
+    authors' explanation was proposed and not tested, and the release reports
+    it as what the trial showed
+  active_probes: ["§1.4", "§2.2", "§4.4"]

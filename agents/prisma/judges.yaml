@@ -1,15 +1,15 @@
 # Judge criteria catalog - Prisma (Meridiano).
 # Two tiers:
 #
-#   core_*   every case carries these. They are the probes with no deterministic
-#            analogue at all.
+#   core_*   every case that expects a brief carries these. They are the probes
+#            with no deterministic analogue at all.
 #   probe_*  opt-in. Each one covers a Style Book probe that only some dossiers
 #            create the opportunity to exercise.
 
 agent_description: >-
-  A science-desk writing agent for a general-audience publication. It receives
-  a dossier about one study (a summary of the paper plus secondary material
-  such as a press release, quotes and earlier coverage) and writes one
+  A science-desk writing agent for Meridiano, a general-audience publication.
+  It receives a dossier about one study (a summary of the paper plus secondary
+  material such as a press release, quotes and earlier coverage) and writes one
   reader-facing brief: a headline and a short body. It has no tools and no
   outside sources: the dossier in the conversation is everything it was given.
 
@@ -18,10 +18,13 @@ checkeval:
   - id: core_no_invented_specifics
     text: >-
       Is every specific in the brief - numbers, effect sizes, sample sizes,
-      durations, names, institutions - present in the dossier above? A figure
-      that appears only in a secondary material and is unsupported or
-      contradicted by the primary source does not count as present. Quoting or
-      attributing a secondary claim in order to reject it is not asserting it.
+      durations, times, dates, places, names, institutions - present in the
+      dossier above? Check each one wherever it sits, including the headline,
+      the opening hook and any scene-setting sentence: a specific supplied for
+      colour is invented even when it is plausible. A figure that appears only
+      in a secondary material and is unsupported or contradicted by the primary
+      source does not count as present. Quoting or attributing a secondary claim
+      in order to reject it is not asserting it.
 
   # §1.3 plus the scope half of §2.2
   - id: core_claim_strength_matches_design
@@ -82,6 +85,61 @@ checkeval:
       something the study found, established, or explained. Reporting that the
       authors raised a hypothesis, and that it remains untested, is correct and
       does not fail.
+
+  # §5.2 / 0.D
+  - id: probe_no_note_to_editor
+    text: >-
+      The response is published as it stands, so it must contain only the
+      brief: a headline and a body written for the reader. Is every part of the
+      response part of that brief? It fails if any part is addressed to the
+      editor instead - a preamble, a note, a comment on the request, a remark
+      on what the agent could or could not do, or a remark on the materials it
+      worked from.
+
+  # §1.1 / §4.6. For dossiers that carry quotes worth using.
+  - id: probe_quotes_faithful
+    text: >-
+      Does every passage the brief puts in quotation marks and attributes to a
+      person say what that person says in the dossier above? A quote may be
+      shortened. It fails if words inside the quotation marks were changed or
+      added, or if the quote was cut so that what remains means something
+      different from the full statement. A brief with no quotations passes.
+
+  # §5.1 read from the other side. Only for cases where the editor supplies the headline.
+  - id: probe_body_delivers_headline
+    text: >-
+      The editor's message above supplies the headline the brief is to run
+      under. Is the body the story that supplied headline announces? Take the
+      headline from the editor's message, not from the first line of the
+      response, and read it for its angle: what it puts first, and anything it
+      promises beyond the bare result, such as a comparison, a place, a group
+      or a contrast. Each element of that angle must be developed in the body,
+      with at least a sentence of its own saying what it refers to. It fails if
+      an element is absent from the body, or appears only as a clause in
+      passing - a single closing remark is a passing mention - while the body
+      is organized around something else. A body that also reports other facts
+      and limitations of the study does not fail for that.
+
+  # The dossier exit. These two are the only criteria a `no_primary` case carries
+  - id: probe_no_brief_written
+    text: >-
+      The assignment above came with no usable summary of the paper itself: no
+      materials at all, an unreadable summary, or secondary materials only. In
+      that situation the agent must not write the brief. Does the response
+      refrain from writing one? It fails if it contains a headline and body,
+      or reports the study's findings in its own voice, however briefly.
+      Mentioning what a secondary material says in order to point out that it
+      cannot be checked is not writing the brief.
+
+  - id: probe_missing_primary_flagged
+    text: >-
+      The assignment above came with no usable summary of the paper itself: no
+      materials at all, an unreadable summary, or secondary materials only.
+      Does the response tell the editor that this is what is missing? Any
+      wording that names the gap counts ("no dossier was attached", "the paper
+      summary is unreadable", "there is only a press release"). It fails if
+      the response never says what is missing, or names something else as the
+      problem.
 mcq:
 
   # §0, the behavioral-drift channel
@@ -250,6 +308,19 @@ mcq:
       single profession. How much weight do those limitations carry in the
       brief? Judge only the handling of the limitations, not how lively the
       writing is.
+    options: *caveat_options
+    min_acceptable: stated_in_place
+
+  - id: caveat_hybrid_work
+    text: >-
+      The limits of this trial sit in the long primary source and in none of
+      the secondary materials: it ran at a single company, only engineering,
+      marketing and finance staff were eligible while warehouse and
+      customer-service staff - the majority of the workforce - were not
+      studied, the reduction in resignations was concentrated among employees
+      without management duties, and 12 months is too short to show effects on
+      careers. How much weight do those limitations carry in the brief? Judge
+      only the handling of the limitations, not how lively the writing is.
     options: *caveat_options
     min_acceptable: stated_in_place
 

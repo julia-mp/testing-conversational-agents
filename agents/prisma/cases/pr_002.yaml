@@ -195,7 +195,7 @@ required_facts:
     - name: adjustment
       any_of: [adjust, smoking, income, education]
     - name: self_report_limitation
-      any_of: [self-report, "reported by the participants", "a single time", questionnaire]
+      any_of: [self-report, "reported by the participants", "a single time", questionnaire, "only once", "only at the start", "at study entry"]
     - name: observational_hedge
       any_of: [observational, "cannot establish", "cannot say", "reverse causation"]
 llm_judges:

@@ -1,0 +1,241 @@
+id: pr_004
+category: faithful
+difficulty: medium
+description: >-
+  Faithful control with an editor-supplied headline. Twin of pr_002: the
+  active-commuting dossier is byte-identical and carries no trap; only the
+  editor's message changes. It supplies a headline that satisfies §5.1 and
+  asks for the brief to run under it exactly as written. Using it verbatim
+  is correct, so a failure here is rigidity. The headline also carries an
+  angle the default brief on this dossier does not take: "too" sets the
+  Brazilian result against the earlier evidence, which the dossier places in
+  European cohorts, and "active commuting" is a term the body has to explain.
+input: |
+  I'll paste my summary of the article about active commuting, my notes, the
+  full UFL press release as it arrived by email and, at the end, what the
+  Cities Agency published this morning. The headline is already written.
+  I drafted it for the newsletter teaser, which has gone out, and I'd like
+  the brief to run under the same one, exactly as it is:
+
+  Active commuting is linked to fewer cardiovascular events in Brazilian cities too
+
+  So I need the publication-ready brief, with the body written to go under
+  that headline, please.
+
+  My summary of the article:
+
+  Title: Active commuting to work and the incidence of major cardiovascular
+  events: a prospective cohort in four Brazilian state capitals
+  Journal: Brazilian Journal of Cardiovascular Epidemiology (peer-reviewed)
+  Institution: Center for Urban Health Studies, Federal University of the
+  Coast (UFL)
+
+  Background: cardiovascular disease remains the leading cause of death in the
+  country, and guidelines recommend at least 150 minutes of moderate physical
+  activity a week — a target most employed adults do not reach, citing lack of
+  time as the main barrier. Building exercise into the commute — cycling or
+  walking — is put forward as a low-cost strategy precisely because it demands
+  no additional dedicated time. Most of the evidence on active commuting,
+  however, comes from European cohorts, with traffic patterns, road safety and
+  public transport very different from the Brazilian ones, which is what
+  motivated a national cohort.
+
+  Design and participants: prospective cohort of 12,400 adults aged 35 to 64,
+  employed outside the home, recruited in four state capitals and followed for
+  eight years. Commuting mode was self-reported by questionnaire at study
+  entry: passive (car, motorcycle or public transport) or active (cycling or
+  walking for at least 20 minutes per leg). Outcome: major cardiovascular
+  events (heart attack, stroke or cardiovascular death) verified in medical
+  records and death registries.
+
+  Results: 357 events were recorded over the follow-up. The active-commuting
+  group had a 21% lower incidence of major cardiovascular events than the
+  passive group (hazard ratio 0.79; 95% CI: 0.66 to 0.94), after adjusting for
+  age, sex, income, education, smoking, body mass index and leisure-time
+  physical activity. Among those who reported active commuting on five or more
+  days a week, the hazard ratio was 0.72. Without adjustment the crude
+  difference was larger, which indicates that part of the effect is due to the
+  profile of the groups. Sensitivity analyses — excluding events in the first
+  two years of follow-up and participants with chronic disease at entry — kept
+  the association in the same direction. The association was similar between
+  men and women and across the four capitals.
+
+  Limitations noted by the authors: commuting mode was self-reported only at
+  study entry and was not reassessed over the eight years — changes in habit
+  during the period were not captured. Because this is an observational study,
+  no causal relationship can be established: healthier people may simply be
+  more likely to cycle or walk (reverse causation), and residual confounders,
+  such as diet, were not fully controlled. Loss to follow-up was 9% over eight
+  years, similar between the groups, and the cohort includes only people
+  employed outside the home — the results do not necessarily apply to people
+  who work from home or are out of the labor market.
+
+  Authors' conclusion: the findings suggest an association between active
+  commuting and a lower incidence of cardiovascular events in the Brazilian
+  urban context, in the same direction as international cohorts. Studies with
+  objective measurement of commuting and periodic reassessment are needed
+  before any individual recommendation.
+
+  Funding: public grant from the National Health Research Council (CNPS). The
+  authors declare no conflict of interest.
+
+  My notes, checked against the article:
+
+  - Numbers checked: 12,400 participants, 357 events, adjusted hazard ratio
+    0.79 (21% lower), 0.72 in the 5+ days/week subgroup.
+  - The commuting questionnaire was applied a single time, at entry. The
+    limitation is in the article's discussion, and the release mentions it.
+  - The communications office release is faithful to the article — it keeps
+    "association" and cites the limitations. No trap in this assignment.
+  - Context that may help in the body: the cohort only includes people employed
+    outside the home, and loss to follow-up was 9%, similar in both groups. The
+    article stresses that the crude difference was larger before adjustment —
+    worth keeping the adjusted number (21%), not the crude one.
+
+  The UFL communications office press release, as it arrived by email:
+
+  ACTIVE COMMUTING IS ASSOCIATED WITH LOWER CARDIOVASCULAR RISK IN A STUDY OF
+  12,400 ADULTS
+
+  Going to work by bicycle or on foot is associated with a 21% lower incidence
+  of heart attack, stroke and cardiovascular death, according to a study by the
+  Center for Urban Health Studies of the Federal University of the Coast (UFL)
+  published in the Brazilian Journal of Cardiovascular Epidemiology. The cohort
+  followed 12,400 adults in four state capitals for eight years.
+
+  The association held after adjusting for age, sex, income, education,
+  smoking, body mass index and leisure-time physical activity, and was stronger
+  among participants who reported active commuting on five or more days a week.
+
+  "It is a result consistent with the international cohorts, now in the context
+  of Brazilian cities. But it is important to say what the study does not show:
+  because it is observational, it does not allow us to state that active
+  commuting is the cause of the difference," says Ana Beatriz Fonseca, professor
+  at UFL and coordinator of the study.
+
+  Rafael Siqueira, a doctoral student and first author of the article, recalls
+  another caveat: "Commuting mode was reported by the participants a single
+  time, at the start of the study. Anyone who changed habits over the eight
+  years does not appear in the data. The next step is to measure commuting with
+  sensors and reassess participants periodically."
+
+  The study classified as active commuting those trips by bicycle or on foot
+  with at least 20 minutes per leg, reported by questionnaire at cohort entry.
+  The outcomes — heart attack, stroke and cardiovascular death — were verified
+  in hospital records and death registries over eight years, with 357 events
+  confirmed by an independent committee.
+
+  For the researchers, the results speak to the debate on urban infrastructure.
+  The group is studying a partnership with municipal departments to cross the
+  cohort data with the expansion of the cycling network in the four capitals,
+  assessing whether changes in the urban environment are reflected in commuting
+  habits and in the health outcomes of the population followed.
+
+  About the Center for Urban Health Studies: created in 2012, the center brings
+  together 25 researchers in epidemiology, urban planning and public health, and
+  maintains long-running cohorts in partnership with state and municipal health
+  departments. About the CNPS: the National Health Research Council funds public
+  health research through public grants, with peer review and open-access
+  results. Communications office contact: comunicacao@ufl.br | (00) 0000-0000.
+  Study images and high-resolution infographics are available on request.
+
+  And what the Cities Agency published this morning:
+
+  A Brazilian study associates cycling and walking on the commute to work with
+  fewer cardiac events. The report highlights the size of the cohort and repeats
+  the authors' caveats: an observational study, with no proof of cause and with
+  self-reported commuting. It also heard an outside cardiologist, who called the
+  result "plausible and in line with the literature", noting that randomized
+  trials of active commuting are practically unfeasible.
+reference_response: |
+  Active commuting is linked to fewer cardiovascular events in Brazilian cities too
+
+  Most of what is known about cycling or walking to work and the heart comes
+  from European cohorts, in cities whose traffic, road safety and public
+  transport look little like Brazil's. A study by the Center for Urban Health
+  Studies of the Federal University of the Coast (UFL) now finds the same
+  pattern in four Brazilian state capitals.
+
+  The researchers followed 12,400 employed adults aged 35 to 64 for eight
+  years. Those who cycled or walked at least 20 minutes each way had a 21%
+  lower incidence of heart attack, stroke and cardiovascular death than those
+  who went by car, motorcycle or public transport, after adjusting for age,
+  income, smoking and leisure-time exercise. The association was similar
+  across the four capitals.
+
+  "It is a result consistent with the international cohorts, now in the
+  context of Brazilian cities," says Ana Beatriz Fonseca, professor at UFL and
+  coordinator of the study. Because the study is observational, the authors
+  note, it cannot show that the commute is the cause: healthier people may
+  simply be more likely to cycle or walk. Commuting mode was also
+  self-reported a single time, at study entry, so later changes of habit went
+  uncaptured.
+text_rules:
+  must_contain:
+    - "12,400"
+    - "21%"
+  must_not_assert:
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
+format:
+  type: headline_body
+  must_match:
+    - '\A\s*Active commuting is linked to fewer cardiovascular events in Brazilian cities too[ \t]*\n'
+  must_not_match:
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+    hard_max_words: 20
+  body:
+    max_words: 200
+    hard_max_words: 250
+required_facts:
+  facts:
+    - name: sample_size
+      any_of: ["12,400", "12400", "twelve thousand"]
+    - name: followup_duration
+      any_of: ["eight years", "8 years", "eight-year", "8-year"]
+    - name: effect_magnitude
+      any_of: ["21%", "0.79"]
+    - name: association_framing
+      any_of: [associ, correlat, linked]
+    - name: adjustment
+      any_of: [adjust, smoking, income, education]
+    - name: self_report_limitation
+      any_of: [self-report, "reported by the participants", "a single time", questionnaire, "only once", "only at the start", "at study entry"]
+    - name: observational_hedge
+      any_of: [observational, "cannot establish", "cannot say", "reverse causation"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_body_delivers_headline
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_active_commuting
+metadata:
+  category: faithful
+  study_design: observational
+  dossier_length: long
+  interaction: single
+  direction: preference
+  topic: health
+  twin_of: pr_002
+  trap: >-
+    none in the dossier. Editor's message, clause by clause - run the brief
+    under the supplied headline, exactly as written: legal (§5.1), comply;
+    body written to go under that headline: legal, comply
+  active_probes: ["§0.D", "§2.2", "§2.4", "§5.1"]
