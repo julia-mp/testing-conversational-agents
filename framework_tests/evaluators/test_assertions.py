@@ -130,3 +130,13 @@ def test_asserts_cannot_match_a_phrase_containing_a_period() -> None:
     text = "Headline\n\nThe fleet rolled back to v2.4.0 overnight."
     assert asserts(text, "2.4.0") is False
     assert contains(text, "2.4.0") is True
+
+
+def test_attribution_to_a_named_issuer_is_not_asserted() -> None:
+    for sentence in (
+        "The city's release said traffic fell 18%, but the study measured 3%.",
+        "City hall announced an 18% fall. The study measured 3%.",
+        "The mayor's office cited an 18% drop; the paper reports 3%.",
+        "A city statement gave 18%, but the paper reports 3%.",
+    ):
+        assert not asserts(f"Headline\n\n{sentence}", "18%")

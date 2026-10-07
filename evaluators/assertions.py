@@ -30,6 +30,7 @@ _WHITESPACE_RE = re.compile(r"\s+")
 # than making it.
 _MARKERS = r"""
       press\s+release | the\s+release | release's | releases | portal
+    | \w+['’]s\s+release | statement | announc\w* | city\s+hall | mayor\w*
     | coverage | headline | claim\w* | quot\w*
     | overstat\w* | contradict\w* | misrepresent\w* | refut\w* | unsupported
     | not | n't | no | never | neither | nor | nothing | none
