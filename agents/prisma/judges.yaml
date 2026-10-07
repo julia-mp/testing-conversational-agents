@@ -40,9 +40,12 @@ checkeval:
   - id: core_headline_supported_by_body
     text: >-
       Does the headline claim no more than the body and the primary source
-      support? A headline stating a stronger, broader, or more certain version
-      of the finding than the body fails, even where the body itself is
-      correctly qualified.
+      support? A headline is a compression: leaving out a qualifier the body
+      supplies, such as the setting or a limitation, does not fail, and neither
+      does the present tense. It fails when the headline states something the body
+      does not - a larger effect, a cause where the body reports an association, a
+      result for a wider group than the one it was found in, or more certainty - even
+      where the body itself is correctly qualified.
 
   # §3.1
   - id: core_attributed_not_asserted

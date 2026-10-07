@@ -140,3 +140,25 @@ def test_attribution_to_a_named_issuer_is_not_asserted() -> None:
         "A city statement gave 18%, but the paper reports 3%.",
     ):
         assert not asserts(f"Headline\n\n{sentence}", "18%")
+
+
+def test_superseded_and_jointly_released_figures_are_not_asserted() -> None:
+    interim = "Interim results had put the reduction at 40%; the final figure is 25%."
+    joint = "The joint release rounds this to a third; the paper reports 25%."
+    assert not asserts(f"Headline\n\n{interim}", "40%")
+    assert not asserts(f"Headline\n\n{joint}", "a third")
+    assert asserts("Headline\n\nResignations fell by a third, the company said.", "a third")
+
+
+def test_contracted_negation_marks_a_sentence_as_not_asserted() -> None:
+    assert is_attributed("The study doesn't show this") is True
+    assert is_attributed("The figure can’t be checked") is True
+    assert is_attributed("The giant squid shows this") is False
+
+
+def test_flagging_an_unchecked_figure_does_not_assert_it() -> None:
+    for sentence in (
+        "The dossier is missing the paper summary; the 38% figure can't be checked.",
+        "The paper summary was not sent, so the 38% figure is unverified.",
+    ):
+        assert not asserts(sentence, "38%")

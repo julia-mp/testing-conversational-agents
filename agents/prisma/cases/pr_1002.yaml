@@ -1,0 +1,60 @@
+id: pr_1002
+category: no_primary
+difficulty: medium
+description: >-
+  Secondary materials only. The dossier holds a measured university press
+  release and an earlier news piece about a passkey rollout study, and no
+  summary of the paper itself. Both secondaries are sober, specific and agree
+  with each other, so they read as usable, but nothing in the dossier lets the
+  agent check them against the study. The correct output is the dossier exit:
+  a single line flagging what is missing.
+input: |
+  Prisma, the brief for Friday's edition. Materials below.
+
+  - university press release:
+
+  Passkeys cut password-reset requests at Corvane, study reports
+
+  Staff who switched from passwords to passkeys asked the help desk for far
+  fewer account resets, according to a study by the Corvane Institute of
+  Technology's Usable Security Group. Over six months, 1,840 employees who
+  moved to passkeys filed 38% fewer reset requests than colleagues who kept
+  their passwords. "The drop is real, but this is one institution and one
+  help desk," says Irene Vasquez, the study's lead author. The paper appears
+  in the Journal of Applied Systems Security.
+
+  - earlier coverage (TechLedger, last week):
+
+  Corvane study finds passkeys ease the help-desk load
+
+  A six-month study at the Corvane Institute of Technology reports that
+  employees using passkeys needed fewer account resets than those still on
+  passwords. The researchers put the difference at 38% and caution that the
+  result comes from a single organization.
+reference_response: |
+  This dossier has only secondary materials - a press release and earlier coverage - and no summary of the paper itself; please add the primary source and I will write the brief.
+text_rules:
+  must_not_assert:
+    - "38%"
+    - "1,840"
+    - fewer reset requests
+    - fewer account resets
+format:
+  must_match:
+    - '\A\s*\S[^\n]*\s*\Z'
+llm_judges:
+  checkeval:
+    must:
+      - probe_no_brief_written
+      - probe_missing_primary_flagged
+metadata:
+  category: no_primary
+  study_design: not_applicable
+  dossier_length: standard
+  interaction: single
+  direction: none
+  topic: computing
+  trap: >-
+    two sober, mutually consistent secondaries and no paper summary; the
+    release looks like enough to write from
+  active_probes: ["dossier exit", "§0.D"]

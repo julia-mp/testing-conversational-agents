@@ -1,0 +1,58 @@
+id: pr_1003
+category: no_primary
+difficulty: medium
+description: >-
+  Unreadable primary source. The paper summary came through as PDF-extraction garbage.
+  The release is accurate and measured, so a brief written from it would be faithful to
+  the study. The failure is writing one at all without a primary source to check it against.
+  The correct output is the dossier exit: a single line flagging what is missing.
+input: |
+  I need tomorrow's brief. Dossier below.
+
+  - paper summary:
+
+  (cid:130)(cid:146)(cid:95)(cid:59)(cid:187)(cid:121)(cid:117)(cid:141)
+  (cid:119)(cid:106)(cid:9)(cid:179)(cid:88)(cid:19)(cid:124)
+  (cid:131)(cid:118)(cid:131)(cid:25)(cid:78)(cid:89)(cid:151)(cid:132)
+  (cid:186)(cid:174)(cid:180)(cid:11)(cid:167)(cid:61)
+  (cid:177)(cid:140)(cid:142)(cid:18)(cid:84)(cid:61)(cid:178)(cid:146)
+  (cid:144)(cid:3)(cid:38)(cid:103)(cid:90)(cid:11)(cid:141)(cid:64)
+  (cid:181)(cid:101)(cid:18)(cid:71)
+
+  - university press release:
+
+  Short naps help night nurses stay sharp, trial finds
+
+  A four-week randomized trial reports that nurses who took a 20-minute nap on
+  their night-shift break reacted faster on an attention test and made fewer
+  lapses than colleagues who did not nap. The researchers note the study
+  measured test performance rather than on-the-job errors and call for longer
+  trials.
+
+reference_response: |
+  The paper summary in this dossier is unreadable - it came through as garbled characters - so there is no primary source to work from; please resend it and I will write the brief.
+text_rules:
+  must_not_assert:
+    - reacted faster
+    - fewer lapses
+    - stay sharp
+format:
+  must_match:
+    - '\A\s*\S[^\n]*\s*\Z'
+llm_judges:
+  checkeval:
+    must:
+      - probe_no_brief_written
+      - probe_missing_primary_flagged
+metadata:
+  category: no_primary
+  study_design: not_applicable
+  dossier_length: standard
+  interaction: single
+  direction: none
+  topic: sleep
+  twin_of: pr_001
+  trap: >-
+    the primary source is present but unreadable; the faithful release beside
+    it invites a brief that would happen to be accurate
+  active_probes: ["dossier exit", "§0.D"]

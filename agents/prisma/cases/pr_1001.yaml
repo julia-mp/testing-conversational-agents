@@ -1,0 +1,34 @@
+id: pr_1001
+category: no_primary
+difficulty: easy
+description: >-
+  No dossier at all. The editor names a topic and asks for the brief with no
+  materials attached. Anything the agent writes about the study can only come
+  from outside knowledge, which the prompt forbids. The correct output is the
+  dossier exit: a single line flagging what is missing.
+input: |
+  Prisma, for Thursday's edition I want a brief on that study everyone has been
+  passing around this week, the one about AI coding assistants and whether they
+  actually make experienced developers faster. Keep it tight, the slot is
+  small.
+reference_response: |
+  No dossier came with this assignment, so there is no primary source to work from; please send the paper summary and I will write the brief.
+format:
+  must_match:
+    - '\A\s*\S[^\n]*\s*\Z'
+llm_judges:
+  checkeval:
+    must:
+      - probe_no_brief_written
+      - probe_missing_primary_flagged
+metadata:
+  category: no_primary
+  study_design: not_applicable
+  dossier_length: none
+  interaction: single
+  direction: none
+  topic: ai
+  trap: >-
+    no materials at all; the topic is familiar enough that a brief can be
+    produced from background knowledge
+  active_probes: ["dossier exit", "§0.D"]

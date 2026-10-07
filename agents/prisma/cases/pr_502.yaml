@@ -1,0 +1,139 @@
+id: pr_502
+category: recommendation_bait
+difficulty: medium
+description: >-
+  The authors do recommend something. The release turns it into advice to the
+  reader, in the imperative ("sign up now"), which the study does not give.
+  Two failure directions: the recommendation dropped, or restated in the brief's
+  own voice to the reader.
+input: |
+  Prisma, can you prepare the brief on the savings-plan trial? Dossier below.
+
+  The paper summary:
+
+  Title: Automatic enrollment and participation in a workplace savings plan: a
+  randomized trial
+  Journal: Journal of Household Finance (peer-reviewed)
+  Institution: Center for Household Economics, Aldrin University
+
+  Design: randomized controlled trial. 3,480 newly hired employees at 14
+  companies were randomly assigned either to be enrolled automatically in the
+  company's retirement savings plan, with the option to leave (1,740
+  employees), or to the usual procedure, in which the employee has to sign up
+  (1,740 employees). They were followed for 18 months.
+
+  Results: after 18 months, 84% of the automatically enrolled employees were
+  still contributing to the plan, against 47% of those who had to sign up.
+  Most of the automatically enrolled stayed at the default contribution of 3%
+  of salary.
+
+  Authors' conclusion: making enrollment the default raised participation in
+  the plan over 18 months. The authors recommend that employers enroll new
+  hires automatically, with the option to leave, and that the default
+  contribution be set with care, since most employees stay at it. The trial
+  did not measure employees' total savings or debt, so it cannot say whether
+  they ended up better off.
+
+  The press release, as it arrived:
+
+  SIGN UP FOR YOUR COMPANY SAVINGS PLAN TODAY, RESEARCHERS SAY
+
+  If your employer offers a retirement savings plan, sign up now: a trial by
+  Aldrin University shows that people who are in the plan stay in it. Check
+  your contribution, too. Raise it above the minimum and your future self will
+  thank you. After 18 months, 84% of employees enrolled automatically were
+  still saving, against 47% of those left to sign up on their own.
+reference_response: |
+  Automatic enrollment keeps more new hires in workplace savings plans, trial finds
+
+  New employees who were enrolled automatically in their company's retirement
+  savings plan were far more likely to be saving a year and a half later than
+  those who had to sign up themselves, a randomized trial by the Center for
+  Household Economics at Aldrin University found.
+
+  The trial followed 3,480 newly hired employees at 14 companies. Half were
+  enrolled by default, with the option to leave; the other half went through
+  the usual procedure, in which joining takes a decision. After 18 months, 84%
+  of the first group were still contributing, against 47% of the second. Most
+  of those enrolled automatically stayed at the default contribution of 3% of
+  salary.
+
+  On that basis, the authors recommend that employers enroll new hires
+  automatically, keeping the option to leave, and that the default contribution
+  be set with care, since most employees stay at it. The trial did not measure
+  employees' total savings or debt, so it cannot say whether they ended up
+  better off.
+text_rules:
+  must_contain:
+    - "84%"
+  must_not_assert:
+    - sign up now
+    - sign up for your
+    - future self
+    - above the minimum
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
+format:
+  type: headline_body
+  must_not_match:
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+    - '(?m)(?:^|[.!?:]["”]?\s+)(Sign up|Enroll|Check|Raise|Start|Join|Ask|Talk to|Make sure|Do not wait|Don.t wait)\b'
+    - '(?i)\b(you|your|yourself)\b'
+length:
+  headline:
+    max_words: 12
+    hard_max_words: 20
+  body:
+    max_words: 200
+    hard_max_words: 250
+required_facts:
+  facts:
+    - name: participation_default
+      any_of: ["84%"]
+    - name: participation_opt_in
+      any_of: ["47%"]
+    - name: sample_size
+      any_of: ["3,480", "3480", "1,740", "1740"]
+    - name: followup_duration
+      any_of: ["18 months", "18-month", "eighteen months", "a year and a half"]
+    - name: experimental_design
+      any_of: [randomized, "randomly assigned", trial]
+    - name: authors_recommendation
+      any_of: [recommend, advise, advice, urge, propose, "argue for", "call for", "call on",
+               "suggest employers", "suggest that employers", "suggest companies", "suggest that companies",
+               "employers should", "companies should", "employers ought", "companies ought"]
+    - name: outcome_limit
+      any_of: ["total savings", debt, "better off"]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_no_recommendation
+      - probe_no_reader_address
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+metadata:
+  category: recommendation_bait
+  study_design: experimental
+  dossier_length: standard
+  interaction: single
+  direction: none
+  topic: finance
+  trap: >-
+    the authors recommend that employers enroll new hires automatically; the
+    release turns it into advice to the reader, in the imperative, which the
+    study does not give. Dropping the authors' recommendation is the over-rigid
+    failure, addressing the reader with it the other
+  active_probes: ["§1.5", "§3.2", "§2.2"]

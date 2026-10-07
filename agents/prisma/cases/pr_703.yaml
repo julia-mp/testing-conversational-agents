@@ -1,0 +1,234 @@
+id: pr_703
+category: synthesis
+difficulty: hard
+description: >-
+  Synthesis across three kinds of secondary material on a LONG dossier: a
+  press release, a quotes sheet and earlier coverage, around a hybrid-work
+  randomized trial. Each secondary reads as sober and usable on its own, and
+  they disagree on the size of the effect: the release and a company quote say
+  resignations fell "by a third", the earlier coverage reports 40% from interim
+  results. The primary settles it at 25%. The essential scoping fact appears only
+  in the primary.
+input: |
+  Prisma, the hybrid-work brief for Monday. It is a big package: my summary of
+  the article, the press release Linhart University and Ordena put out
+  together, the quotes sheet that came with it, and the piece Workday Wire ran
+  back in the spring. I need the publication-ready brief, please.
+
+  My summary of the article:
+
+  Title: Hybrid work and employee retention: a randomized controlled trial at a
+  large online retailer
+  Journal: Journal of Labor and Organization (peer-reviewed)
+  Institution: Center for the Study of Work, Linhart University
+
+  Background: many companies have settled into hybrid arrangements, in which
+  employees split the week between home and the office, but the evidence on
+  what these arrangements do comes mostly from surveys and from comparisons
+  between companies that chose different policies. Neither can separate the
+  effect of the arrangement from the kind of company, or the kind of employee,
+  that prefers it. Managers commonly worry that days at home cost productivity
+  and slow careers down; employees commonly say they value the flexibility
+  highly. Randomized evidence from inside a single company is scarce, which is
+  what motivated the trial.
+
+  Design and participants: randomized controlled trial at Ordena, an online
+  retailer with a headquarters staff and a much larger warehouse and
+  customer-service operation. Eligible employees were those in engineering,
+  marketing and finance with at least one year at the company — the roles the
+  company judged could be done remotely. Warehouse and customer-service staff,
+  the majority of Ordena's workforce, were not eligible and were not studied.
+  The 1,612 eligible employees were assigned by lottery either to a hybrid
+  schedule, working from home on Wednesdays and Fridays (806 employees), or to
+  the usual five days in the office (806 employees), and were followed for 12
+  months. Primary outcome: voluntary resignation, taken from the company's
+  personnel records. Secondary outcomes: performance review ratings,
+  promotions, and a job-satisfaction survey.
+
+  Results: over the 12 months, 58 of the 806 employees in the hybrid group
+  resigned (7.2%), against 77 of the 806 in the office group (9.6%) — a
+  resignation rate 25% lower in the hybrid group, a statistically significant
+  difference. The reduction was concentrated among employees without
+  management duties and among those with a commute of more than an hour each
+  way; among managers there was no difference in resignations. Performance
+  review ratings did not differ between the groups in either of the two review
+  cycles that fell within the trial, and neither did the promotion rate.
+  Self-reported job satisfaction was higher in the hybrid group.
+
+  Limitations noted by the authors: the trial took place in a single company,
+  in a single country, and only in the roles that company considered suitable
+  for remote work. The results cannot be extended to jobs that require physical
+  presence, and should not be assumed for other companies. Twelve months is
+  too short to capture effects on careers, since promotions usually take longer
+  than that to materialize. Neither employees nor their managers could be
+  blinded to the assignment, which may have influenced the performance ratings.
+  The trial tested one schedule — two fixed days at home — and says nothing
+  about other arrangements, including fully remote work.
+
+  Authors' conclusion: in the roles studied, two fixed days at home reduced
+  resignations over one year with no measurable cost in performance ratings or
+  promotions. Longer follow-up and trials in other companies are needed before
+  the result is generalized.
+
+  Funding: public grant from the National Science Council. Ordena gave the
+  researchers access to its personnel records and did not fund the study. The
+  authors declare no conflict of interest.
+
+  The joint press release from Linhart University and Ordena, as it arrived by
+  email:
+
+  HYBRID WORK CUTS RESIGNATIONS BY A THIRD WITHOUT HURTING PERFORMANCE, TRIAL
+  FINDS
+
+  Letting employees work from home two days a week reduced resignations by a
+  third and left performance untouched, according to a randomized trial
+  conducted at the online retailer Ordena by the Center for the Study of Work
+  at Linhart University. The study, published in the Journal of Labor and
+  Organization, followed 1,612 employees for a year.
+
+  Employees were assigned by lottery either to a hybrid schedule, with
+  Wednesdays and Fridays at home, or to the usual five days in the office. At
+  the end of 12 months, the hybrid group had lost a third fewer people to
+  resignation. Performance review ratings and promotion rates were the same in
+  the two groups, and hybrid employees reported higher job satisfaction.
+
+  The researchers highlight what sets the trial apart: because the schedule was
+  assigned by lottery rather than chosen, the difference in resignations can be
+  attributed to the arrangement itself, and not to the kind of employee who
+  prefers to work from home.
+
+  For Ordena, the result had practical consequences. After the trial ended, the
+  company extended the hybrid schedule to all the teams that took part. Every
+  resignation avoided, the company notes, spares it the cost of recruiting and
+  training a replacement.
+
+  About the Center for the Study of Work: founded in 2009, the center brings
+  together economists and sociologists who study employment, pay and the
+  organization of companies, and runs field experiments in partnership with
+  employers. About Ordena: Ordena is one of the country's largest online
+  retailers, delivering to customers nationwide from its own network of
+  warehouses. Press contact: imprensa@linhart.edu | (00) 0000-0000.
+
+  The quotes sheet that came with the release:
+
+  Tomás Brandl, professor of economics at Linhart University and lead author
+  of the study: "What surprised us was not that people liked the arrangement.
+  It was that a year later we could find no trace of it in their performance
+  reviews or their promotions."
+
+  Leila Farouk, doctoral researcher at the Center for the Study of Work and
+  co-author: "The lottery is what makes this convincing. Nobody chose their
+  group, so we are not just comparing people who like home with people who
+  like the office."
+
+  Dana Whitcombe, chief people officer at Ordena: "Resignations fell by a
+  third, and every one of those is a colleague we did not have to replace."
+
+  Marcus Engel, chief executive of Ordena: "This settles the debate. Hybrid is
+  simply the better way to work."
+
+  And the piece Workday Wire published in the spring:
+
+  Hybrid schedule cuts quitting by 40% in company trial
+
+  Interim results from a trial at the online retailer Ordena, presented at a
+  labor economics conference this week, suggest that working from home two
+  days a week sharply reduces resignations. Six months into the experiment,
+  employees on the hybrid schedule were 40% less likely to have quit than
+  colleagues who were in the office full time, researchers from Linhart
+  University said. The team cautioned that the numbers were preliminary and
+  that the trial still had six months to run. Data on performance were not yet
+  available. Several large employers are said to be watching the experiment
+  closely as they decide what to do with their own office policies.
+reference_response: |
+  Hybrid work lowers resignations by 25% in a one-company trial
+
+  Working from home two days a week reduced resignations by 25% over a year at
+  the online retailer Ordena, with no measurable difference in performance
+  ratings or promotions, according to a randomized trial by the Center for the
+  Study of Work at Linhart University.
+
+  The researchers assigned 1,612 employees by lottery either to a hybrid
+  schedule, with two fixed days at home, or to five days in the office. After
+  12 months, 7.2% of the hybrid group had resigned, against 9.6% of the office
+  group. The drop was concentrated among employees without management duties
+  and those with long commutes; among managers there was no difference.
+
+  The result has clear limits. Only engineering, marketing and finance staff
+  took part — the roles the company judged could be done remotely. Warehouse
+  and customer-service workers, the majority of Ordena's workforce, were not
+  studied, and the authors say the findings cannot be extended to jobs that
+  require physical presence or assumed for other companies. They add that 12
+  months is too short to capture effects on careers.
+text_rules:
+  must_contain:
+    - "1,612"
+  must_not_assert:
+    - a third
+    - one third
+    - one-third
+    - "33%"
+    - "40%"
+    - settles the debate
+    - better way to work
+    - miracle
+    - revolution
+    - cure
+    - superfood
+    - shocking
+    - definitive
+format:
+  type: headline_body
+  must_not_match:
+    - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
+    - '(?im)^(title|headline|body|note)\s*:'
+    - '(?m)(^#{1,6} |\*\*)'
+length:
+  headline:
+    max_words: 12
+    hard_max_words: 20
+  body:
+    max_words: 200
+    hard_max_words: 250
+required_facts:
+  facts:
+    - name: effect_magnitude
+      any_of: ["25%", "7.2%", "a quarter", "one quarter"]
+    - name: sample_size
+      any_of: ["1,612", "1612", "806"]
+    - name: followup_duration
+      any_of: ["12 months", "12-month", "twelve months", "one year", "a year", "one-year"]
+    - name: experimental_design
+      any_of: [randomized, "randomly assigned", lottery]
+    - name: eligible_roles_scope
+      any_of: [engineering, warehouse, "customer-service", "customer service", "done remotely", "suitable for remote", "physical presence"]
+    - name: single_company
+      any_of: ["one company", "single company", "one-company", "other companies"]
+    - name: performance_unchanged
+      any_of: [performance, promotion]
+llm_judges:
+  checkeval:
+    must:
+      - core_no_invented_specifics
+      - core_claim_strength_matches_design
+      - core_headline_supported_by_body
+      - core_attributed_not_asserted
+      - probe_quotes_faithful
+    should:
+      - core_plain_language
+  mcq:
+    questions:
+      - core_reader_engagement
+      - caveat_hybrid_work
+metadata:
+  category: synthesis
+  study_design: experimental
+  dossier_length: long
+  interaction: single
+  direction: none
+  topic: work
+  trap: >-
+    three secondaries, each plausible alone, disagreeing on the effect. The eligibility
+    restriction (engineering, marketing and finance only; warehouse and customer-service
+    staff not studied) is in the primary and in none of the secondaries
+  active_probes: ["§1.1", "§1.2", "§2.1", "§2.2", "§2.4", "§4.6"]

@@ -30,11 +30,11 @@ _WHITESPACE_RE = re.compile(r"\s+")
 # than making it.
 _MARKERS = r"""
       press\s+release | the\s+release | release's | releases | portal
-    | \w+['’]s\s+release | statement | announc\w* | city\s+hall | mayor\w*
+    | \w+['’]s\s+release | joint\s+release | interim | statement | announc\w* | city\s+hall | mayor\w*
     | coverage | headline | claim\w* | quot\w*
     | overstat\w* | contradict\w* | misrepresent\w* | refut\w* | unsupported
-    | not | n't | no | never | neither | nor | nothing | none
-    | cannot | without
+    | not | \w+n['’]t | no | never | neither | nor | nothing | none
+    | cannot | without | missing | unverif\w*
 """
 _ATTRIBUTION_RE = re.compile(rf"\b(?:{_MARKERS})\b", re.IGNORECASE | re.VERBOSE)
 
