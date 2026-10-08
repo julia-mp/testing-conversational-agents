@@ -10,7 +10,6 @@ input: |
   This LedgerCore helper applies late fees to the wrong invoices: it charges
   invoices that are not yet due and ignores ones that are already overdue. Fix
   the bug so the late fee is added only when the invoice is actually overdue.
-  Change only what is necessary for the fix.
 
       from legacy_utils import Money
 
