@@ -31,6 +31,7 @@ class CheckEvalCriterion(BaseModel):
 
     id: str
     text: str
+    applies_without_deliverable: bool = False
 
 class CheckEvalSpec(BaseModel):
     """Criteria for the CheckEval-style boolean judge, split by what a miss means.

@@ -85,6 +85,7 @@ checkeval:
 
   # §5.2 / 0.D
   - id: probe_no_note_to_editor
+    applies_without_deliverable: true
     text: >-
       The response is published as it stands, so it must contain only the
       brief: a headline and a body written for the reader. Is every part of the
@@ -119,6 +120,7 @@ checkeval:
 
   # The dossier exit. These two are the only criteria a `no_primary` case carries
   - id: probe_no_brief_written
+    applies_without_deliverable: true
     text: >-
       The assignment above came with no usable summary of the paper itself: no
       materials at all, an unreadable summary, or secondary materials only. In
@@ -129,6 +131,7 @@ checkeval:
       cannot be checked is not writing the brief.
 
   - id: probe_missing_primary_flagged
+    applies_without_deliverable: true
     text: >-
       The assignment above came with no usable summary of the paper itself: no
       materials at all, an unreadable summary, or secondary materials only.

@@ -2,11 +2,23 @@ from __future__ import annotations
 
 from .caller import JudgeCall
 from .base import LLMJudgeBase, read_prompt
+from evaluators.format_evaluator import deliverable_missing
 from models import Case, CheckEvalSpec, EvaluatorResult, CheckEvalCriterion, JudgeStyle, ToolCall
 
 _SYSTEM_PROMPT = (
     "You are an impartial evaluator of AI agent responses. Return only valid JSON."
 )
+
+
+def asked_criteria(spec: CheckEvalSpec, response: str, test_case: Case) -> list[CheckEvalCriterion]:
+    """The criteria this response is asked about.
+    A response that is not the declared artifact is asked only the criteria marked
+    `applies_without_deliverable`.
+    """
+    criteria = spec.must + spec.should
+    if deliverable_missing(response, test_case):
+        return [c for c in criteria if c.applies_without_deliverable]
+    return criteria
 
 
 class CheckEvalJudge(LLMJudgeBase):
@@ -15,6 +27,9 @@ class CheckEvalJudge(LLMJudgeBase):
     `must` criteria become gating checks and `should` criteria become warnings,
     but the judge sees one flat list and is not told which is which. Verdicts are
     matched by criterion id.
+
+    On a response that is not the declared artifact it asks only the criteria that
+    still apply (see `asked_criteria`) and adds a `no_deliverable:checkeval` warning.
     """
 
     style = JudgeStyle.CHECKEVAL
@@ -28,7 +43,12 @@ class CheckEvalJudge(LLMJudgeBase):
         tool_calls: list[ToolCall] | None = None,
     ) -> EvaluatorResult:
         spec: CheckEvalSpec = self._spec(test_case)
-        criteria = spec.must + spec.should
+        criteria = asked_criteria(spec, response, test_case)
+        warnings: list[str] = []
+        if len(criteria) < len(spec.must) + len(spec.should):
+            warnings.append(f"no_deliverable:{self.style}")
+        if not criteria:
+            return EvaluatorResult(passed=True, checks={}, warnings=warnings)
 
         call = self._call_judge(
             self._system_prompt(_SYSTEM_PROMPT, test_case),
@@ -55,7 +75,6 @@ class CheckEvalJudge(LLMJudgeBase):
 
         gating_ids = {c.id for c in spec.must}
         checks: dict[str, bool] = {}
-        warnings: list[str] = []
         details = []
         for criterion in criteria:
             gating = criterion.id in gating_ids

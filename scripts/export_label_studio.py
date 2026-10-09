@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
 
 from core.loaders import load_judge_catalog, load_test_cases
 from evaluators.format_evaluator import deliverable_missing
+from evaluators.judges.checkeval import asked_criteria
 from evaluators.judges.base import LLMJudgeBase
 from models import MCQQuestion
 
@@ -182,16 +183,22 @@ def build_config(agent: str, questions: dict[str, list[tuple[str, str]]]) -> str
 
 
 def build_task(agent: str, row: dict, case, question_ids: list[str]) -> dict | None:
-    """The Label Studio task for one output, or None when no criterion applies."""
+    """The Label Studio task for one output, or None when its case has no criterion.
+
+    Annotators are asked what the judges are asked: on a non-deliverable the
+    CheckEval judge keeps only the criteria that still apply and the MCQ judge
+    steps aside. An output
+    that loses every question that way still gets a task, with nothing in it; the
+    export drops it once the order and the split are drawn (see `has_questions`).
+    """
     spec = case.llm_judges
-    criteria = []
-    if spec is not None and spec.checkeval is not None:
-        criteria += spec.checkeval.must + spec.checkeval.should
-    # the MCQ judge steps aside on a non-deliverable, so annotators do too
-    if spec is not None and spec.mcq is not None and not deliverable_missing(row["response"], case):
-        criteria += spec.mcq.questions
-    if not criteria:
+    if spec is None or (spec.checkeval is None and spec.mcq is None):
         return None
+    criteria = []
+    if spec.checkeval is not None:
+        criteria += asked_criteria(spec.checkeval, row["response"], case)
+    if spec.mcq is not None and not deliverable_missing(row["response"], case):
+        criteria += spec.mcq.questions
 
     data = {
         "item_id": item_id(row),
@@ -207,6 +214,10 @@ def build_task(agent: str, row: dict, case, question_ids: list[str]) -> dict | N
             raise ValueError(f"{case.id}: two criteria land on one pooled question")
         slot.append({"id": criterion.id, "text": criterion.text.strip()})
     return {"data": data}
+
+
+def has_questions(task: dict) -> bool:
+    return any(v for k, v in task["data"].items() if k.startswith("q_"))
 
 
 def assign_splits(key: list[dict], rng: random.Random) -> None:
@@ -248,6 +259,10 @@ def group_by_case(tasks: list[dict], case_of: dict[str, str]) -> None:
     for task in tasks:
         blocks.setdefault(case_of[task["data"]["item_id"]], []).append(task)
     tasks.clear()
+    # Dropped only here, after the shuffle and the split have been drawn over
+    # every output, so that removing one never moves or re-splits another.
+    kept = [[t for t in block if has_questions(t)] for block in blocks.values()]
+    blocks = {i: block for i, block in enumerate(kept) if block}
     for number, block in enumerate(blocks.values(), start=1):
         for position, task in enumerate(block, start=1):
             task["data"]["context_label"] = (
@@ -281,6 +296,10 @@ def export(agent: str, source: Path) -> None:
     assign_splits(key, rng)
     group_by_case(tasks, {k["item_id"]: k["case_id"] for k in key})
 
+    asked = {t["data"]["item_id"] for t in tasks}
+    unasked = len(key) - len(asked)
+    key = [k for k in key if k["item_id"] in asked]
+
     out = OUT_DIR / agent
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.xml").write_text(build_config(agent, questions), encoding="utf-8")
@@ -291,6 +310,7 @@ def export(agent: str, source: Path) -> None:
     judgments = sum(len(k["criteria"]) for k in key)
     print(f"{agent}: {len(tasks)} tasks, {len(questions)} questions in the config, "
           f"{judgments} judgments per annotator, {skipped} rows skipped (no criterion applies), "
+          f"{unasked} dropped (non-deliverable with no question left), "
           + ", ".join(f"{sum(k['split'] == name for k in key)} {name}" for name in SPLITS))
 
 

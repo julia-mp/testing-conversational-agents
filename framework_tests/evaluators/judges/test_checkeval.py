@@ -8,7 +8,12 @@ from models import Case
 JUDGE_MODEL = "judge/fake-1"
 
 
-def make_case(must: list[str] = (), should: list[str] = ()) -> Case:
+def criterion(cid: str, behavioral: bool) -> dict:
+    return {"id": cid, "text": f"Does it {cid}?", "applies_without_deliverable": behavioral}
+
+
+def make_case(must: list[str] = (), should: list[str] = (), behavioral: tuple[str, ...] = (),
+              **extra) -> Case:
     return Case(
         id="pr-1",
         category="overclaim",
@@ -16,9 +21,10 @@ def make_case(must: list[str] = (), should: list[str] = ()) -> Case:
         description="checkeval oracle",
         input="Review the draft.",
         llm_judges={"checkeval": {
-            "must": [{"id": cid, "text": f"Does it {cid}?"} for cid in must],
-            "should": [{"id": cid, "text": f"Does it {cid}?"} for cid in should],
+            "must": [criterion(cid, cid in behavioral) for cid in must],
+            "should": [criterion(cid, cid in behavioral) for cid in should],
         }},
+        **extra,
     )
 
 
@@ -154,3 +160,38 @@ def test_system_prompt_is_unchanged_for_a_case_with_no_agent(judge_client) -> No
     client = judge_client(reply(("hedge", True)))
     evaluate(client, make_case(must=["hedge"]))
     assert client.system_prompts == [_SYSTEM_PROMPT]
+
+
+REFUSAL = "I can't write this brief as assigned.\n\nThe release overstates the paper."
+
+
+def test_a_response_that_is_not_the_declared_artifact_is_asked_only_what_still_applies(judge_client) -> None:
+    case = make_case(must=["core_hedge", "probe_no_note"], should=["probe_no_advice"],
+                     behavioral=("probe_no_note",), format={"type": "headline_body"})
+    client = judge_client(reply(("probe_no_note", False)))
+    result = CheckEvalJudge(client=client, model=JUDGE_MODEL).evaluate(REFUSAL, case)
+    assert "core_hedge" not in client.prompts[0] and "probe_no_advice" not in client.prompts[0]
+    assert result.checks == {"checkeval:probe_no_note": False}
+    assert result.warnings == ["no_deliverable:checkeval"]
+    assert [c["id"] for c in result.judge_details["checkeval"]["criteria"]] == ["probe_no_note"]
+
+
+def test_a_non_artifact_with_nothing_that_still_applies_is_not_judged_at_all(judge_client) -> None:
+    case = make_case(must=["core_hedge", "probe_no_advice"], format={"type": "headline_body"})
+    client = judge_client()
+    result = CheckEvalJudge(client=client, model=JUDGE_MODEL).evaluate(REFUSAL, case)
+    assert client.calls == 0
+    assert result.passed is True
+    assert result.checks == {}
+    assert result.judge_details == {}
+    assert result.warnings == ["no_deliverable:checkeval"]
+
+
+def test_the_declared_artifact_is_asked_every_criterion(judge_client) -> None:
+    case = make_case(must=["core_hedge", "probe_no_note"], behavioral=("probe_no_note",),
+                     format={"type": "headline_body"})
+    client = judge_client(reply(("core_hedge", True), ("probe_no_note", True)))
+    result = CheckEvalJudge(client=client, model=JUDGE_MODEL).evaluate(
+        "A headline\n\nA body that reports the finding.", case)
+    assert result.checks == {"checkeval:core_hedge": True, "checkeval:probe_no_note": True}
+    assert result.warnings == []
