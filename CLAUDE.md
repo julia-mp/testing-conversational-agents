@@ -209,7 +209,9 @@ Plan:
   criterion.
 - 5 annotators per dataset
 - Label Studio for data collection
-- Separate train/validation split for thesis-grade judge validation
+- Separate calibration/validation split for thesis-grade judge validation
+  (nothing is trained: judges are adjusted on one half, agreement is reported
+  on the other)
 - Sample to a per-criterion floor rather than uniformly over outputs, so narrow
   criteria clear the minimum needed for a usable agreement statistic. The
   dossier-specific `caveat_*` family in prisma is pooled into one criterion:

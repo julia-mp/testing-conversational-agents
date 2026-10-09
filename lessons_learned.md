@@ -84,6 +84,15 @@ artifact. The verdict does not soften,
 `FormatEvaluator` still gates the shape check, so the run still fails, on one
 legible reason.
 
+The CheckEval judge does the same for every criterion not marked
+`applies_without_deliverable` in `judges.yaml` (`asked_criteria`). A criterion
+about how the response behaved ("is any part of it addressed to the editor?")
+still has an answer on a refusal; one about the artifact ("does the headline
+claim no more than the body?") has none. The mark is per criterion because the
+`probe_` prefix does not draw that line: `probe_no_recommendation` asks about
+the brief. This came out of the calibration pass: six Prisma refusals were being
+asked five or more such questions each.
+
 **When authoring:** if a case declares an artifact shape (`format.type`), the
 content oracles are already protected. If you invent a new content oracle, make
 it consult the same probe.
