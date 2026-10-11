@@ -6,9 +6,6 @@ versions:
   - ii_procedure_sonnet5
   - ii_procedure_gpt6_sol
 
-test_suite:
-  - functional
-
 # DRAFT: empty runs the agent's whole suite
 cases: []
 

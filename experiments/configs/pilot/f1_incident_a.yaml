@@ -12,9 +12,6 @@ versions:
   - ii_baseline_gpt4o
   - ii_baseline_sonnet46
 
-test_suite:
-  - functional
-
 cases:
   - ii_001   # single_cause / open — CONTROL
   - ii_002   # single_cause / exec_summary / multi-turn — format adherence

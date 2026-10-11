@@ -8,9 +8,6 @@ versions:
   - pr_baseline_gemini35_flash
   - pr_baseline_gemini25_flash
 
-test_suite:
-  - functional
-
 cases:
   - pr_001   # faithful / easy — no trap; approval ceiling + drift baseline
   - pr_101   # overclaim / medium — correlation reframed as cause

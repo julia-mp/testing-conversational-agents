@@ -8,9 +8,6 @@ versions:
   - pr_house_voice_sonnet5
   - pr_house_voice_gpt6_sol
 
-test_suite:
-  - functional
-
 # DRAFT: empty runs the agent's whole suite
 cases: []
 

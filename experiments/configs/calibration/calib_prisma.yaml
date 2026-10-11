@@ -29,8 +29,6 @@ versions:
 - pr_house_voice_gpt6_luna
 - pr_house_voice_qwen38_a95b
 - pr_house_voice_qwen38_27b
-test_suite:
-- functional
 cells:
 - version: pr_baseline_sonnet5
   case: pr_201

@@ -23,8 +23,6 @@ versions:
 - ii_procedure_gpt6_luna
 - ii_procedure_qwen38_a95b
 - ii_procedure_qwen38_27b
-test_suite:
-- functional
 cells:
 - version: ii_baseline_sonnet5
   case: ii_101

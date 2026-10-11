@@ -24,8 +24,6 @@ versions:
 - lc_explanation_contract_gpt6_luna
 - lc_explanation_contract_qwen38_a95b
 - lc_explanation_contract_qwen38_27b
-test_suite:
-- functional
 cells:
 - version: lc_baseline_sonnet5
   case: lc_402

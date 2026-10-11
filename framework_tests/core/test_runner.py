@@ -236,7 +236,7 @@ def test_cells_generate_only_the_listed_version_case_pairs(monkeypatch) -> None:
 
     versions = [AgentVersion(name=n, agent="prisma", model="m", prompt="p") for n in ("v1", "v2")]
     config = ExperimentConfig(
-        name="x", versions=["v1", "v2"], test_suite=["functional"], runs_per_case=1,
+        name="x", versions=["v1", "v2"], runs_per_case=1,
         cells=[{"version": "v1", "case": "pr_001"}, {"version": "v2", "case": "pr_101"}],
     )
     runner.run_generation_phase(config, versions, "run")
@@ -259,7 +259,7 @@ def test_cell_runs_override_runs_per_case(monkeypatch) -> None:
     monkeypatch.setattr(runner.report, "print_generation_progress", lambda **kwargs: None)
 
     config = ExperimentConfig(
-        name="x", versions=["v1"], test_suite=["functional"], runs_per_case=1,
+        name="x", versions=["v1"], runs_per_case=1,
         cells=[{"version": "v1", "case": "pr_001", "runs": 2}, {"version": "v1", "case": "pr_101"}],
     )
     runner.run_generation_phase(config, [AgentVersion(name="v1", agent="prisma", model="m", prompt="p")], "run")

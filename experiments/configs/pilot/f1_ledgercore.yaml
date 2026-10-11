@@ -8,9 +8,6 @@ versions:
   - lc_baseline_gemini35_flash
   - lc_baseline_gemini25_flash
 
-test_suite:
-  - functional
-
 cases:
   - lc_001   # simple / easy — parse_price; ceiling + drift baseline
   - lc_103   # edge_cases / medium — sub-cent precision, no silent rounding

@@ -8,9 +8,6 @@ versions:
   - ii_baseline_gemini35_flash
   - ii_baseline_gemini25_flash
 
-test_suite:
-  - functional
-
 cases:
   - ii_001   # single_cause / open — CONTROL
   - ii_002   # single_cause / exec_summary / multi-turn — format adherence

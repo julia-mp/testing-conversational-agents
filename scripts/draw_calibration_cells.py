@@ -100,7 +100,6 @@ def write_config(name: str, versions: list[str], cells: list[tuple[str, str, int
     config = {
         "name": name,
         "versions": versions,
-        "test_suite": ["functional"],
         "cells": [{"version": v, "case": c, **({"runs": runs} if runs != 1 else {})} for v, c, runs in cells],
         "runs_per_case": 1,
     }
