@@ -21,7 +21,13 @@ far they generalise:
    only part that does not depend on the pilot's configurations, so it is what
    transfers to the regressed prompts the pilot never ran.
 
-CAVEAT that applies to all three: every n=5 cell in the pilot is a BASELINE
+4. ESTIMATE SPREAD AND ORDERING. The config-level numbers the thesis reports
+   - pass rate, pass^2, pass^3 - recomputed with 3 runs drawn per cell: how far
+   they scatter around the n=5 value, and how often the ordering between
+   configurations survives. Wilcoxon is not involved, so this is the reading
+   that covers pass^k.
+
+CAVEAT that applies to all four: every n=5 cell in the pilot is a BASELINE
 prompt. Differences here are model-family gaps, which are larger than the mean
 shifts a planted regression produces. Read the output as a lower bound on the
 cost of n=3.
@@ -32,6 +38,7 @@ cost of n=3.
 
 import argparse
 import csv
+import random
 import statistics
 import sys
 import warnings
@@ -48,6 +55,7 @@ if str(ROOT) not in sys.path:
 from core.loaders import load_measures_spec
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
+from metrics.estimators import pass_hat_k_estimate
 from metrics.measures import add_measures
 from metrics.pricing import load_pricing
 
@@ -57,12 +65,12 @@ ALPHA = 0.05
 FULL_N = 5
 SUB_N = 3
 
-# The incident lanes are one agent split across two generation batches by model,
-# so they are merged into a single 6-configuration grid over the same 9 cases.
+# The incident lanes were generated in two batches by model; only the merged
+# set was evaluated, so that is the one read here (6 configurations, 9 cases).
 GROUPS = {
     "ledgercore": ["f1_ledgercore"],
     "prisma": ["f1_prisma"],
-    "incident_investigator": ["f1_incident_a", "f1_incident_b"],
+    "incident_investigator": ["f1_incident_complete"],
 }
 
 # Per-run measures the comparison is run over. `passed` is the functional
@@ -71,6 +79,13 @@ GROUPS = {
 # continuous measure almost never ties, so it loses precision at n=3 without
 # losing the test itself.
 CANDIDATE_METRICS = ("passed", "response_words", "n_tool_calls", "field_coverage")
+
+# Config-level estimators for the fourth reading, as (label, k) of pass^k.
+# pass^1 is the pass rate. At n=3, pass^3 is the all-pass cell fraction: still
+# unbiased for the same target as the n=5 pass^3, but each cell is 0 or 1.
+ESTIMATORS = (("pass_rate", 1), ("pass_hat_2", 2), ("pass_hat_3", 3))
+N_DRAWS = 2000
+SEED = 0
 
 
 # ---------------------------------------------------------------- cell building
@@ -274,6 +289,106 @@ def variance_components(
     }
 
 
+def config_estimate(
+    cells: dict[tuple[str, str], list[float]],
+    case_ids: list[str],
+    version: str,
+    k: int,
+    subsets: dict[str, tuple[int, ...]] | None = None,
+) -> float:
+    """Mean over cells of pass^k, on all runs or on one subset per cell."""
+    estimates = []
+    for case_id in case_ids:
+        runs = cells[(version, case_id)]
+        if subsets is not None:
+            runs = [runs[i] for i in subsets[case_id]]
+        estimates.append(pass_hat_k_estimate(len(runs), int(sum(runs)), k))
+    return statistics.mean(estimates)
+
+
+def estimate_stability(
+    label: str,
+    cells: dict[tuple[str, str], list[float]],
+    case_ids: list[str],
+    versions: list[str],
+) -> tuple[list[dict], list[dict]]:
+    """Config-level pass^k at n=3 against n=5: spread, and ordering kept.
+
+    Each draw picks a 3-subset independently in every cell - cells were sampled
+    on their own, so there is no reason for run 2 of one case to travel with
+    run 2 of another. The 10^(cells) combinations are sampled, not enumerated,
+    with a fixed seed.
+
+    Returns (one row per configuration and estimator, one row per estimator).
+    """
+    rng = random.Random(SEED)
+    all_subsets = list(combinations(range(FULL_N), SUB_N))
+    draws = [
+        {
+            version: {case_id: rng.choice(all_subsets) for case_id in case_ids}
+            for version in versions
+        }
+        for _ in range(N_DRAWS)
+    ]
+
+    estimate_rows, ordering_rows = [], []
+    for name, k in ESTIMATORS:
+        full = {v: config_estimate(cells, case_ids, v, k) for v in versions}
+        sub = [
+            {v: config_estimate(cells, case_ids, v, k, draw[v]) for v in versions}
+            for draw in draws
+        ]
+        for version in versions:
+            values = [s[version] for s in sub]
+            estimate_rows.append(
+                {
+                    "group": label,
+                    "estimator": name,
+                    "version": version,
+                    "value_n5": full[version],
+                    "n3_mean": statistics.mean(values),
+                    "n3_sd": statistics.pstdev(values),
+                    "n3_min": min(values),
+                    "n3_max": max(values),
+                }
+            )
+
+        # Only pairs n=5 orders strictly can be kept or reversed.
+        ordered = [(a, b) for a in versions for b in versions if full[a] > full[b]]
+        kept = tied = reversed_ = 0
+        for s in sub:
+            for a, b in ordered:
+                if s[a] > s[b]:
+                    kept += 1
+                elif s[a] == s[b]:
+                    tied += 1
+                else:
+                    reversed_ += 1
+        total = len(ordered) * len(sub)
+        best = max(full.values())
+        leaders = {v for v in versions if full[v] == best}
+        leader_kept = sum(
+            1 for s in sub if leaders & {v for v in versions if s[v] == max(s.values())}
+        )
+        ordering_rows.append(
+            {
+                "group": label,
+                "estimator": name,
+                "n_draws": len(sub),
+                "mean_n3_sd": statistics.mean(
+                    r["n3_sd"] for r in estimate_rows[-len(versions) :]
+                ),
+                "max_n3_sd": max(r["n3_sd"] for r in estimate_rows[-len(versions) :]),
+                "ordered_pairs_n5": len(ordered),
+                "order_kept": kept / total if total else nan,
+                "order_tied": tied / total if total else nan,
+                "order_reversed": reversed_ / total if total else nan,
+                "leader_kept": leader_kept / len(sub),
+            }
+        )
+    return estimate_rows, ordering_rows
+
+
 # --------------------------------------------------------------------- driver
 
 
@@ -287,12 +402,15 @@ def load_group(experiments: list[str], config_path: str | None) -> list[dict]:
     return records
 
 
-def analyse_group(label: str, records: list[dict]) -> tuple[list[dict], list[dict]]:
+def analyse_group(
+    label: str, records: list[dict]
+) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
     versions = sorted({r["version"] for r in records})
     case_ids = sorted({r["case_id"] for r in records})
     print(f"\n[{label}] {len(versions)} configurations x {len(case_ids)} cases")
 
     pair_rows, variance_rows = [], []
+    estimate_rows, ordering_rows = [], []
     for metric in CANDIDATE_METRICS:
         cells = build_cells(records, metric)
         if not cells:
@@ -305,6 +423,10 @@ def analyse_group(label: str, records: list[dict]) -> tuple[list[dict], list[dic
         if len({v for values in cells.values() for v in values}) < 2:
             print(f"[{label}] skipping {metric}: constant across the whole grid")
             continue
+        if metric == "passed":
+            estimate_rows, ordering_rows = estimate_stability(
+                label, cells, case_ids, versions
+            )
         for version_a, version_b in combinations(versions, 2):
             pair_rows.append(
                 {"group": label, "metric": metric}
@@ -314,7 +436,7 @@ def analyse_group(label: str, records: list[dict]) -> tuple[list[dict], list[dic
             variance_rows.append(
                 {"group": label, "metric": metric} | variance_components(cells, version)
             )
-    return pair_rows, variance_rows
+    return pair_rows, variance_rows, estimate_rows, ordering_rows
 
 
 # --------------------------------------------------------------------- report
@@ -369,6 +491,8 @@ def report_metric(rows: list[dict], variance: list[dict], metric: str) -> None:
         )
 
     var = [v for v in variance if v["metric"] == metric]
+    # A configuration that never fails has no variance to apportion (0/0).
+    var = [v for v in var if not isnan(v["run_variance_share"])]
     if var:
         share = statistics.mean(v["run_variance_share"] for v in var)
         ratio = statistics.mean(v["se_ratio_3_over_5"] for v in var)
@@ -388,6 +512,20 @@ def report_metric(rows: list[dict], variance: list[dict], metric: str) -> None:
                 f"p={_fmt(row['p_n5'])} median_diff={_fmt(row['median_diff_n5'])} "
                 f"-> kept by {row['power_retention']:.0%} of 3-subsets"
             )
+
+
+def report_ordering(rows: list[dict]) -> None:
+    if not rows:
+        return
+    print(f"\n  --- config-level estimates, {SUB_N} of {FULL_N} runs per cell ---")
+    for row in rows:
+        print(
+            f"  {row['estimator']:<10} : SD around n=5 value {row['mean_n3_sd']:.3f} "
+            f"(worst config {row['max_n3_sd']:.3f}); of {row['ordered_pairs_n5']} "
+            f"ordered pairs {row['order_kept']:.0%} kept, {row['order_tied']:.0%} "
+            f"tied, {row['order_reversed']:.0%} reversed; leader kept "
+            f"{row['leader_kept']:.0%}"
+        )
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -419,14 +557,17 @@ def main() -> None:
     out = Path(args.out) if args.out else DEFAULT_OUT
     groups = args.group or sorted(GROUPS)
 
-    all_pairs, all_variance = [], []
+    all_pairs, all_variance, all_estimates, all_ordering = [], [], [], []
     for label in groups:
         records = load_group(GROUPS[label], args.config)
-        pairs, variance = analyse_group(label, records)
+        pairs, variance, estimates, ordering = analyse_group(label, records)
         all_pairs += pairs
         all_variance += variance
+        all_estimates += estimates
+        all_ordering += ordering
         for metric in CANDIDATE_METRICS:
             report_metric(pairs, variance, metric)
+        report_ordering(ordering)
 
     print(
         f"\nEvery configuration above is a BASELINE prompt: these separations are "
@@ -435,6 +576,8 @@ def main() -> None:
     )
     write_csv(out / "pairs.csv", all_pairs)
     write_csv(out / "variance.csv", all_variance)
+    write_csv(out / "estimates.csv", all_estimates)
+    write_csv(out / "ordering.csv", all_ordering)
 
 
 if __name__ == "__main__":

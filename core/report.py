@@ -116,14 +116,15 @@ def _print_stats_section(title: str, store: dict, sort_key=None) -> None:
         )
 
 
-def _format_pass_at_k(stats: dict, k: int) -> str:
-    """Render one pass@k value, flagging cells that could not support it.
+def _format_k_metric(stats: dict, prefix: str, k: int) -> str:
+    """Render one pass@k or pass^k value, flagging cells that could not support it.
 
-    pass@k is NaN when no cell has k scored runs, and averaged over a partial
-    set of cells when only some do. Both are integrity signals, so neither is
-    printed as a bare percentage.
+    Both are NaN when no cell has k scored runs, and averaged over a partial set
+    of cells when only some do. Both are integrity signals, so neither is printed
+    as a bare percentage. The cell support is shared: a cell too short for pass@k
+    is too short for pass^k.
     """
-    value = stats[f"pass_at_{k}"]
+    value = stats[f"{prefix}_{k}"]
     text = "n/a" if value != value else f"{value * 100:.1f}%"
     supported = stats.get("pass_at_k_cells", {}).get(k)
     total = stats.get("cells")
@@ -133,12 +134,16 @@ def _format_pass_at_k(stats: dict, k: int) -> str:
 
 
 def _print_pass_at_k(title: str, store: dict) -> None:
+    """Both k-metrics side by side: can it pass once in k, does it pass all k."""
     print(f"\n{title}")
     print("-" * 60)
     for k in K_VALUES:
-        print(f"\n  Pass@{k}")
+        print(f"\n  Pass@{k} / Pass^{k}")
         for group, stats in sorted(store.items()):
-            print(f"  {group:<28}{_format_pass_at_k(stats, k)}")
+            print(
+                f"  {group:<28}{_format_k_metric(stats, 'pass_at', k):<28}"
+                f"{_format_k_metric(stats, 'pass_hat', k)}"
+            )
 
 
 def _common_prefix(names: list[str]) -> str:
@@ -239,10 +244,14 @@ def print_summary(summary: dict) -> None:
     print(f"No-response Rate  : {overall['no_response_rate'] * 100:.1f}%  (of attempted)")
     print(f"Error Rate        : {overall['error_rate'] * 100:.1f}%  (of attempted)")
 
-    print("\nPASS@K")
+    print("\nPASS@K / PASS^K")
     print("-" * 60)
+    print("  @k = at least one of k passes;  ^k = all k pass  (^1 is @1)")
     for k in K_VALUES:
-        print(f"Pass@{k:<2} {_format_pass_at_k(overall, k)}")
+        print(
+            f"Pass@{k:<2} {_format_k_metric(overall, 'pass_at', k):<28}"
+            f"Pass^{k:<2} {_format_k_metric(overall, 'pass_hat', k)}"
+        )
 
     _print_stats_section("BY EVALUATOR", summary["by_evaluator"])
     _print_stats_section("BY VERSION", summary["by_version"])
@@ -251,8 +260,8 @@ def print_summary(summary: dict) -> None:
     _print_stats_section("BY CATEGORY", summary["by_category"])
     _print_stats_section("BY DIFFICULTY", summary["by_difficulty"])
 
-    _print_pass_at_k("PASS@K BY VERSION", summary["by_version"])
-    _print_pass_at_k("PASS@K BY PROMPT", summary["by_prompt"])
+    _print_pass_at_k("PASS@K / PASS^K BY VERSION", summary["by_version"])
+    _print_pass_at_k("PASS@K / PASS^K BY PROMPT", summary["by_prompt"])
 
     _print_stats_section(
         "BY TEST CASE",
@@ -297,6 +306,8 @@ _CONFIG_COLUMNS = (
     ("err", "error_rate", _pct),
     ("p@1", "pass_at_1", _pct),
     ("p@5", "pass_at_5", _pct),
+    ("p^3", "pass_hat_3", _pct),
+    ("p^5", "pass_hat_5", _pct),
     ("flak", "flakiness_gap", _fixed(3)),
     ("agree", "check_agreement", _fixed(3)),
     ("sem", "response_semantic_stability", _fixed(3)),
@@ -358,6 +369,7 @@ def _print_config_table(configs: list[dict]) -> None:
         )
         print(f"{labels[config['version']]:<{label_width}}{cells}{pmf:>9}")
     print("  P/M/F = cells all-pass / mixed / all-fail")
+    print("  p@k = at least one of k passes; p^k = all k pass (p^1 is p@1)")
     if _measured(configs, "response_semantic_stability"):
         print("  sem = intra-cell response similarity, comparable across versions only")
     if _measured(configs, "ast_equivalence_rate"):

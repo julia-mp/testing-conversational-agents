@@ -1,7 +1,11 @@
 """Shared numeric primitives for every metrics consumer.
 
-The bottom layer of the metrics package: the pass@k estimator, the pooled rates,
+The bottom layer of the metrics package: the two k-estimators, the pooled rates,
 and the two mean/spread helpers that tolerate missing values.
+
+pass@k and pass^k ask opposite questions of the same repeated runs, and the
+study needs both. pass@k is the chance that AT LEAST ONE of k attempts passes 
+and pass^k is the chance that ALL k pass.
 
 Three conventions hold throughout:
 
@@ -80,8 +84,50 @@ def pass_at_k_estimate(n: int, c: int, k: int) -> float:
     return 1.0 - comb(n - c, k) / comb(n, k)
 
 
+def pass_hat_k_estimate(n: int, c: int, k: int) -> float:
+    """Unbiased pass^k: C(c, k) / C(n, k), the chance that all of k attempts pass.
+
+    The probability that a k-subset drawn from the cell's n scored runs contains
+    no failure - the counting complement of `pass_at_k_estimate`, which asks
+    whether such a subset contains no pass:
+
+        pass@k = 1 - C(n-c, k) / C(n, k)      at least one of k passes
+        pass^k =     C(c, k)   / C(n, k)      all k pass
+
+    Named for the pass^k of Yao et al.'s tau-bench, where it measures whether an
+    agent is reliable rather than merely capable.
+
+    Undefined for k > n, where C(n, k) = 0, and NaN there for the same reason
+    pass@k is: a cell with fewer runs than k carries no information about k
+    attempts. No guard is needed below that: comb(c, k) is already 0 when c < k,
+    so a cell that never passed k times scores 0.0 on its own.
+
+    Two identities are worth knowing when reading a table of these:
+
+    * pass^1 and pass@1 are the same quantity, c/n, so the k=1 column carries no
+      information the pass rate does not. (They can differ in the last bit of
+      floating point: pass@1 reaches c/n as 1 - (n-c)/n, this reaches it by
+      exact division.)
+    * pass^n is 1 exactly when c == n, so averaged over cells it is the fraction
+      of cells that passed every single run - `cells_all_pass` over `n_cells`
+      whenever the grid is complete. It only becomes an independent number for
+      k strictly inside (1, n).
+    """
+    if k > n:
+        return nan
+    return comb(c, k) / comb(n, k)
+
+
 def _cell_key(result) -> tuple:
     return (result["case_id"], result.get("version") or (result["model"], result["prompt"]))
+
+
+def _cell_counts(results) -> list[tuple[int, int]]:
+    """(scored runs, passes) per (case, configuration) cell - the (n, c) of each."""
+    grouped = defaultdict(list)
+    for result in scored(results):
+        grouped[_cell_key(result)].append(result["passed"])
+    return [(len(runs), sum(runs)) for runs in grouped.values()]
 
 
 def _cell_pass_estimates(results, k: int) -> list[float]:
@@ -90,17 +136,19 @@ def _cell_pass_estimates(results, k: int) -> list[float]:
     NaN entries mark cells with fewer than k runs. Kept in the list so callers
     can distinguish "no cell supports k" from "no cells at all".
     """
-    grouped = defaultdict(list)
-    for result in scored(results):
-        grouped[_cell_key(result)].append(result["passed"])
-    return [
-        pass_at_k_estimate(len(runs), sum(runs), k)
-        for runs in grouped.values()
-    ]
+    return [pass_at_k_estimate(n, c, k) for n, c in _cell_counts(results)]
+
+
+def _cell_pass_hat_estimates(results, k: int) -> list[float]:
+    """Per-cell pass^k estimates, with NaN on the same cells pass@k loses."""
+    return [pass_hat_k_estimate(n, c, k) for n, c in _cell_counts(results)]
 
 
 def pass_at_k_support(results, k: int) -> tuple[int, int]:
-    """(cells that can support pass@k, total cells).
+    """(cells that can support k attempts, total cells).
+
+    Covers pass^k as well as pass@k: both are undefined on exactly the cells
+    with fewer than k scored runs, so one support count describes both.
 
     Partial coverage means some cell has fewer than k scored runs - normally
     because generations or judge calls errored out and left the cell short.
@@ -120,6 +168,14 @@ def calculate_pass_at_k(results, k: int) -> float:
     with `pass_at_k_support` so a partial denominator is visible.
     """
     estimates = [est for est in _cell_pass_estimates(results, k) if not isnan(est)]
+    if not estimates:
+        return nan
+    return sum(estimates) / len(estimates)
+
+
+def calculate_pass_hat_k(results, k: int) -> float:
+    """Mean per-cell pass^k over the cells that can support k."""
+    estimates = [est for est in _cell_pass_hat_estimates(results, k) if not isnan(est)]
     if not estimates:
         return nan
     return sum(estimates) / len(estimates)

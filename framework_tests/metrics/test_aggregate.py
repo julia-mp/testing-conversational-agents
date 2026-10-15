@@ -503,3 +503,38 @@ def test_field_presence_agreement_uses_the_cells_own_shape() -> None:
 def test_field_presence_agreement_is_nan_without_a_shape() -> None:
     runs = [run(run_number=i) for i in (1, 2)]
     assert isnan(field_presence_agreement(runs, SHAPED_SPEC, "triage"))
+
+
+# pass^k alongside pass@k
+
+
+def test_cell_carries_both_k_metrics() -> None:
+    runs = [run(run_number=i, passed=p)
+            for i, p in enumerate([True, True, True, False, False], start=1)]
+    cell = cell_metrics(runs, None)
+    assert cell["pass_at_5"] == 1.0
+    assert cell["pass_hat_5"] == 0.0
+    assert cell["pass_hat_3"] == approx(1 / 10)
+    assert cell["pass_hat_1"] == approx(cell["pass_at_1"])
+
+
+def test_config_reliability_gap_opens_opposite_the_flakiness_gap() -> None:
+    flaky = [run(case_id="c1", run_number=i, passed=p)
+             for i, p in enumerate([True, True, True, False, False], start=1)]
+    config = config_table(flaky, cell_table(flaky, None))[0]
+    assert config["flakiness_gap"] == approx(0.4)
+    assert config["reliability_gap"] == approx(0.6)
+
+    clean = [run(case_id="c1", run_number=i) for i in range(1, 6)]
+    config = config_table(clean, cell_table(clean, None))[0]
+    assert config["flakiness_gap"] == 0.0
+    assert config["reliability_gap"] == 0.0
+
+
+def test_config_pass_hat_skips_short_cells_like_pass_at() -> None:
+    records = [run(case_id="c1", run_number=i) for i in range(1, 6)]
+    records += [run(case_id="c2", run_number=i) for i in (1, 2)]
+    config = config_table(records, cell_table(records, None))[0]
+    assert config["pass_hat_5"] == 1.0
+    assert config["pass_at_5_cells"] == 1
+    assert config["pass_at_5_unsupported_cells"] == 1

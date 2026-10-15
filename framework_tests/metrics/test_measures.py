@@ -177,8 +177,33 @@ def test_enum_is_none_when_field_missing_or_unrecognised() -> None:
     assert derive(record(response=unrecognised), SPEC)["enum_confidence"] is None
 
 
-def test_judge_slot_present_but_empty() -> None:
-    assert derive(record(), None)["judge_scores"] == {}
+def test_judge_slots_are_empty_without_judge_details() -> None:
+    measures = derive(record(), None)
+    assert measures["judge_scores"] == {"mcq": {}, "checkeval": {}}
+    assert measures["judge_misses"] == {
+        "mcq": [],
+        "checkeval": [],
+        "stepped_aside": [],
+    }
+
+
+def test_judge_rungs_are_extracted_nested() -> None:
+    measures = derive(
+        record(
+            judge_details={
+                "mcq": {
+                    "judge_model": "j",
+                    "questions": [
+                        {"id": "engagement", "ordinal": 2, "n_options": 5},
+                    ],
+                }
+            }
+        ),
+        None,
+    )
+    assert measures["judge_scores"]["mcq"] == {
+        "engagement": {"ordinal": 2, "n_options": 5}
+    }
 
 
 def test_add_measures_does_not_mutate_input() -> None:

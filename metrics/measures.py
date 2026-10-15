@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.sections import split_sections
+from metrics.judges import run_judge_measures
 from metrics.pricing import Pricing
 from models import MeasuresSpec, is_tool_error
 
@@ -169,8 +170,7 @@ def derive(
         **_truncation(record),
         **_outcome(record),
         **_cost(record, pricing),
-        # empty for now, waiting for the judges implementation
-        "judge_scores": {},
+        **run_judge_measures(record),
     }
     if spec is not None:
         measures.update(

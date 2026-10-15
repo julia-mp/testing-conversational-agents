@@ -10,8 +10,10 @@ from metrics.estimators import (
     calculate_pass_rate,
     calculate_warn_rate,
     is_scored,
+    calculate_pass_hat_k,
     pass_at_k_estimate,
     pass_at_k_support,
+    pass_hat_k_estimate,
 )
 
 
@@ -191,3 +193,86 @@ def test_rows_written_before_these_statuses_still_count_as_scored() -> None:
            "run_number": 1, "passed": True, "checks": {}}
     assert is_scored(row) is True
     assert calculate_pass_rate([row]) == approx(1.0)
+
+
+# pass^k
+
+
+def test_pass_hat_k_counts_all_pass_subsets() -> None:
+    assert pass_hat_k_estimate(5, 3, 3) == approx(1 / 10)
+    assert pass_hat_k_estimate(5, 4, 3) == approx(4 / 10)
+    assert pass_hat_k_estimate(5, 5, 3) == 1.0
+
+
+def test_pass_hat_k_is_zero_below_k_passes() -> None:
+    assert pass_hat_k_estimate(5, 2, 3) == 0.0
+    assert pass_hat_k_estimate(5, 0, 1) == 0.0
+
+
+def test_pass_hat_k_is_nan_when_k_exceeds_n() -> None:
+    assert isnan(pass_hat_k_estimate(3, 3, 5))
+    assert isnan(pass_hat_k_estimate(0, 0, 1))
+
+
+def test_pass_hat_1_is_the_same_quantity_as_pass_at_1() -> None:
+    for n in range(1, 8):
+        for c in range(n + 1):
+            assert pass_hat_k_estimate(n, c, 1) == approx(pass_at_k_estimate(n, c, 1))
+            assert pass_hat_k_estimate(n, c, 1) == approx(c / n)
+
+
+def test_pass_hat_falls_where_pass_at_climbs() -> None:
+    rows = make_rows({"c1": [True, True, True, False, False]})
+    assert calculate_pass_at_k(rows, 1) == approx(0.6)
+    assert calculate_pass_at_k(rows, 5) == 1.0
+    assert calculate_pass_hat_k(rows, 5) == 0.0
+
+
+def test_pass_hat_n_is_the_all_pass_cell_fraction() -> None:
+    rows = make_rows({
+        "c1": [True] * 5,
+        "c2": [True] * 5,
+        "c3": [True, True, True, True, False],
+        "c4": [False] * 5,
+    })
+    assert calculate_pass_hat_k(rows, 5) == approx(2 / 4)
+
+
+def test_pass_hat_separates_consistent_from_occasionally_right() -> None:
+    flaky = make_rows({
+        "c1": [True, True, True, False, False],
+        "c2": [True, True, True, False, False],
+        "c3": [True, True, True, False, False],
+        "c4": [True, True, True, False, False],
+    })
+    steady = make_rows({
+        "c1": [True] * 5,
+        "c2": [True] * 5,
+        "c3": [True, False, False, False, False],
+        "c4": [False, False, False, False, True],
+    })
+    assert calculate_pass_rate(flaky) == approx(calculate_pass_rate(steady))
+    assert calculate_pass_at_k(flaky, 5) == calculate_pass_at_k(steady, 5) == 1.0
+
+    assert calculate_pass_hat_k(flaky, 5) == 0.0
+    assert calculate_pass_hat_k(steady, 5) == approx(2 / 4)
+
+
+def test_pass_hat_k_skips_short_cells_rather_than_scoring_them() -> None:
+    rows = make_rows({"full": [True] * 5, "short": [True, True]})
+    assert calculate_pass_hat_k(rows, 5) == 1.0
+    assert pass_at_k_support(rows, 5) == (1, 2)
+
+
+def test_pass_hat_k_is_nan_when_no_cell_supports_k() -> None:
+    rows = make_rows({"c1": [True, True]})
+    assert isnan(calculate_pass_hat_k(rows, 5))
+
+
+def test_errored_runs_shrink_the_pass_hat_denominator() -> None:
+    rows = make_rows({"c1": [True, True, True]})
+    rows += [
+        {**rows[0], "run_number": 4, "passed": False, "status": "error"},
+        {**rows[0], "run_number": 5, "passed": False, "status": "no_response"},
+    ]
+    assert calculate_pass_hat_k(rows, 3) == 1.0

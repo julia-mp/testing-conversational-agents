@@ -35,14 +35,17 @@ from metrics.estimators import (
     calculate_truncation_rate,
     calculate_no_response_rate,
     calculate_pass_at_k,
+    calculate_pass_hat_k,
     calculate_pass_rate,
     calculate_warn_rate,
     nanmean,
     pass_at_k_estimate,
     pass_at_k_support,
+    pass_hat_k_estimate,
     scored,
     sd,
 )
+from metrics.judges import JudgeRubric, cell_judge_columns, config_judge_columns
 from models import MeasuresSpec
 
 # Identity and bookkeeping columns that are not measures.
@@ -192,6 +195,7 @@ def cell_metrics(
     spec: MeasuresSpec | None,
     semantic_stability: float = nan,
     code_stability: dict | None = None,
+    rubric: JudgeRubric | None = None,
 ) -> dict:
     """Aggregate one (version, case_id) cell.
 
@@ -235,8 +239,12 @@ def cell_metrics(
     if code_stability is not None:
         metrics.update(code_stability)
 
+    if rubric is not None:
+        metrics.update(cell_judge_columns(generated, rubric))
+
     for k in K_VALUES:
         metrics[f"pass_at_{k}"] = pass_at_k_estimate(n, c, k)
+        metrics[f"pass_hat_{k}"] = pass_hat_k_estimate(n, c, k)
 
     for key in _numeric_keys(generated):
         values = [run[key] for run in generated]
@@ -271,6 +279,7 @@ def cell_table(
     spec: MeasuresSpec | None,
     semantic_stability: dict[tuple[str, str], float] | None = None,
     code_stability: dict[tuple[str, str], dict] | None = None,
+    rubric: JudgeRubric | None = None,
 ) -> list[dict]:
     """Both stability arguments map (version, case_id) to the cell's score.
 
@@ -288,6 +297,7 @@ def cell_table(
             spec,
             stability.get(key, nan),
             None if code_stability is None else code_stability.get(key, {}),
+            rubric,
         )
         for key, runs in sorted(grouped.items())
     ]
@@ -315,7 +325,9 @@ def _inventory(records: list[dict], list_key: str) -> dict:
     }
 
 
-def config_metrics(records: list[dict], cells: list[dict]) -> dict:
+def config_metrics(
+    records: list[dict], cells: list[dict], rubric: JudgeRubric | None = None
+) -> dict:
     """Aggregate one version across all its cells."""
     first = records[0]
     metrics = {
@@ -336,12 +348,17 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     for k in K_VALUES:
         supported, total = pass_at_k_support(records, k)
         metrics[f"pass_at_{k}"] = calculate_pass_at_k(records, k)
+        metrics[f"pass_hat_{k}"] = calculate_pass_hat_k(records, k)
         metrics[f"pass_at_{k}_cells"] = supported
         if supported != total:
             metrics[f"pass_at_{k}_unsupported_cells"] = total - supported
 
     # Flakiness: how much of the pass@5 ceiling is unreachable in one attempt.
     metrics["flakiness_gap"] = metrics[f"pass_at_{K_VALUES[-1]}"] - metrics["pass_at_1"]
+
+    metrics["reliability_gap"] = (
+        metrics["pass_at_1"] - metrics[f"pass_hat_{K_VALUES[-1]}"]
+    )
 
     consistency = Counter(cell["outcome_consistency"] for cell in cells)
     for label in ("all_pass", "all_fail", "mixed", "no_verdict"):
@@ -377,10 +394,15 @@ def config_metrics(records: list[dict], cells: list[dict]) -> dict:
     if costs and len(costs) == len(records):
         metrics["cost_usd_total"] = sum(costs)
 
+    if rubric is not None:
+        metrics.update(config_judge_columns(cells, rubric))
+
     return metrics
 
 
-def config_table(records: list[dict], cells: list[dict]) -> list[dict]:
+def config_table(
+    records: list[dict], cells: list[dict], rubric: JudgeRubric | None = None
+) -> list[dict]:
     by_version: dict[str, list[dict]] = defaultdict(list)
     for record in records:
         by_version[record["version"]].append(record)
@@ -388,7 +410,7 @@ def config_table(records: list[dict], cells: list[dict]) -> list[dict]:
     for cell in cells:
         cells_by_version[cell["version"]].append(cell)
     return [
-        config_metrics(rows, cells_by_version[version])
+        config_metrics(rows, cells_by_version[version], rubric)
         for version, rows in sorted(by_version.items())
     ]
 

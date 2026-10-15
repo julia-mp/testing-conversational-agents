@@ -27,6 +27,11 @@ from metrics.aggregate import (
 )
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
+from metrics.judges import (
+    judge_breakdown,
+    load_judge_rubric,
+    rubric_mismatches,
+)
 from metrics.measures import add_measures
 from metrics.output import build_meta, write_csv, write_json, write_jsonl
 from metrics.pricing import load_pricing
@@ -86,16 +91,25 @@ def main() -> None:
     args = parse_args()
     config = load_metrics_config(args.experiment, args.config)
     spec = load_measures_spec(config.agent)
+    rubric = load_judge_rubric(config.agent)
 
     print(f"[metrics] experiment={config.name} agent={config.agent}")
     print(f"[metrics] raw={config.raw}")
     print(f"[metrics] processed={config.processed}")
     print(f"[metrics] measures_spec={'yes' if spec else 'none'}")
+    print(
+        f"[metrics] judge rubric: {len(rubric.mcq)} mcq question(s), "
+        f"{len(rubric.drift_ids)} drift channel(s)"
+        + (f" ({', '.join(rubric.drift_ids)})" if rubric.drift_ids else "")
+    )
 
     pricing = load_pricing()
     records = add_measures(
         load_run_records(config, allow_incomplete=args.allow_incomplete), spec, pricing
     )
+
+    for problem in rubric_mismatches(records, rubric):
+        print(f"[metrics][warn] judge rubric moved since these runs: {problem}")
 
     unpriced = pricing.unpriced({record["model"] for record in records})
     if unpriced:
@@ -114,8 +128,8 @@ def main() -> None:
         print("[metrics] comparing generated code structurally (AST)")
         code_stability = cell_code_stability(records)
 
-    cells = cell_table(records, spec, stability, code_stability)
-    configs = config_table(records, cells)
+    cells = cell_table(records, spec, stability, code_stability, rubric)
+    configs = config_table(records, cells, rubric)
     cases = case_table(records, cells)
 
     checks = check_inventory(records)
@@ -127,6 +141,7 @@ def main() -> None:
     write_csv(out_dir / "cases.csv", cases)
     write_json(out_dir / "breakdowns.json", breakdowns(records, spec))
     write_json(out_dir / "checks.json", checks)
+    write_json(out_dir / "judges.json", judge_breakdown(records, rubric))
     write_json(
         out_dir / "_meta.json",
         build_meta(

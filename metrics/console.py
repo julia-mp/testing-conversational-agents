@@ -14,6 +14,7 @@ from metrics.estimators import (
     calculate_error_rate,
     calculate_no_response_rate,
     calculate_pass_at_k,
+    calculate_pass_hat_k,
     calculate_pass_rate,
     calculate_warn_rate,
     pass_at_k_support,
@@ -22,10 +23,11 @@ from metrics.estimators import (
 
 
 def _pass_at_k_block(group) -> dict:
-    """pass@k for every k, plus the cell coverage behind those numbers."""
+    """pass@k and pass^k for every k, plus the cell coverage behind them."""
     supported = {k: pass_at_k_support(group, k)[0] for k in K_VALUES}
     return {
         **{f"pass_at_{k}": calculate_pass_at_k(group, k) for k in K_VALUES},
+        **{f"pass_hat_{k}": calculate_pass_hat_k(group, k) for k in K_VALUES},
         "pass_at_k_cells": supported,
         "cells": len(_cell_pass_estimates(group, K_VALUES[0])),
     }
