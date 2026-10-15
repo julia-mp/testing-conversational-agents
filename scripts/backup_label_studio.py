@@ -3,6 +3,10 @@
 The server's SQLite file is the only copy of the human labels. Each run saves
 one timestamped folder with a full JSON export per project, and never
 overwrites an earlier one. Needs LABEL_STUDIO_URL and LABEL_STUDIO_API_KEY.
+
+Backups are committed, so annotator emails are replaced by their numeric user
+id before saving. Label Studio writes them only into each task's drafts, as
+`user` and `created_username` ("email, id"); annotations already carry the id.
 """
 
 import argparse
@@ -17,6 +21,13 @@ BACKUP_DIR = EXPORT_DIR / "backups"
 
 def count_annotations(tasks: list[dict]) -> int:
     return sum(len(task.get("annotations", [])) for task in tasks)
+
+
+def strip_emails(tasks: list[dict]) -> None:
+    for task in tasks:
+        for draft in task.get("drafts", []):
+            user_id = int(draft["created_username"].rsplit(", ", 1)[1])
+            draft["user"] = draft["created_username"] = user_id
 
 
 def previous_counts(out_dir: Path) -> dict[str, int]:
@@ -47,6 +58,7 @@ def main() -> None:
         tasks = client.call(
             "GET", f"/api/projects/{project['id']}/export?exportType=JSON&download_all_tasks=true"
         )
+        strip_emails(tasks)
         name = f"project_{project['id']}.json"
         (run_dir / name).write_text(json.dumps(tasks, ensure_ascii=False), encoding="utf-8")
         annotations = count_annotations(tasks)

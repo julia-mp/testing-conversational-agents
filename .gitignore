@@ -222,3 +222,6 @@ storage/embeddings/
 
 storage/*
 !storage/consolidated/
+!storage/label_studio/
+storage/label_studio/*
+!storage/label_studio/backups/
