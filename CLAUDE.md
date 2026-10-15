@@ -90,11 +90,43 @@ The goal is not to answer "which prompt is best?" but rather "can the framework 
 
 Execution Strategy
 
-Each configuration is executed 5 times initially.
+Each configuration is executed 3 times per case in the main experiment. The
+pilot ran 5.
 
-A pilot variance analysis is performed before the main experiment.
+The choice is justified by cost plus a sensitivity analysis of the pilot
+(`scripts/subsampling_analysis.py`, outputs in `storage/metrics/subsampling/`),
+which re-analyses the n=5 pilot with 3 of 5 runs per cell:
 
-If variance is high, only specific configurations may receive additional runs.
+- The errors n=3 introduces are conservative: borderline separations are lost
+  and close orderings become ties, but no significant result ever pointed the
+  opposite way.
+- Pass/fail comparisons were limited by the number of cases, not runs: with
+  9-12 pilot cases most model pairs could not reach p < 0.05 even at n=5. The
+  main suite is larger, which helps more than runs 4-5 would.
+- Drift measures barely move: run-to-run variation is 12-28% of their variance,
+  so the standard error grows 1-3% at n=3.
+
+Limits to state alongside it: the pilot used models that are not in the main
+grid and baseline prompts only, so every gap it measured is a model gap; and
+intra-version stability (3 pairs per cell instead of 10) was not part of the
+analysis.
+
+Additional runs for specific configurations are still allowed, but only by a
+rule fixed before looking at results and applied to whole configurations -
+never to individual cells picked by their outcomes.
+
+One top-up is pre-declared and optional: if budget remains, all configurations
+of `incident_investigator`, of `ledgercore`, or of both go to n=5 (runs 4-5
+added to every cell of that agent). On the pilot these are the two agents where
+most pass/fail variance is run-to-run (68% and 65%, against 32% on prisma), so
+they lose the most precision at n=3 - a standard error about 11% larger,
+against 4% on prisma. Which of the two is topped up depends on budget alone,
+not on the n=3 results, and an agent is topped up whole or not at all.
+
+A topped-up agent reports pass^3 as an independent column as well as pass^2.
+Its within-agent comparisons use all 5 runs; any comparison across agents
+(the deterministic drift measures) uses runs 1-3 only, so that stability is
+computed over the same number of pairs everywhere.
 
 Framework Architecture
 
@@ -140,7 +172,40 @@ Primary metrics:
 
 - Pass Rate
 - Pass@k using the Chen et al. estimator (`metrics/estimators.py`)
+- Pass^k, the probability that ALL k attempts pass (tau-bench style), estimated
+  as `C(c, k) / C(n, k)` - the counting complement of pass@k, in the same module
 - Tool-call correctness
+
+Pass@k and pass^k are reported together and bracket a configuration from
+opposite sides: pass@k is how good the agent can be, pass^k is how reliable it
+is. A deployed agent is judged on the second, so pass^k is the metric to lead
+with when the two disagree - and they do disagree. On the prisma pilot (n=5)
+the best configuration by pass rate is only third by pass^5, because the one it
+loses to never varies within a cell.
+
+Two degeneracies to respect when reporting pass^k, both documented in
+`pass_hat_k_estimate`:
+
+- pass^1 is the same quantity as pass@1 (c/n), so the k=1 column adds nothing.
+- pass^n is 1 exactly when a cell never failed, so at k=n it equals the
+  all-pass cell fraction already reported as `cells_all_pass / n_cells`.
+
+With n=3 runs that leaves pass^2 as the only independently informative column:
+k=1 is the pass rate and k=3 is the all-pass cell fraction. Pass^3 is still
+worth printing - it states the reliability reading directly rather than leaving
+it to be inferred from a cell count - but it must not be presented as a second,
+independent piece of evidence.
+
+Resolution is coarse at n=3 and claims must respect it. A cell's pass^2 takes
+only three values (0, 1/3, 1), and on the pilot the config-level estimate at
+n=3 scattered around its n=5 value with an SD of 0.03-0.04 for pass^2 and
+0.04-0.06 for pass^3 (up to 0.09 for a single configuration). Configurations
+whose pass^k differs by less than about 0.05-0.09 are reported as
+indistinguishable, not ranked.
+
+Config level also carries `reliability_gap` (pass@1 - pass^k_max) next to the
+existing `flakiness_gap` (pass@k_max - pass@1). The two open on opposite sides
+of pass@1 and a configuration can have a wide one and a narrow other.
 
 Semantic similarity is NOT a functional metric: there is no reference-similarity
 oracle. Embedding similarity is used only for behavioral drift.
