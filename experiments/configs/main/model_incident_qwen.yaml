@@ -1,0 +1,12 @@
+name: model_incident_qwen
+
+# The Qwen half of model_incident, run separately once the Qwen host is decided.
+# Same cases and runs_per_case as model_incident; consolidated together.
+versions:
+  - ii_baseline_qwen38_a95b
+  - ii_baseline_qwen38_27b
+
+# empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 3

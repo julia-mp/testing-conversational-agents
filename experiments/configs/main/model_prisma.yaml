@@ -5,10 +5,8 @@ versions:
   - pr_baseline_haiku45
   - pr_baseline_gpt6_sol
   - pr_baseline_gpt6_luna
-  - pr_baseline_qwen38_a95b
-  - pr_baseline_qwen38_27b
 
-# DRAFT: empty runs the agent's whole suite
+# empty runs the agent's whole suite
 cases: []
 
-runs_per_case: 5
+runs_per_case: 3

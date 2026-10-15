@@ -1,0 +1,12 @@
+name: model_ledgercore_qwen
+
+# The Qwen half of model_ledgercore, run separately once the Qwen host is decided.
+# Same cases and runs_per_case as model_ledgercore; consolidated together.
+versions:
+  - lc_baseline_qwen38_a95b
+  - lc_baseline_qwen38_27b
+
+# empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 3

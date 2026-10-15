@@ -8,7 +8,7 @@ versions:
   - pr_house_voice_sonnet5
   - pr_house_voice_gpt6_sol
 
-# DRAFT: empty runs the agent's whole suite
+# empty runs the agent's whole suite
 cases: []
 
-runs_per_case: 5
+runs_per_case: 3

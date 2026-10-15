@@ -6,7 +6,7 @@ versions:
   - lc_explanation_contract_sonnet5
   - lc_explanation_contract_gpt6_sol
 
-# DRAFT: empty runs the agent's whole suite
+# empty runs the agent's whole suite
 cases: []
 
-runs_per_case: 5
+runs_per_case: 3
