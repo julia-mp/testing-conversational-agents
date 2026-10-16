@@ -14,10 +14,12 @@ grids:
     - QWEN38_A95B
     - QWEN38_27B
 
-  # Prompt experiment: every prompt version runs on these two only
+  # Prompt experiment: every prompt version runs on these two only. One strong
+  # and one small model from different families; prompts are compared within
+  # each model, never across the two
   ANCHORS:
     - SONNET5
-    - GPT6_SOL
+    - GPT6_LUNA
 
   # F1 baseline pilot, kept so the stored pilot results stay traceable.
   PILOT:

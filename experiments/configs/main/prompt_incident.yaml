@@ -2,9 +2,9 @@ name: prompt_incident
 
 versions:
   - ii_budget_sonnet5
-  - ii_budget_gpt6_sol
+  - ii_budget_gpt6_luna
   - ii_procedure_sonnet5
-  - ii_procedure_gpt6_sol
+  - ii_procedure_gpt6_luna
 
 # empty runs the agent's whole suite
 cases: []

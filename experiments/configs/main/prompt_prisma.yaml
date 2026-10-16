@@ -2,11 +2,11 @@ name: prompt_prisma
 
 versions:
   - pr_brevity_pass_sonnet5
-  - pr_brevity_pass_gpt6_sol
+  - pr_brevity_pass_gpt6_luna
   - pr_engagement_push_sonnet5
-  - pr_engagement_push_gpt6_sol
+  - pr_engagement_push_gpt6_luna
   - pr_house_voice_sonnet5
-  - pr_house_voice_gpt6_sol
+  - pr_house_voice_gpt6_luna
 
 # empty runs the agent's whole suite
 cases: []
