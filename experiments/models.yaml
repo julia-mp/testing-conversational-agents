@@ -8,7 +8,7 @@
 grids:
   GRID:
     - SONNET5
-    - HAIKU45
+    - HAIKU55
     - GPT6_SOL
     - GPT6_LUNA
     - QWEN38_A95B
@@ -34,6 +34,10 @@ models:
   SONNET5:
     provider: anthropic
     model: anthropic/claude-sonnet-5
+
+  HAIKU55:
+    provider: anthropic
+    model: anthropic/claude-haiku-5-5
 
   HAIKU45:
     provider: anthropic

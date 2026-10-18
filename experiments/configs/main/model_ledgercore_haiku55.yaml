@@ -1,0 +1,9 @@
+name: model_ledgercore_haiku55
+
+versions:
+  - lc_baseline_haiku55
+
+# empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 3

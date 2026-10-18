@@ -1,0 +1,9 @@
+name: model_prisma_haiku55
+
+versions:
+  - pr_baseline_haiku55
+
+# empty runs the agent's whole suite
+cases: []
+
+runs_per_case: 3

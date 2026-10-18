@@ -2,7 +2,7 @@ name: model_incident
 
 versions:
   - ii_baseline_sonnet5
-  - ii_baseline_haiku45
+  - ii_baseline_haiku55
   - ii_baseline_gpt6_sol
   - ii_baseline_gpt6_luna
 
