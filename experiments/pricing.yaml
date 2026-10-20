@@ -53,11 +53,11 @@ models:
     input_per_mtok: 1.50
     output_per_mtok: 9.00
 
-  # qwen (open weights, Alibaba DashScope)
-  qwen3.8-2.4t-a95b:
+  # qwen (open weights, OpenRouter pinned hosts)
+  qwen3.8-2.4t-a95b:  # Together
     input_per_mtok: 2.00
     output_per_mtok: 6.00
 
-  qwen3.8-27b:
-    input_per_mtok: 0.42
-    output_per_mtok: 2.55
+  qwen3.8-27b:  # Cerebras
+    input_per_mtok: 0.99
+    output_per_mtok: 1.49

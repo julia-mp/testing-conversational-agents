@@ -51,13 +51,19 @@ models:
     provider: openai
     model: openai/gpt-6-luna
 
+  # Qwen goes through OpenRouter, pinned to one backend with fallbacks off so
+  # every cell is served by the same host and weights
   QWEN38_A95B:
-    provider: dashscope
-    model: dashscope/qwen3.8-2.4t-a95b
+    provider: openrouter
+    model: openrouter/qwen/qwen3.8-2.4t-a95b
+    extra_body:
+      provider: {order: [together], allow_fallbacks: false}
 
   QWEN38_27B:
-    provider: dashscope
-    model: dashscope/qwen3.8-27b
+    provider: openrouter
+    model: openrouter/qwen/qwen3.8-27b
+    extra_body:
+      provider: {order: [cerebras], allow_fallbacks: false}
 
   # f1 pilot
 
