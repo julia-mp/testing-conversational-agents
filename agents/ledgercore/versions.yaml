@@ -3,7 +3,7 @@
 # the named grids resolve against experiments/models.yaml. A prompt is a bare
 # string to run over the spec-level grid, or a mapping to override its models.
 prefix: lc
-generation: {max_tokens: 8000}
+generation: {max_tokens: 32000}
 models: GRID
 
 prompts:

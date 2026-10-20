@@ -2,7 +2,7 @@
 # Each name is derived as {prefix}_{prompt}_{model_tag.lower()}; model tags and
 # the named grids resolve against experiments/models.yaml.
 prefix: pr
-generation: {max_tokens: 8000}
+generation: {max_tokens: 32000}
 models: GRID
 
 prompts:
