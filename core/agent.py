@@ -51,5 +51,6 @@ class TextAgent:
             model=version.model,
             temperature=version.generation.temperature,
             max_tokens=version.generation.max_tokens,
+            extra_body=version.extra_body,
             conversation_history=history,
         )

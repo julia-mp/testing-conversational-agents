@@ -151,3 +151,43 @@ def test_other_providers_are_not_streamed(monkeypatch):
     monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
     LiteLLMClient().generate(system_prompt="s", user_message="u", model="anthropic/claude-sonnet-5")
     assert "stream" not in seen
+
+
+@pytest.mark.parametrize(
+    "model, streamed",
+    [
+        ("dashscope/qwen3.8-27b", True),
+        ("openrouter/qwen/qwen3.8-27b", True),
+        ("openrouter/openai/gpt-6-sol", False),
+        ("anthropic/claude-sonnet-5", False),
+    ],
+)
+def test_qwen_is_streamed_on_every_provider(model, streamed):
+    assert client_module._streams(model) is streamed
+
+
+def test_extra_body_is_sent_with_every_call(monkeypatch):
+    sent = []
+
+    def fake_completion(**kwargs):
+        sent.append(kwargs)
+        return _response(content="done")
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    pin = {"provider": {"order": ["alibaba"], "allow_fallbacks": False}}
+    LiteLLMClient().generate(
+        system_prompt="s", user_message="u", model="anthropic/claude-sonnet-5", extra_body=pin
+    )
+    assert sent[0]["extra_body"] == pin
+
+
+def test_no_extra_body_when_unset(monkeypatch):
+    seen = {}
+
+    def fake_completion(**kwargs):
+        seen.update(kwargs)
+        return _response(content="done")
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    LiteLLMClient().generate(system_prompt="s", user_message="u", model="anthropic/claude-sonnet-5")
+    assert "extra_body" not in seen

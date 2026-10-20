@@ -82,6 +82,7 @@ def load_agent_version(name: str) -> AgentVersion:
             if model_tag not in models:
                 raise ValueError(f"Model tag '{model_tag}' not found in models.yaml")
             entry["model"] = models[model_tag]["model"]
+            entry["extra_body"] = models[model_tag].get("extra_body")
             return AgentVersion(**entry)
     raise ValueError(f"Version '{name}' not found in any agent versions.yaml")
 

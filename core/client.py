@@ -49,11 +49,11 @@ def _route(model: str) -> str:
 
 
 def _streams(model: str) -> bool:
-    return model.startswith("dashscope/")
+    return model.startswith(("dashscope/", "openrouter/qwen/"))
 
 
 def _complete(**kwargs: Any) -> Any:
-    """One provider call. Qwen on DashScope is streamed and reassembled into the
+    """One provider call. Qwen (DashScope or OpenRouter) is streamed and reassembled into the
     same response object: its thinking can run for many minutes before the first
     answer token, and a non-streaming call sends nothing back until the end, so
     the whole reasoning time counted against COMPLETION_TIMEOUT_S and long calls
@@ -101,6 +101,7 @@ class LiteLLMClient:
         tools: Optional[list] = None,
         tool_dispatcher: Optional[Callable[[str, dict], Any]] = None,
         max_tool_steps: int = 40,
+        extra_body: Optional[dict] = None,
     ) -> AgentResponse:
         """
         Call the LLM and return a structured response model.
@@ -110,6 +111,9 @@ class LiteLLMClient:
         requests is dispatched via `tool_dispatcher(name, arguments) -> result`,
         the result is fed back, and every call is recorded in
         `AgentResponse.tool_calls`. Without tools, behaviour is single-shot.
+
+        `extra_body` is sent verbatim with every call (models.yaml carries it,
+        e.g. OpenRouter provider pinning).
         """
         messages = [_system_message(system_prompt, model)]
 
@@ -140,6 +144,8 @@ class LiteLLMClient:
                 # Sent only when a caller sets one; a model that rejects it 400s
                 if temperature is not None:
                     completion_kwargs["temperature"] = temperature
+                if extra_body:
+                    completion_kwargs["extra_body"] = extra_body
                 if use_tools:
                     completion_kwargs["tools"] = tools
                     completion_kwargs["tool_choice"] = "auto"
@@ -220,6 +226,8 @@ class LiteLLMClient:
                     }
                     if temperature is not None:
                         completion_kwargs["temperature"] = temperature
+                    if extra_body:
+                        completion_kwargs["extra_body"] = extra_body
                     try:
                         response = _complete(**completion_kwargs)
                     except Exception as e:

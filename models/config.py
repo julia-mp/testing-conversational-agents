@@ -17,6 +17,9 @@ class AgentVersion(BaseModel):
     model: str
     prompt: str
     generation: GenerationConfig = GenerationConfig()
+    # Provider routing from models.yaml (e.g. OpenRouter provider pinning).
+    # Part of the model's definition, not a generation setting.
+    extra_body: dict | None = None
 
 
 class Cell(BaseModel):
