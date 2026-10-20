@@ -60,7 +60,8 @@ def main() -> None:
         )
         strip_emails(tasks)
         name = f"project_{project['id']}.json"
-        (run_dir / name).write_text(json.dumps(tasks, ensure_ascii=False), encoding="utf-8")
+        (run_dir / name).write_text(json.dumps(tasks, ensure_ascii=False, indent=1),
+                                    encoding="utf-8")
         annotations = count_annotations(tasks)
         print(f"{project['title']}: {len(tasks)} tasks, {annotations} annotations")
         if annotations < before.get(name, 0):
