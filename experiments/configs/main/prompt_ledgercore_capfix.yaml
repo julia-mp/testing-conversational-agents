@@ -1,0 +1,10 @@
+name: prompt_ledgercore_capfix
+
+# Regenerates, at max_tokens=32000, a cell whose 8000-token run returned no text.
+versions:
+  - lc_explanation_contract_sonnet5
+
+cases:
+  - lc_606
+
+runs_per_case: 3

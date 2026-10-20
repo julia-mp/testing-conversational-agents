@@ -1,0 +1,14 @@
+name: model_ledgercore_qwen_ratefix
+
+# Regenerates the 27B cells of model_ledgercore_qwen_20261019_204433 that lost
+# runs to OpenRouter 429s ("rate-limited upstream"), a transport failure
+# unrelated to the model's output
+versions:
+  - lc_baseline_qwen38_27b
+
+cases:
+  - lc_302
+  - lc_303
+  - lc_401
+
+runs_per_case: 3

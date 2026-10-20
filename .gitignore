@@ -222,6 +222,17 @@ storage/embeddings/
 
 storage/*
 !storage/consolidated/
+# Only the main experiment (model_* and prompt_* configs) is tracked in raw/
+# and processed/; calibration, pilot and dev runs stay local
+!storage/raw/
+storage/raw/*
+!storage/raw/model_*
+!storage/raw/prompt_*
+!storage/raw/superseded/
+!storage/processed/
+storage/processed/*
+!storage/processed/model_*
+!storage/processed/prompt_*
 !storage/label_studio/
 storage/label_studio/*
 !storage/label_studio/backups/
