@@ -270,8 +270,11 @@ not against a threshold, so there is no threshold to calibrate.
 Plan:
 
 - One dataset per agent, not per judge. An annotator reads an output once and
-  answers every criterion that applies to it; agreement is computed per
-  criterion.
+  answers every criterion that applies to it.
+- Calibration is per judge, not per criterion: each agent has a `checkeval`
+  judge and an `mcq` judge, and each judge is calibrated, validated and
+  trusted (or not) as a unit, with agreement pooled over the criteria it asks.
+  A criterion used by a single case is fine.
 - 5 annotators per dataset
 - Label Studio for data collection
 - Separate calibration/validation split for thesis-grade judge validation

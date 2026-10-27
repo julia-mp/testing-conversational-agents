@@ -176,7 +176,7 @@
     "id": 26,
     "user": 1,
     "created_username": 1,
-    "created_ago": "1 week, 6 days",
+    "created_ago": "2 weeks",
     "result": [],
     "lead_time": 895.103,
     "was_postponed": true,
@@ -2176,7 +2176,7 @@
     "id": 66,
     "user": 6,
     "created_username": 6,
-    "created_ago": "1 week",
+    "created_ago": "1 week, 1 day",
     "result": [],
     "lead_time": 4.418,
     "was_postponed": true,
@@ -7903,13 +7903,10 @@
  },
  {
   "id": 464,
-  "annotations": [],
-  "drafts": [
+  "annotations": [
    {
-    "id": 260,
-    "user": 2,
-    "created_username": 2,
-    "created_ago": "0 minutes",
+    "id": 309,
+    "completed_by": 2,
     "result": [
      {
       "value": {
@@ -7926,25 +7923,73 @@
      {
       "value": {
        "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "jsK-uQTsdQ",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
         "yes"
        ]
       },
-      "id": "40wFwmw2R0",
+      "id": "EqtCdAdBC2",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "2pkg3rlgAA",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "--wyVC2blx",
       "from_name": "general_confidence_consistent_0",
       "to_name": "text_general_confidence_consistent_0",
       "type": "choices",
       "origin": "manual"
      }
     ],
-    "lead_time": 54.546,
-    "was_postponed": false,
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T13:07:59.650020Z",
+    "updated_at": "2026-10-22T13:07:59.650035Z",
+    "draft_created_at": "2026-10-22T13:04:45.771201Z",
+    "lead_time": 234.566,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "04796629-5fe2-483e-89d4-030d364495a5",
     "import_id": null,
-    "created_at": "2026-10-22T13:04:45.771201Z",
-    "updated_at": "2026-10-22T13:04:59.642689Z",
+    "last_action": null,
+    "bulk_created": false,
     "task": 464,
-    "annotation": null
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
    }
   ],
+  "drafts": [],
   "predictions": [],
   "data": {
    "item_id": "b3cc01910d",
@@ -7991,22 +8036,107 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517474Z",
-  "updated_at": "2026-10-08T22:28:46.981553Z",
+  "updated_at": "2026-10-22T13:07:59.718091Z",
   "allow_skip": true,
   "inner_id": 46,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 465,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 310,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wpwiwL1gqn",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "4g3-7DtXi2",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "joEP8pWFVU",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "mSxgPoXb2C",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "Otqe7XeDRO",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T13:08:49.477046Z",
+    "updated_at": "2026-10-22T13:08:49.477073Z",
+    "draft_created_at": "2026-10-22T13:08:17.812062Z",
+    "lead_time": 49.114,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "5c6ae97e-c7da-4c74-806b-16b3a47f1175",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 465,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8054,22 +8184,107 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517563Z",
-  "updated_at": "2026-10-08T22:28:47.387411Z",
+  "updated_at": "2026-10-22T13:08:49.548033Z",
   "allow_skip": true,
   "inner_id": 47,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 466,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 311,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "5utGlnoost",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "hUe_GVd5rC",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "H3umddiyGw",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "CDHgnwo-z2",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "8z-87II1aS",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T13:13:56.625063Z",
+    "updated_at": "2026-10-22T13:13:56.625083Z",
+    "draft_created_at": null,
+    "lead_time": 306.507,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "ce3b1686-36c3-4ace-849d-298cf5280382",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 466,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8117,22 +8332,107 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517664Z",
-  "updated_at": "2026-10-08T22:28:47.704250Z",
+  "updated_at": "2026-10-22T13:13:56.694463Z",
   "allow_skip": true,
   "inner_id": 48,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 467,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 312,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "45z7ZjGJc_",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zc42RYSSzW",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "cnR3SdwH9l",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pbk2HdAFSO",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zu9kspJ8sF",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T13:19:39.643978Z",
+    "updated_at": "2026-10-22T13:19:39.643992Z",
+    "draft_created_at": "2026-10-22T13:19:37.976238Z",
+    "lead_time": 342.407,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "37b09f42-7074-4faf-a5a4-916b4851c40a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 467,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8180,22 +8480,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517765Z",
-  "updated_at": "2026-10-08T22:28:48.108023Z",
+  "updated_at": "2026-10-22T13:19:39.710416Z",
   "allow_skip": true,
   "inner_id": 49,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 468,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 313,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "fN6Gpogd47",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "MORNpEYSTe",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:07:59.442051Z",
+    "updated_at": "2026-10-22T15:07:59.442064Z",
+    "draft_created_at": "2026-10-22T15:07:53.991290Z",
+    "lead_time": 82.564,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "13da18a5-8693-4c3d-84a2-b03f8d505f57",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 468,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8228,22 +8577,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517860Z",
-  "updated_at": "2026-10-08T13:52:36.517870Z",
+  "updated_at": "2026-10-22T15:07:59.507774Z",
   "allow_skip": true,
   "inner_id": 50,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 469,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 314,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Gu58ftP2M3",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "aZ9cpirbzI",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:09:15.648597Z",
+    "updated_at": "2026-10-22T15:09:15.648610Z",
+    "draft_created_at": "2026-10-22T15:09:03.232129Z",
+    "lead_time": 75.614,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "471b4ee5-04bc-466d-a40d-065832c39b6b",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 469,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8276,22 +8674,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.517934Z",
-  "updated_at": "2026-10-08T13:52:36.517942Z",
+  "updated_at": "2026-10-22T15:09:15.716356Z",
   "allow_skip": true,
   "inner_id": 51,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 470,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 315,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "uoebixIh9a",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "tcQZSt_S48",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:10:52.899221Z",
+    "updated_at": "2026-10-22T15:10:52.899235Z",
+    "draft_created_at": null,
+    "lead_time": 96.662,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "a9d06a33-cd33-4655-ab6f-4003a2d0c3ab",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 470,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8324,22 +8771,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.518010Z",
-  "updated_at": "2026-10-08T13:52:36.518018Z",
+  "updated_at": "2026-10-22T15:10:52.965517Z",
   "allow_skip": true,
   "inner_id": 52,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 471,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 316,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "m0Oe4B_wtZ",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "CPwIfAx23U",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:11:53.872280Z",
+    "updated_at": "2026-10-22T15:11:53.872298Z",
+    "draft_created_at": null,
+    "lead_time": 60.332,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "fd521c55-74fa-4076-83c6-5e1991d10de2",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 471,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8372,22 +8868,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.521995Z",
-  "updated_at": "2026-10-08T13:52:36.522010Z",
+  "updated_at": "2026-10-22T15:11:53.939429Z",
   "allow_skip": true,
   "inner_id": 53,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 472,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 317,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ot3Um1xGpc",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "xeoklENx1o",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:12:17.475748Z",
+    "updated_at": "2026-10-22T15:12:17.475762Z",
+    "draft_created_at": null,
+    "lead_time": 23.022,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "befa7b8c-fd9b-4ec6-b622-81adc43b23bc",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 472,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8420,22 +8965,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522093Z",
-  "updated_at": "2026-10-08T13:52:36.522103Z",
+  "updated_at": "2026-10-22T15:12:17.587949Z",
   "allow_skip": true,
   "inner_id": 54,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 473,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 318,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "2VVY4_6ZZG",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "5nThjEBDtx",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:12:38.855300Z",
+    "updated_at": "2026-10-22T15:12:38.855314Z",
+    "draft_created_at": null,
+    "lead_time": 20.723,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "2525ebc4-2cd3-476e-a296-b1532e437872",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 473,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8468,22 +9062,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522165Z",
-  "updated_at": "2026-10-08T13:52:36.522174Z",
+  "updated_at": "2026-10-22T15:12:38.922486Z",
   "allow_skip": true,
   "inner_id": 55,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 474,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 319,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "tni2zzQF5f",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "l-oE6N5OUP",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:12:54.174578Z",
+    "updated_at": "2026-10-22T15:12:54.174593Z",
+    "draft_created_at": null,
+    "lead_time": 14.726,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "e672daf4-4d81-424b-b0a4-88830c0c95db",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 474,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8516,22 +9159,71 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522233Z",
-  "updated_at": "2026-10-08T13:52:36.522241Z",
+  "updated_at": "2026-10-22T15:12:54.241063Z",
   "allow_skip": true,
   "inner_id": 56,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 475,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 320,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "0DshvT8u8X",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "1nH-v485rr",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:13:23.435800Z",
+    "updated_at": "2026-10-22T15:13:23.435822Z",
+    "draft_created_at": null,
+    "lead_time": 28.675,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "de7312b2-0f27-4008-bd6d-ef6e1a0a98b6",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 475,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8564,22 +9256,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522312Z",
-  "updated_at": "2026-10-08T13:52:36.522320Z",
+  "updated_at": "2026-10-22T15:13:23.518580Z",
   "allow_skip": true,
   "inner_id": 57,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 476,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 321,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "rwlfAOFRQs",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "SXiYc2xijW",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Aq7xYd9nUZ",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "9QbUkxDEGX",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:22:16.191612Z",
+    "updated_at": "2026-10-22T15:22:16.191626Z",
+    "draft_created_at": null,
+    "lead_time": 532.046,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "d81487ee-fd53-42d0-b4b4-6a18371ba30f",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 476,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8622,22 +9387,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522396Z",
-  "updated_at": "2026-10-08T22:28:48.391153Z",
+  "updated_at": "2026-10-22T15:22:16.261055Z",
   "allow_skip": true,
   "inner_id": 58,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 477,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 322,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "IZgHk2cSr8",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "fBkzF-6MvQ",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "RjfGuZNAFM",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "9qBmySWLHK",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:23:51.987576Z",
+    "updated_at": "2026-10-22T15:23:51.987600Z",
+    "draft_created_at": "2026-10-22T15:23:51.144312Z",
+    "lead_time": 95.077,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "0de23eba-0679-4d8d-8081-553720642366",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 477,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8680,22 +9518,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522489Z",
-  "updated_at": "2026-10-08T22:28:48.721199Z",
+  "updated_at": "2026-10-22T15:23:52.062180Z",
   "allow_skip": true,
   "inner_id": 59,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 478,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 323,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "HVwd4Gf_uz",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "AUUVu4W9BG",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "m9X6MoBPWf",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "t6xrDUBHVN",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:24:34.506512Z",
+    "updated_at": "2026-10-22T15:24:34.506527Z",
+    "draft_created_at": "2026-10-22T15:24:11.471667Z",
+    "lead_time": 41.843,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "a454ce62-2a93-4900-8c20-ceb81f491863",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 478,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8738,22 +9649,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522581Z",
-  "updated_at": "2026-10-08T22:28:49.053085Z",
+  "updated_at": "2026-10-22T15:24:34.574426Z",
   "allow_skip": true,
   "inner_id": 60,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 479,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 324,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "bare"
+       ]
+      },
+      "id": "EJ-n9sIMA6",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "Uq3kK2njMi",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "jeKOHOw90H",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "t3BFJSIedA",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:26:21.261092Z",
+    "updated_at": "2026-10-22T15:26:21.261106Z",
+    "draft_created_at": "2026-10-22T15:24:50.551375Z",
+    "lead_time": 106.133,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "bd711f39-6f8a-4e43-8e1a-43c119e08c2e",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 479,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8796,22 +9780,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522657Z",
-  "updated_at": "2026-10-08T22:28:49.441215Z",
+  "updated_at": "2026-10-22T15:26:21.328219Z",
   "allow_skip": true,
   "inner_id": 61,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 480,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 325,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "-wxN6ME05i",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "KqxRFFqTzg",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yi2prjk93u",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "yuMaAT99-M",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:27:06.956591Z",
+    "updated_at": "2026-10-22T15:27:06.956617Z",
+    "draft_created_at": "2026-10-22T15:27:05.985527Z",
+    "lead_time": 45.033,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "9773bbc6-d1c7-4d22-ab0b-509c1baa6c46",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 480,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8854,22 +9911,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522735Z",
-  "updated_at": "2026-10-08T22:28:49.807527Z",
+  "updated_at": "2026-10-22T15:27:07.034616Z",
   "allow_skip": true,
   "inner_id": 62,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 481,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 326,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "8q10ecQVzy",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "daobsHNOWH",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Cr1uFAeVas",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "RhkERYupXo",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:27:39.942112Z",
+    "updated_at": "2026-10-22T15:27:39.942125Z",
+    "draft_created_at": null,
+    "lead_time": 32.332,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "0a25511b-7a6f-4e3d-a777-f4936eee0b52",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 481,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8912,22 +10042,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522814Z",
-  "updated_at": "2026-10-08T22:28:50.117416Z",
+  "updated_at": "2026-10-22T15:27:40.010069Z",
   "allow_skip": true,
   "inner_id": 63,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 482,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 327,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "op10ryaDO0",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "nBvxXvZQ5S",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "whVbeD7k80",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "aRF7aD4252",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:28:08.270171Z",
+    "updated_at": "2026-10-22T15:28:08.270185Z",
+    "draft_created_at": null,
+    "lead_time": 27.632,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "386a6cd0-7af9-493a-b7eb-ce98f29d4612",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 482,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -8970,22 +10173,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.522909Z",
-  "updated_at": "2026-10-08T22:28:50.483174Z",
+  "updated_at": "2026-10-22T15:28:08.337875Z",
   "allow_skip": true,
   "inner_id": 64,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 483,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 328,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "-VDQJwzT1p",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "_OIX4BOjvp",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "q4197kZrXr",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "uhA9JQ-UuB",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:29:31.206653Z",
+    "updated_at": "2026-10-22T15:29:31.206668Z",
+    "draft_created_at": null,
+    "lead_time": 82.268,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "b4b6252e-7008-4623-9e65-27fec1839949",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 483,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9028,22 +10304,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523012Z",
-  "updated_at": "2026-10-08T22:28:50.903014Z",
+  "updated_at": "2026-10-22T15:29:31.276178Z",
   "allow_skip": true,
   "inner_id": 65,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 484,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 329,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "dIlPkr6SKk",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "h_nIRSUE5k",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "MAxVOEh1dl",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "bjRu0JetvH",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:32:59.024661Z",
+    "updated_at": "2026-10-22T15:32:59.024684Z",
+    "draft_created_at": null,
+    "lead_time": 207.167,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "a3ed0739-7a55-4c1d-a915-e506aba352b4",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 484,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9086,22 +10435,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523090Z",
-  "updated_at": "2026-10-08T22:28:51.239704Z",
+  "updated_at": "2026-10-22T15:32:59.094785Z",
   "allow_skip": true,
   "inner_id": 66,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 485,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 330,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6pZ9JCCvtU",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "tRpJorz1SX",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "F0Nw6VY5CG",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "bsNCkvB_cW",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:34:28.856720Z",
+    "updated_at": "2026-10-22T15:34:28.856734Z",
+    "draft_created_at": "2026-10-22T15:33:19.911342Z",
+    "lead_time": 89.166,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "80de2ca8-8280-4f69-a62f-2f6ddea991d2",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 485,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9144,22 +10566,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523157Z",
-  "updated_at": "2026-10-08T22:28:51.562021Z",
+  "updated_at": "2026-10-22T15:34:28.956635Z",
   "allow_skip": true,
   "inner_id": 67,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 486,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 331,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "FdiON7KiYl",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "y6qjP8eqDD",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "0-uS_XigzU",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "9Bm82jkunA",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:37:43.558283Z",
+    "updated_at": "2026-10-22T15:37:43.558297Z",
+    "draft_created_at": "2026-10-22T15:37:38.023801Z",
+    "lead_time": 194.061,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "c16fe2a3-58e7-4ad0-b578-d6f91d5210c2",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 486,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9202,22 +10697,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523229Z",
-  "updated_at": "2026-10-08T22:28:51.905040Z",
+  "updated_at": "2026-10-22T15:37:43.623646Z",
   "allow_skip": true,
   "inner_id": 68,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 487,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 332,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "3fEOVAY3BR",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yp81972kW1",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "nQVmHIi3ol",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "D9B4_m-IN8",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:38:45.439118Z",
+    "updated_at": "2026-10-22T15:38:45.439132Z",
+    "draft_created_at": "2026-10-22T15:38:40.093695Z",
+    "lead_time": 61.285,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "aea51360-ec17-4675-9eb8-be3f6af95492",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 487,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9260,22 +10828,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523299Z",
-  "updated_at": "2026-10-08T22:28:52.172933Z",
+  "updated_at": "2026-10-22T15:38:45.530151Z",
   "allow_skip": true,
   "inner_id": 69,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 488,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 333,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ynY9soSa8b",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "aIFoAiBZTh",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ZG1U1QQ_cF",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "JG7R_5YTKz",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:40:01.590106Z",
+    "updated_at": "2026-10-22T15:40:01.590128Z",
+    "draft_created_at": null,
+    "lead_time": 75.253,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "d7ec638f-42ca-442d-8fbb-160613d0a83b",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 488,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9318,22 +10959,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523365Z",
-  "updated_at": "2026-10-08T22:28:52.500397Z",
+  "updated_at": "2026-10-22T15:40:01.663858Z",
   "allow_skip": true,
   "inner_id": 70,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 489,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 334,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "gCJmzaZb0x",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "dkYCcUCjOu",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "kRyBJ4HRck",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "K-JclyHEYA",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:41:26.955497Z",
+    "updated_at": "2026-10-22T15:41:26.955513Z",
+    "draft_created_at": "2026-10-22T15:40:29.336674Z",
+    "lead_time": 84.693,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "a4218ad0-b80e-4e4f-ac96-70c2ef255271",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 489,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9376,22 +11090,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523429Z",
-  "updated_at": "2026-10-08T22:28:52.824306Z",
+  "updated_at": "2026-10-22T15:41:27.023946Z",
   "allow_skip": true,
   "inner_id": 71,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 490,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 335,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "DOh2T-E1Bx",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zN6A_ZZ7-1",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "LL15usjQP9",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "9G_l9Hgn5a",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:42:34.769270Z",
+    "updated_at": "2026-10-22T15:42:34.769296Z",
+    "draft_created_at": "2026-10-22T15:41:49.340036Z",
+    "lead_time": 67.095,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "99d05401-ef43-4fe8-ba0f-9f039d647ded",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 490,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9434,22 +11221,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523495Z",
-  "updated_at": "2026-10-08T22:28:53.094718Z",
+  "updated_at": "2026-10-22T15:42:34.841488Z",
   "allow_skip": true,
   "inner_id": 72,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 491,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 336,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wmer4oAKYy",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "o4M35U12tF",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "O8mQIKWHHe",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "78WdpogGdf",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:43:24.444255Z",
+    "updated_at": "2026-10-22T15:43:24.444269Z",
+    "draft_created_at": "2026-10-22T15:43:10.766644Z",
+    "lead_time": 49.044,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "210d9212-47b7-432a-b7ce-93ca117c902e",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 491,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9492,22 +11352,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523564Z",
-  "updated_at": "2026-10-08T22:28:53.416603Z",
+  "updated_at": "2026-10-22T15:43:24.509732Z",
   "allow_skip": true,
   "inner_id": 73,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 492,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 337,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "CI8PnFSP_I",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yaiSE8bI76",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "G9zCc-FY7n",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "t2HBGiyXyI",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:51:35.657132Z",
+    "updated_at": "2026-10-22T15:51:35.657146Z",
+    "draft_created_at": null,
+    "lead_time": 409.92,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "38b04b24-a307-4ea8-8e48-b9ee0b2adaf0",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 492,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9550,22 +11483,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523633Z",
-  "updated_at": "2026-10-08T13:52:36.523640Z",
+  "updated_at": "2026-10-22T15:51:35.755368Z",
   "allow_skip": true,
   "inner_id": 74,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 493,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 338,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Kjo62gR27Y",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "1VSnpRpj_D",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "D3ws_cTRfd",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "DtNnHZvHOa",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:53:48.839808Z",
+    "updated_at": "2026-10-22T15:53:48.839834Z",
+    "draft_created_at": "2026-10-22T15:53:27.723340Z",
+    "lead_time": 132.477,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "445125e0-2550-49f0-8bc4-1df65a03ee19",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 493,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9608,22 +11614,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523697Z",
-  "updated_at": "2026-10-08T13:52:36.523704Z",
+  "updated_at": "2026-10-22T15:53:48.909853Z",
   "allow_skip": true,
   "inner_id": 75,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 494,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 339,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "XsE42NM7EJ",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "iwM2uNSJtP",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "c-LuInujfm",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "l8Md4m3jwp",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:54:09.846761Z",
+    "updated_at": "2026-10-22T15:54:09.846775Z",
+    "draft_created_at": "2026-10-22T15:54:07.143526Z",
+    "lead_time": 20.327,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "28b63814-e2cd-48ba-941e-afdf1bb14c25",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 494,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9666,22 +11745,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523760Z",
-  "updated_at": "2026-10-08T13:52:36.523767Z",
+  "updated_at": "2026-10-22T15:54:09.913182Z",
   "allow_skip": true,
   "inner_id": 76,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 495,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 340,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "cOwg4iZ7AY",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "fTnXtgIkNm",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wuWHSzmswM",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ZQ3aVfux2y",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:54:26.925435Z",
+    "updated_at": "2026-10-22T15:54:26.925449Z",
+    "draft_created_at": null,
+    "lead_time": 16.443,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "ea59fad9-2e71-4842-b809-1591238ec4f8",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 495,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9724,22 +11876,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523827Z",
-  "updated_at": "2026-10-08T13:52:36.523834Z",
+  "updated_at": "2026-10-22T15:54:26.993319Z",
   "allow_skip": true,
   "inner_id": 77,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 496,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 341,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "tf9dda8dSa",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "leEzknWQpA",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "I_kXfSgNY6",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "h-PFgazgPt",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T15:54:52.486169Z",
+    "updated_at": "2026-10-22T15:54:52.486195Z",
+    "draft_created_at": "2026-10-22T15:54:50.898080Z",
+    "lead_time": 24.873,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "d529a3f3-19b2-46e1-aa26-0aaff655145a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 496,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9782,22 +12007,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523896Z",
-  "updated_at": "2026-10-08T13:52:36.523903Z",
+  "updated_at": "2026-10-22T15:54:52.555982Z",
   "allow_skip": true,
   "inner_id": 78,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 497,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 342,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "8Rdzkfb9qX",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "eNqaLG8nXG",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "c1y7LCl_Gu",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "WKETd8FUs0",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:13:20.702758Z",
+    "updated_at": "2026-10-22T16:13:20.702772Z",
+    "draft_created_at": "2026-10-22T16:13:01.335735Z",
+    "lead_time": 1107.45,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "192a3ea4-d426-4b94-9bd2-a76ac3aa0d2e",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 497,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9840,22 +12138,95 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.523957Z",
-  "updated_at": "2026-10-08T13:52:36.523964Z",
+  "updated_at": "2026-10-22T16:13:20.766989Z",
   "allow_skip": true,
   "inner_id": 79,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 498,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 343,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "xwtAq4r-_u",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "25zA0Qq6xK",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Ec-m5r835Q",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "K72H38hfsc",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:13:38.155156Z",
+    "updated_at": "2026-10-22T16:13:38.155170Z",
+    "draft_created_at": "2026-10-22T16:13:37.003628Z",
+    "lead_time": 16.748,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "e950d37d-8c98-4cd9-8f75-9506f28cef35",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 498,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9898,22 +12269,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524018Z",
-  "updated_at": "2026-10-08T13:52:36.524025Z",
+  "updated_at": "2026-10-22T16:13:38.220553Z",
   "allow_skip": true,
   "inner_id": 80,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 499,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 344,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "rXDWgbfbST",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "N0kKvl5BIu",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "gE4MwHoD3A",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:17:10.902494Z",
+    "updated_at": "2026-10-22T16:17:10.902509Z",
+    "draft_created_at": "2026-10-22T16:16:20.174950Z",
+    "lead_time": 212.108,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "95662b8e-7162-44f7-bf65-44b034313e0b",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 499,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -9951,22 +12383,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524088Z",
-  "updated_at": "2026-10-08T13:52:36.524095Z",
+  "updated_at": "2026-10-22T16:17:10.972015Z",
   "allow_skip": true,
   "inner_id": 81,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 500,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 345,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "lgxxeNCtZK",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "X7wWEwgae9",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zjyfHm2qet",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:18:42.443545Z",
+    "updated_at": "2026-10-22T16:18:42.443571Z",
+    "draft_created_at": null,
+    "lead_time": 90.891,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "7a13ac20-56ab-476b-b764-5b753a32c0da",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 500,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10004,22 +12497,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524151Z",
-  "updated_at": "2026-10-08T13:52:36.524158Z",
+  "updated_at": "2026-10-22T16:18:42.524803Z",
   "allow_skip": true,
   "inner_id": 82,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 501,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 346,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "1UZLDVnryy",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "q_whFjiJl9",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "env3U4GTpn",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:19:25.124047Z",
+    "updated_at": "2026-10-22T16:19:25.124062Z",
+    "draft_created_at": null,
+    "lead_time": 42.039,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "af6e5dac-37fe-480f-a5e5-6cffa6473403",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 501,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10057,22 +12611,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524215Z",
-  "updated_at": "2026-10-08T13:52:36.524222Z",
+  "updated_at": "2026-10-22T16:19:25.194470Z",
   "allow_skip": true,
   "inner_id": 83,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 502,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 347,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "qBlHBI4ukd",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "sGe88dv5zy",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Ytn-fpyGiL",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:20:54.235855Z",
+    "updated_at": "2026-10-22T16:22:25.027176Z",
+    "draft_created_at": null,
+    "lead_time": 8.329,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "11e30f36-2115-46b6-9291-fcbb84893760",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 502,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10110,22 +12725,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524279Z",
-  "updated_at": "2026-10-08T13:52:36.524286Z",
+  "updated_at": "2026-10-22T16:22:25.140003Z",
   "allow_skip": true,
   "inner_id": 84,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 503,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 348,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "_Nrv86hxSP",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "1_yMih36fy",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "n1eV9DXMeY",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:21:12.174529Z",
+    "updated_at": "2026-10-22T16:21:12.174544Z",
+    "draft_created_at": null,
+    "lead_time": 17.241,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "1b94501a-b10a-4f68-b45f-4b5078ce9620",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 503,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10163,22 +12839,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524341Z",
-  "updated_at": "2026-10-08T13:52:36.524348Z",
+  "updated_at": "2026-10-22T16:21:12.244542Z",
   "allow_skip": true,
   "inner_id": 85,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 504,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 349,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "E8fj86ATWy",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "jKLsOb3FoR",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zHAVrfY_-0",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:22:10.452451Z",
+    "updated_at": "2026-10-22T16:22:10.452476Z",
+    "draft_created_at": "2026-10-22T16:21:58.919143Z",
+    "lead_time": 20.969,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "960487c1-f537-46e9-8a78-1066f801be49",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 504,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10216,22 +12953,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524407Z",
-  "updated_at": "2026-10-08T13:52:36.524413Z",
+  "updated_at": "2026-10-22T16:22:10.523964Z",
   "allow_skip": true,
   "inner_id": 86,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 505,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 350,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "60DgHWIAAz",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pKjeTM6U9h",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ItOTprpUkP",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:22:52.067294Z",
+    "updated_at": "2026-10-22T16:22:52.067319Z",
+    "draft_created_at": "2026-10-22T16:22:47.897346Z",
+    "lead_time": 19.341,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "5921f450-7409-4704-a08d-1acc0e45646d",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 505,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10269,22 +13067,83 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524471Z",
-  "updated_at": "2026-10-08T13:52:36.524478Z",
+  "updated_at": "2026-10-22T16:22:52.139300Z",
   "allow_skip": true,
   "inner_id": 87,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  },
  {
   "id": 506,
-  "annotations": [],
+  "annotations": [
+   {
+    "id": 351,
+    "completed_by": 2,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "nllM3yMHdP",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "U7zqPpY3Yc",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "5bPeyI1YxJ",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-10-22T16:23:56.867349Z",
+    "updated_at": "2026-10-22T16:23:56.867375Z",
+    "draft_created_at": "2026-10-22T16:23:46.644270Z",
+    "lead_time": 64.021,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "f5b03bde-186e-4932-9c99-e1933b6d4c06",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 506,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null
+   }
+  ],
   "drafts": [],
   "predictions": [],
   "data": {
@@ -10322,17 +13181,17 @@
   },
   "meta": {},
   "created_at": "2026-10-08T13:52:36.524533Z",
-  "updated_at": "2026-10-08T13:52:36.524540Z",
+  "updated_at": "2026-10-22T16:23:56.944091Z",
   "allow_skip": true,
   "inner_id": 88,
-  "total_annotations": 0,
+  "total_annotations": 1,
   "cancelled_annotations": 0,
   "total_predictions": 0,
   "comment_count": 0,
   "unresolved_comment_count": 0,
   "last_comment_updated_at": null,
   "project": 8,
-  "updated_by": null,
+  "updated_by": 2,
   "comment_authors": []
  }
 ]
