@@ -30,3 +30,41 @@ experiments:
     raw: storage/consolidated/f1_incident_complete.jsonl
     processed: storage/processed/f1_incident_complete_consolidated.jsonl
     runs_per_cell: 5
+
+  model_prisma:
+    agent: prisma
+    raw: storage/consolidated/model_prisma.jsonl
+    processed: storage/processed/model_prisma_consolidated.jsonl
+    runs_per_cell: 3
+
+  model_ledgercore:
+    agent: ledgercore
+    raw: storage/consolidated/model_ledgercore.jsonl
+    processed: storage/processed/model_ledgercore_consolidated.jsonl
+    runs_per_cell: 3
+    code_stability: true
+
+  model_incident:
+    agent: incident_investigator
+    raw: storage/consolidated/model_incident.jsonl
+    processed: storage/processed/model_incident_consolidated.jsonl
+    runs_per_cell: 3
+
+  prompt_prisma:
+    agent: prisma
+    raw: storage/consolidated/prompt_prisma.jsonl
+    processed: storage/processed/prompt_prisma_consolidated.jsonl
+    runs_per_cell: 3
+
+  prompt_ledgercore:
+    agent: ledgercore
+    raw: storage/consolidated/prompt_ledgercore.jsonl
+    processed: storage/processed/prompt_ledgercore_consolidated.jsonl
+    runs_per_cell: 3
+    code_stability: true
+
+  prompt_incident:
+    agent: incident_investigator
+    raw: storage/consolidated/prompt_incident.jsonl
+    processed: storage/processed/prompt_incident_consolidated.jsonl
+    runs_per_cell: 3
