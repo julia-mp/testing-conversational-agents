@@ -217,7 +217,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Embedding cache: derived from the tracked generations, rebuilt on demand.
+# Response embeddings (scripts/embed_responses.py): tens of MB per experiment,
+# rebuilt from the tracked generations on demand.
 storage/embeddings/
 
 storage/*

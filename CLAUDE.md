@@ -237,15 +237,20 @@ layer, which is also where cross-agent comparability lives: judge-based drift
 dimensions are compared within an agent, never across agents.
 
 Intra-version stability is the mean pairwise cosine similarity of response
-embeddings across repeated executions of one (version, case) cell, using a
-hosted encoder (`text-embedding-3-small`) by default. The local
-sentence-transformers backend is an optional dependency group, kept for the
-open-weights cross-check that defends the hosted numbers
-(`scripts/embedding_sensitivity.py`). Absolute values are not interpretable;
-only the ordering between versions is claimed.
+embeddings across repeated executions of one (version, case) cell. Cross-version
+similarity is, per case, the cosine between the centroids of two versions'
+cells, averaged over the cases both ran; centroids keep run-to-run noise from
+reading as drift, but shrink with n, so both cells must hold the same number of
+runs. Absolute values are not interpretable; only the ordering between versions
+is claimed.
 
-Cross-version semantic similarity is still planned - once responses are embedded
-for stability it is nearly free to compute.
+Responses are embedded ahead of time by `scripts/embed_responses.py` with a
+hosted OpenAI encoder (`text-embedding-3-small` by default), and the metrics
+phase only reads the vectors. A single encoder is used: the open-weights
+cross-check was dropped for time, which is a limitation to state with the
+results. Responses over the encoder's 8191-token input limit stop the script
+rather than being truncated, since truncation would cut more from verbose
+versions.
 
 LLM-as-a-Judge
 

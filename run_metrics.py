@@ -35,7 +35,13 @@ from metrics.judges import (
 from metrics.measures import add_measures
 from metrics.output import build_meta, write_csv, write_json, write_jsonl
 from metrics.pricing import load_pricing
-from metrics.similarity import DEFAULT_MODEL, cell_semantic_stability
+from metrics.similarity import (
+    DEFAULT_MODEL,
+    cell_semantic_stability,
+    cross_version_similarity,
+    embeddings_path,
+    load_embeddings,
+)
 
 DEFAULT_OUT = ROOT / "storage" / "metrics"
 
@@ -61,18 +67,10 @@ def parse_args() -> argparse.Namespace:
         "--embedding-model",
         default=DEFAULT_MODEL,
         help=(
-            f"Encoder for intra-cell semantic stability (default: "
-            f"{DEFAULT_MODEL}). Prefix with 'local:' for a sentence-transformers "
-            "model. Recorded in _meta.json; scores from different encoders are "
-            "not comparable."
-        ),
-    )
-    parser.add_argument(
-        "--no-embeddings",
-        action="store_true",
-        help=(
-            "Skip intra-cell semantic stability. Everything else is arithmetic; "
-            "this is the one step that loads an embedding model."
+            f"Encoder whose embeddings to read (default: {DEFAULT_MODEL}). "
+            "Selects the file scripts/embed_responses.py wrote for it under "
+            "storage/embeddings/; without one the similarity measures are "
+            "skipped. Scores from different encoders are not comparable."
         ),
     )
     parser.add_argument(
@@ -118,10 +116,19 @@ def main() -> None:
             f"for them (add to experiments/pricing.yaml): {', '.join(unpriced)}"
         )
 
-    stability = {}
-    if not args.no_embeddings:
-        print(f"[metrics] embedding responses with {args.embedding_model}")
-        stability = cell_semantic_stability(records, args.embedding_model)
+    stability, pair_cases, pairs = {}, [], []
+    embeddings = embeddings_path(config.raw, args.embedding_model)
+    if not embeddings.exists():
+        print(
+            f"[metrics][warn] no embeddings at {embeddings}; semantic similarity "
+            "skipped (produce them with scripts/embed_responses.py)"
+        )
+        embeddings = None
+    else:
+        print(f"[metrics] embeddings={embeddings}")
+        vectors = load_embeddings(embeddings, records)
+        stability = cell_semantic_stability(records, vectors)
+        pair_cases, pairs = cross_version_similarity(records, vectors)
 
     code_stability = None
     if config.code_stability:
@@ -139,6 +146,9 @@ def main() -> None:
     write_csv(out_dir / "cells.csv", cells)
     write_csv(out_dir / "configs.csv", configs)
     write_csv(out_dir / "cases.csv", cases)
+    if embeddings is not None:
+        write_csv(out_dir / "version_pairs.csv", pairs)
+        write_csv(out_dir / "version_pair_cases.csv", pair_cases)
     write_json(out_dir / "breakdowns.json", breakdowns(records, spec))
     write_json(out_dir / "checks.json", checks)
     write_json(out_dir / "judges.json", judge_breakdown(records, rubric))
@@ -150,7 +160,8 @@ def main() -> None:
             len(cells),
             len(configs),
             ROOT,
-            embedding_model=None if args.no_embeddings else args.embedding_model,
+            embedding_model=None if embeddings is None else args.embedding_model,
+            embeddings=embeddings,
         ),
     )
 

@@ -1,40 +1,50 @@
-"""Intra-cell semantic stability.
+"""Intra-version stability, cross-version similarity, and the embeddings loader.
 
-The embedding model is never loaded here: `embed` is monkeypatched to a fixed
-lookup so the arithmetic and the cell slicing are tested on their own.
+No encoder is called here: vectors are written by hand, so the arithmetic and
+the cell grouping are tested on their own.
 """
 
-import sys
+import json
 from math import isnan
 
+import numpy as np
 from pytest import approx, raises
 
-from metrics import similarity
 from metrics.aggregate import cell_table, config_table
-from metrics.similarity import cell_semantic_stability, cosine, mean_pairwise_cosine
+from metrics.similarity import (
+    cell_semantic_stability,
+    centroid_cosine,
+    cosine,
+    cross_version_similarity,
+    load_embeddings,
+    mean_pairwise_cosine,
+    text_digest,
+)
 
-# Three unit vectors: A and B identical, C orthogonal to both.
+# A and B identical, C orthogonal to both.
 A = [1.0, 0.0]
 B = [1.0, 0.0]
 C = [0.0, 1.0]
 VECTORS = {"a": A, "b": B, "c": C}
 
 
-def fake_embed(monkeypatch) -> None:
-    monkeypatch.setattr(
-        similarity, "embed", lambda texts, model_name=None: [VECTORS[t] for t in texts]
-    )
-
-
 def run(version="v1", case_id="c1", run_number=1, response="a") -> dict:
     return {
-        "version": version, "model": "m", "prompt": "baseline",
+        "version": version, "model": f"m-{version}", "prompt": "baseline",
         "case_id": case_id, "run_number": run_number,
         "passed": True, "checks": {"a": True}, "response": response,
     }
 
 
-# --- the measure itself ----------------------------------------------------
+def vectors_for(records) -> dict:
+    """Each response text names its vector, as the loader would return it."""
+    return {
+        (r["version"], r["case_id"], r["run_number"]): np.array(VECTORS[r["response"]])
+        for r in records if r.get("response")
+    }
+
+
+# the measures
 
 
 def test_cosine_endpoints() -> None:
@@ -59,178 +69,178 @@ def test_stability_is_nan_for_a_single_response() -> None:
     assert isnan(mean_pairwise_cosine([]))
 
 
-# --- cell slicing ----------------------------------------------------------
+def test_centroid_cosine_compares_mean_vectors() -> None:
+    # Centroid of {A, C} is (0.5, 0.5): 45 degrees from A.
+    assert centroid_cosine([A, C], [A]) == approx(1 / np.sqrt(2))
+    assert centroid_cosine([A, B], [A]) == approx(1.0)
 
 
-def test_each_cell_is_scored_over_its_own_responses(monkeypatch) -> None:
-    fake_embed(monkeypatch)
+def test_centroids_absorb_noise_that_pairwise_cross_scores_would_not() -> None:
+    noisy = [[1.0, 0.2], [1.0, -0.2]]
+    pairwise = np.mean([cosine(a, b) for a in noisy for b in noisy])
+    assert pairwise < 1.0
+    assert centroid_cosine(noisy, noisy) == approx(1.0)
+
+
+def test_centroid_cosine_is_nan_when_a_side_is_empty() -> None:
+    assert isnan(centroid_cosine([], [A]))
+
+
+# intra-version stability
+
+
+def test_each_cell_is_scored_over_its_own_responses() -> None:
     records = [
         run(version="v1", run_number=1, response="a"),
         run(version="v1", run_number=2, response="b"),
         run(version="v2", run_number=1, response="a"),
         run(version="v2", run_number=2, response="c"),
     ]
-    stability = cell_semantic_stability(records)
+    stability = cell_semantic_stability(records, vectors_for(records))
     assert stability[("v1", "c1")] == approx(1.0)
     assert stability[("v2", "c1")] == approx(0.0)
 
 
-def test_cells_are_kept_apart_by_case_as_well_as_version(monkeypatch) -> None:
-    fake_embed(monkeypatch)
+def test_cells_are_kept_apart_by_case_as_well_as_version() -> None:
     records = [
         run(case_id="c1", run_number=1, response="a"),
         run(case_id="c1", run_number=2, response="a"),
         run(case_id="c2", run_number=1, response="a"),
         run(case_id="c2", run_number=2, response="c"),
     ]
-    stability = cell_semantic_stability(records)
+    stability = cell_semantic_stability(records, vectors_for(records))
     assert stability[("v1", "c1")] == approx(1.0)
     assert stability[("v1", "c2")] == approx(0.0)
 
 
-def test_empty_responses_are_dropped_not_compared(monkeypatch) -> None:
-    fake_embed(monkeypatch)
+def test_empty_responses_are_dropped_not_compared() -> None:
     records = [
         run(run_number=1, response="a"),
         run(run_number=2, response="b"),
         run(run_number=3, response=None),
     ]
-    # The errored run contributes no text; the other two are still comparable.
-    assert cell_semantic_stability(records)[("v1", "c1")] == approx(1.0)
+    assert cell_semantic_stability(records, vectors_for(records))[("v1", "c1")] == approx(1.0)
 
 
-def test_cell_with_nothing_to_compare_is_omitted(monkeypatch) -> None:
-    fake_embed(monkeypatch)
+def test_cell_with_nothing_to_compare_is_omitted() -> None:
     records = [run(run_number=1, response="a"), run(run_number=2, response=None)]
-    assert cell_semantic_stability(records) == {}
+    assert cell_semantic_stability(records, vectors_for(records)) == {}
 
 
-def test_no_model_is_loaded_when_no_cell_is_comparable(monkeypatch) -> None:
-    def explode(texts, model_name=None):
-        raise AssertionError("embedded despite having nothing to compare")
-
-    monkeypatch.setattr(similarity, "embed", explode)
-    assert cell_semantic_stability([run()]) == {}
+# cross-version similarity
 
 
-# --- the truncation guard --------------------------------------------------
+def test_pair_score_is_the_mean_over_shared_cases() -> None:
+    records = [
+        run(version="v1", case_id="c1", run_number=1, response="a"),
+        run(version="v1", case_id="c2", run_number=1, response="a"),
+        run(version="v2", case_id="c1", run_number=1, response="a"),  # same
+        run(version="v2", case_id="c2", run_number=1, response="c"),  # orthogonal
+    ]
+    case_rows, pair_rows = cross_version_similarity(records, vectors_for(records))
+
+    assert [r["cross_version_similarity"] for r in case_rows] == [approx(1.0), approx(0.0)]
+    assert len(pair_rows) == 1
+    pair = pair_rows[0]
+    assert (pair["version_a"], pair["version_b"]) == ("v1", "v2")
+    assert pair["model_a"] == "m-v1" and pair["model_b"] == "m-v2"
+    assert pair["n_cases"] == 2
+    assert pair["cross_version_similarity"] == approx(0.5)
 
 
-class FakeTokenizer:
-    """One token per character, so token counts are readable in the test."""
-
-    def encode(self, text, add_special_tokens=True):
-        return list(text)
-
-
-class FakeModel:
-    def __init__(self, window):
-        self.max_seq_length = window
-        self.tokenizer = FakeTokenizer()
+def test_every_unordered_pair_appears_once() -> None:
+    records = [run(version=v) for v in ("v3", "v1", "v2")]
+    _, pair_rows = cross_version_similarity(records, vectors_for(records))
+    assert [(p["version_a"], p["version_b"]) for p in pair_rows] == [
+        ("v1", "v2"), ("v1", "v3"), ("v2", "v3")
+    ]
 
 
-def test_truncation_is_reported_with_its_denominator(capsys) -> None:
-    # Silent truncation is the failure mode this guard exists for: the score
-    # would describe response openings and say nothing about it.
-    similarity._warn_if_truncated(FakeModel(4), "fake-encoder", ["ab", "abcdefg", "xy"])
-    out = capsys.readouterr().out
-    assert "1/3 responses exceed the 4-token window of fake-encoder" in out
-    assert "longest 7" in out
+def test_cases_only_one_version_ran_are_left_out() -> None:
+    records = [
+        run(version="v1", case_id="c1"),
+        run(version="v1", case_id="c2"),
+        run(version="v2", case_id="c1"),
+    ]
+    case_rows, pair_rows = cross_version_similarity(records, vectors_for(records))
+    assert [r["case_id"] for r in case_rows] == ["c1"]
+    assert pair_rows[0]["n_cases"] == 1
 
 
-def test_nothing_is_reported_when_every_response_fits(capsys) -> None:
-    similarity._warn_if_truncated(FakeModel(100), "fake-encoder", ["ab", "cde"])
-    assert capsys.readouterr().out == ""
+def test_case_rows_carry_the_run_counts_of_both_cells() -> None:
+    # Centroids shrink with n, so an unequal pair has to be visible.
+    records = [
+        run(version="v1", run_number=1),
+        run(version="v1", run_number=2),
+        run(version="v2", run_number=1),
+        run(version="v2", run_number=2, response=None),
+    ]
+    case_rows, _ = cross_version_similarity(records, vectors_for(records))
+    assert (case_rows[0]["n_a"], case_rows[0]["n_b"]) == (2, 1)
 
 
-# --- backend routing and cache ---------------------------------------------
+# loader
 
 
-def test_local_prefix_selects_the_sentence_transformers_backend() -> None:
-    assert similarity.is_local("local:BAAI/bge-m3")
-    assert not similarity.is_local("text-embedding-3-small")
+def write_embeddings(path, records, **override) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        for r in records:
+            row = {
+                "version": r["version"], "case_id": r["case_id"],
+                "run_number": r["run_number"], "model": r["model"],
+                "embedding_model": "fake",
+                "text_sha256": text_digest(r["response"]),
+                "embedding": VECTORS[r["response"]],
+            }
+            row.update(override)
+            f.write(json.dumps(row) + "\n")
 
 
-def test_missing_local_stack_names_the_group_that_installs_it(monkeypatch) -> None:
-    # The local encoders are a ~2 GB opt-in group, so the common case is asking
-    # for one without having it. Say how to get it, and what to use instead.
-    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
-    monkeypatch.setattr(similarity, "_models", {})
-    with raises(ImportError, match="uv sync --group local-embeddings"):
-        similarity._load_model("local:BAAI/bge-m3")
+def test_loader_keys_vectors_by_run(tmp_path) -> None:
+    records = [run(run_number=1, response="a"), run(run_number=2, response="c")]
+    path = tmp_path / "e.jsonl"
+    write_embeddings(path, records)
+    vectors = load_embeddings(path, records)
+    assert list(vectors[("v1", "c1", 2)]) == C
 
 
-def stub_backend(monkeypatch, tmp_path, calls: list):
-    """Route every embed through a recorder, against a throwaway cache dir."""
-    monkeypatch.setattr(similarity, "CACHE_DIR", tmp_path / "embeddings")
-
-    def backend(texts, model_name):
-        calls.append(list(texts))
-        # A distinct unit vector per text, stable across calls.
-        return [[float(len(t)), 1.0] for t in texts]
-
-    monkeypatch.setattr(similarity, "_embed_hosted", backend)
-    return backend
+def test_loader_skips_runs_without_a_response(tmp_path) -> None:
+    path = tmp_path / "e.jsonl"
+    write_embeddings(path, [run(run_number=1)])
+    vectors = load_embeddings(path, [run(run_number=1), run(run_number=2, response=None)])
+    assert list(vectors) == [("v1", "c1", 1)]
 
 
-def test_second_call_is_served_from_disk(monkeypatch, tmp_path) -> None:
-    calls = []
-    stub_backend(monkeypatch, tmp_path, calls)
-    first = similarity.embed(["alpha", "beta"])
-    second = similarity.embed(["alpha", "beta"])
-
-    assert len(calls) == 1  # the second call hit the cache
-    assert [list(v) for v in first] == [list(v) for v in second]
+def test_loader_fails_on_a_missing_file(tmp_path) -> None:
+    with raises(FileNotFoundError, match="embed_responses.py"):
+        load_embeddings(tmp_path / "absent.jsonl", [run()])
 
 
-def test_only_the_new_responses_are_embedded(monkeypatch, tmp_path) -> None:
-    calls = []
-    stub_backend(monkeypatch, tmp_path, calls)
-    similarity.embed(["alpha"])
-    similarity.embed(["alpha", "gamma"])
-    assert calls == [["alpha"], ["gamma"]]
+def test_loader_fails_on_a_run_with_no_vector(tmp_path) -> None:
+    path = tmp_path / "e.jsonl"
+    write_embeddings(path, [run(run_number=1)])
+    with raises(ValueError, match="1 runs have no embedding"):
+        load_embeddings(path, [run(run_number=1), run(run_number=2)])
 
 
-def test_repeated_responses_are_embedded_once(monkeypatch, tmp_path) -> None:
-    # A stable version repeats itself verbatim; that is the case the metric is
-    # most interested in and the one it should pay least for.
-    calls = []
-    stub_backend(monkeypatch, tmp_path, calls)
-    vectors = similarity.embed(["same", "same", "same"])
-    assert calls == [["same"]]
-    assert len(vectors) == 3
+def test_loader_fails_when_the_response_changed_since_embedding(tmp_path) -> None:
+    # A regenerated cell must not be scored with its predecessor's vectors.
+    path = tmp_path / "e.jsonl"
+    write_embeddings(path, [run(response="a")], text_sha256=text_digest("old text"))
+    with raises(ValueError, match="different response"):
+        load_embeddings(path, [run(response="a")])
 
 
-def test_vectors_stay_aligned_with_their_texts(monkeypatch, tmp_path) -> None:
-    calls = []
-    stub_backend(monkeypatch, tmp_path, calls)
-    similarity.embed(["four"])  # seed the cache with a hit in the middle
-    vectors = similarity.embed(["seventy", "four", "twelve!!!!!!"])
-    assert [v[0] for v in vectors] == [7.0, 4.0, 12.0]
+# wiring into the aggregates
 
 
-def test_the_cache_is_keyed_by_model(monkeypatch, tmp_path) -> None:
-    # Scores from two encoders are not comparable, so their vectors must never
-    # be served for one another.
-    calls = []
-    stub_backend(monkeypatch, tmp_path, calls)
-    monkeypatch.setattr(similarity, "_embed_local", lambda texts, name: [[9.0, 1.0]])
-    similarity.embed(["alpha"], "text-embedding-3-small")
-    similarity.embed(["alpha"], "local:BAAI/bge-m3")
-    assert calls == [["alpha"]]  # the local call went to the other backend
-
-
-# --- wiring into the aggregates --------------------------------------------
-
-
-def test_cell_and_config_carry_the_score(monkeypatch) -> None:
-    fake_embed(monkeypatch)
+def test_cell_and_config_carry_the_score() -> None:
     records = [
         run(version=v, run_number=i, response=r)
         for v, responses in (("v1", ["a", "b"]), ("v2", ["a", "c"]))
         for i, r in enumerate(responses, 1)
     ]
-    stability = cell_semantic_stability(records)
+    stability = cell_semantic_stability(records, vectors_for(records))
     cells = cell_table(records, None, stability)
     configs = {c["version"]: c for c in config_table(records, cells)}
 

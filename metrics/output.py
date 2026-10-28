@@ -102,6 +102,7 @@ def build_meta(
     n_configs: int,
     root: Path,
     embedding_model: str | None = None,
+    embeddings: Path | None = None,
 ) -> dict:
     return {
         "experiment": config.name,
@@ -115,6 +116,9 @@ def build_meta(
             "processed": {
                 "path": str(config.processed),
                 "sha256": _sha256(config.processed),
+            },
+            "embeddings": None if embeddings is None else {
+                "path": str(embeddings), "sha256": _sha256(embeddings),
             },
             "case_suite_sha256": _case_suite_digest(config.agent, root),
         },
