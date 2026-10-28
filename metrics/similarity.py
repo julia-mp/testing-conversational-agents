@@ -1,7 +1,7 @@
 """Embedding-based similarity: intra-version stability and cross-version similarity.
 
 Both are cosines over response embeddings, produced ahead of time by
-`scripts/embed_responses.py` so that this module only does arithmetic:
+`scripts/experiment/embed_responses.py` so that this module only does arithmetic:
 
 * intra-version stability - the mean pairwise cosine over the runs of one
   (version, case_id) cell. How much a version varies against itself.
@@ -62,7 +62,7 @@ def load_embeddings(path: Path, records: list[dict]) -> dict[RunKey, np.ndarray]
     if not path.exists():
         raise FileNotFoundError(
             f"No embeddings at {path}. Produce them with "
-            "'uv run python scripts/embed_responses.py <generations.jsonl>'."
+            "'uv run python scripts/experiment/embed_responses.py <generations.jsonl>'."
         )
 
     stored = {}
@@ -93,7 +93,7 @@ def load_embeddings(path: Path, records: list[dict]) -> dict[RunKey, np.ndarray]
     if problems:
         raise ValueError(
             f"Embeddings in {path} do not match these runs: " + "; ".join(problems)
-            + ". Re-run scripts/embed_responses.py on the current generations."
+            + ". Re-run scripts/experiment/embed_responses.py on the current generations."
         )
     return vectors
 

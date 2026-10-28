@@ -68,7 +68,7 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_MODEL,
         help=(
             f"Encoder whose embeddings to read (default: {DEFAULT_MODEL}). "
-            "Selects the file scripts/embed_responses.py wrote for it under "
+            "Selects the file scripts/experiment/embed_responses.py wrote for it under "
             "storage/embeddings/; without one the similarity measures are "
             "skipped. Scores from different encoders are not comparable."
         ),
@@ -121,7 +121,7 @@ def main() -> None:
     if not embeddings.exists():
         print(
             f"[metrics][warn] no embeddings at {embeddings}; semantic similarity "
-            "skipped (produce them with scripts/embed_responses.py)"
+            "skipped (produce them with scripts/experiment/embed_responses.py)"
         )
         embeddings = None
     else:

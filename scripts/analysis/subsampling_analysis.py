@@ -32,8 +32,8 @@ prompt. Differences here are model-family gaps, which are larger than the mean
 shifts a planted regression produces. Read the output as a lower bound on the
 cost of n=3.
 
-    uv run python scripts/subsampling_analysis.py
-    uv run python scripts/subsampling_analysis.py --group ledgercore
+    uv run python scripts/analysis/subsampling_analysis.py
+    uv run python scripts/analysis/subsampling_analysis.py --group ledgercore
 """
 
 import argparse
@@ -48,7 +48,7 @@ from pathlib import Path
 
 from scipy.stats import wilcoxon
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

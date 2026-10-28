@@ -18,10 +18,10 @@ check names, and (when the raw generations are alongside) the tool trace.
 Read-only: it never re-runs the agent or re-scores anything.
 
 Examples:
-    scripts/inspect_case.py pr_201
-    scripts/inspect_case.py pr_201 --failed-only --max-chars 1200
-    scripts/inspect_case.py ii_301 --version gpt4o --tool-results
-    scripts/inspect_case.py lc_501 --experiment f1_ledgercore_consolidated
+    scripts/cases/inspect_case.py pr_201
+    scripts/cases/inspect_case.py pr_201 --failed-only --max-chars 1200
+    scripts/cases/inspect_case.py ii_301 --version gpt4o --tool-results
+    scripts/cases/inspect_case.py lc_501 --experiment f1_ledgercore_consolidated
 """
 import argparse
 import json
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -103,7 +103,7 @@ def print_case_spec(case_file: Path, show_input: bool) -> None:
     data = yaml.safe_load(case_file.read_text(encoding="utf-8"))
     print(f"\n{SEP}")
     print(f"  CASE  {data['id']}  [{data.get('category')} / {data.get('difficulty')}]"
-          f"   agent={case_file.parents[1].name}")
+          f"   agent={case_file.parents[2].name}")
     print(SEP)
     for line in str(data.get("description", "")).strip().splitlines():
         print(f"  {line}")

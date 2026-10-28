@@ -10,8 +10,8 @@ evaluator breakdown). `runs.jsonl` is deliberately left out: it carries the full
 response text and would inflate the page by two orders of magnitude for data no
 chart reads.
 
-    uv run python scripts/build_dashboard.py
-    uv run python scripts/build_dashboard.py --open
+    uv run python scripts/analysis/build_dashboard.py
+    uv run python scripts/analysis/build_dashboard.py --open
 """
 
 import argparse
@@ -22,7 +22,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

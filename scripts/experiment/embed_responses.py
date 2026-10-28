@@ -11,8 +11,8 @@ Re-running against an existing output keeps every vector whose response is
 unchanged and embeds only the rest. Hosted encoders are not bit-for-bit
 deterministic, so this is what keeps a re-run from moving the numbers.
 
-    uv run python scripts/embed_responses.py storage/consolidated/model_prisma.jsonl
-    uv run python scripts/embed_responses.py storage/consolidated/model_prisma.jsonl \\
+    uv run python scripts/experiment/embed_responses.py storage/consolidated/model_prisma.jsonl
+    uv run python scripts/experiment/embed_responses.py storage/consolidated/model_prisma.jsonl \\
         --model text-embedding-3-large
 """
 
@@ -25,7 +25,7 @@ import tiktoken
 from dotenv import load_dotenv
 from openai import OpenAI
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 

@@ -94,7 +94,7 @@ Each configuration is executed 3 times per case in the main experiment. The
 pilot ran 5.
 
 The choice is justified by cost plus a sensitivity analysis of the pilot
-(`scripts/subsampling_analysis.py`, outputs in `storage/metrics/subsampling/`),
+(`scripts/analysis/subsampling_analysis.py`, outputs in `storage/metrics/subsampling/`),
 which re-analyses the n=5 pilot with 3 of 5 runs per cell:
 
 - The errors n=3 introduces are conservative: borderline separations are lost
@@ -248,7 +248,7 @@ reading as drift, but shrink with n, so both cells must hold the same number of
 runs. Absolute values are not interpretable; only the ordering between versions
 is claimed.
 
-Responses are embedded ahead of time by `scripts/embed_responses.py` with a
+Responses are embedded ahead of time by `scripts/experiment/embed_responses.py` with a
 hosted OpenAI encoder (`text-embedding-3-small` by default), and the metrics
 phase only reads the vectors. A single encoder is used: the open-weights
 cross-check was dropped for time, which is a limitation to state with the
@@ -277,7 +277,7 @@ The thinking level is chosen by a rule fixed on 2026-10-28, before any
 calibration verdict existed:
 
 - Candidates: provider-default thinking and `low`.
-- Both judge the calibration half only (`scripts/run_calibration_judges.sh`);
+- Both judge the calibration half only (`scripts/calibration/run_calibration_judges.sh`);
   the validation half is never judged by the losing setting.
 - Score of a setting: for each of the 6 judges (checkeval + mcq per agent), the
   judge-vs-human agreement with the statistic Human Annotation assigns to its

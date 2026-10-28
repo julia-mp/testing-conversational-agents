@@ -15,7 +15,7 @@ ARGS      ?=
 
 CONFIGS_DIR := experiments/configs/pilot
 
-# Scripts under scripts/ import top-level packages (core, evaluators, ...),
+# Scripts under scripts/*/ import top-level packages (core, evaluators, ...),
 # so the repo root must be on PYTHONPATH.
 export PYTHONPATH := .:$(PYTHONPATH)
 
@@ -93,27 +93,27 @@ metrics: ## Compute metrics for a frozen (raw, processed) pair (EXPERIMENT=f1_le
 
 .PHONY: review
 review: ## Run a case against the agent (VERSION=... [CASE=...])
-	$(PY) scripts/review_cases.py --version $(VERSION) $(case_flag)
+	$(PY) scripts/cases/review_cases.py --version $(VERSION) $(case_flag)
 
 .PHONY: list-versions
 list-versions: ## List all available agent versions
-	$(PY) scripts/review_cases.py --list-versions
+	$(PY) scripts/cases/review_cases.py --list-versions
 
 .PHONY: list-cases
 list-cases: ## List all test cases for an agent (AGENT=...)
-	$(PY) scripts/review_cases.py --list-cases --agent $(AGENT)
+	$(PY) scripts/cases/review_cases.py --list-cases --agent $(AGENT)
 
 .PHONY: inspect
 inspect: ## Dump stored outputs + failed checks for one case (CASE=pr_201 [EXPERIMENT=f1_prisma_consolidated] [ARGS="--failed-only"])
-	$(PY) scripts/inspect_case.py $(CASE) $(experiment_flag) $(ARGS)
+	$(PY) scripts/cases/inspect_case.py $(CASE) $(experiment_flag) $(ARGS)
 
 .PHONY: check-refs
 check-refs: ## Validate reference_response against its own checks (AGENT=... [CASE=...]) - no API call
-	$(PY) scripts/check_reference_responses.py --agent $(AGENT) $(case_flag)
+	$(PY) scripts/cases/check_reference_responses.py --agent $(AGENT) $(case_flag)
 
 .PHONY: validate
 validate: ## Pre-run gate: every agent's references must pass their own oracles - no API call
-	$(PY) scripts/check_reference_responses.py --all
+	$(PY) scripts/cases/check_reference_responses.py --all
 
 # unit tests for the framework itself
 

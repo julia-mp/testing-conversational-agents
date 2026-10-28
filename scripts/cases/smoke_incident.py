@@ -10,9 +10,9 @@ its own minimal tool-calling loop. If something here proves worth keeping, it ca
 later be promoted into the framework.
 
 Usage:
-    uv run python scripts/smoke_incident.py
-    uv run python scripts/smoke_incident.py --fixture red_herring.yaml
-    uv run python scripts/smoke_incident.py --model GPT54 --max-steps 10
+    uv run python scripts/cases/smoke_incident.py
+    uv run python scripts/cases/smoke_incident.py --fixture red_herring.yaml
+    uv run python scripts/cases/smoke_incident.py --model GPT54 --max-steps 10
 
 Requires an API key for the chosen model in your .env (GPT-5.4 by default).
 """
@@ -27,7 +27,7 @@ import litellm
 import yaml
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
