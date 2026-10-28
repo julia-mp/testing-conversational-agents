@@ -25,7 +25,7 @@ import statistics
 from collections import defaultdict
 from math import comb, isnan, nan
 
-K_VALUES = (1, 3, 5)
+K_VALUES = (1, 2, 3, 5)
 
 
 # scored vs unscored runs

@@ -305,10 +305,13 @@ _CONFIG_COLUMNS = (
     ("noresp", "no_response_rate", _pct),
     ("err", "error_rate", _pct),
     ("p@1", "pass_at_1", _pct),
+    ("p@3", "pass_at_3", _pct),
     ("p@5", "pass_at_5", _pct),
+    ("p^2", "pass_hat_2", _pct),
     ("p^3", "pass_hat_3", _pct),
     ("p^5", "pass_hat_5", _pct),
     ("flak", "flakiness_gap", _fixed(3)),
+    ("rel", "reliability_gap", _fixed(3)),
     ("agree", "check_agreement", _fixed(3)),
     ("sem", "response_semantic_stability", _fixed(3)),
     ("ast=", "ast_equivalence_rate", _fixed(3)),
@@ -320,6 +323,8 @@ _CONFIG_COLUMNS = (
 # Columns an agent may have no measurement for at all: dropped entirely rather
 # than printed as a column of n/a.
 _OPTIONAL_COLUMNS = {
+    "pass_at_5",
+    "pass_hat_5",
     "response_semantic_stability",
     "ast_equivalence_rate",
     "ast_shape_similarity",
@@ -370,6 +375,10 @@ def _print_config_table(configs: list[dict]) -> None:
         print(f"{labels[config['version']]:<{label_width}}{cells}{pmf:>9}")
     print("  P/M/F = cells all-pass / mixed / all-fail")
     print("  p@k = at least one of k passes; p^k = all k pass (p^1 is p@1)")
+    gap_ks = sorted({config["gap_k"] for config in configs if "gap_k" in config})
+    if gap_ks:
+        n = "/".join(str(k) for k in gap_ks)
+        print(f"  flak = p@{n} - p@1; rel = p@1 - p^{n} (p^n = all-pass cells)")
     if _measured(configs, "response_semantic_stability"):
         print("  sem = intra-cell response similarity, comparable across versions only")
     if _measured(configs, "ast_equivalence_rate"):

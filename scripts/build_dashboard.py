@@ -77,7 +77,8 @@ STABILITY_MEASURES = [
     ("ast_shape_similarity", "AST shape similarity", "pct",
      "Node-type trigram overlap between repeated runs"),
     ("flakiness_gap", "Flakiness gap", "pct",
-     "pass@5 minus pass@1: how much a retry buys. Lower is more deterministic"),
+     "pass@n minus pass@1 (n = runs per cell): how much a retry buys. "
+     "Lower is more deterministic"),
     ("response_words_within_cell_sd", "Length instability", "num",
      "SD of response words within a cell (same case, repeated runs)"),
 ]

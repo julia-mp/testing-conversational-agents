@@ -37,7 +37,7 @@ def test_summary_reports_pass_at_k_coverage() -> None:
     rows = make_rows({"lc_001": [True] * 5, "lc_002": [True] * 3})
     overall = build_summary(rows)["overall"]
     assert overall["cells"] == 2
-    assert overall["pass_at_k_cells"] == {1: 2, 3: 2, 5: 1}
+    assert overall["pass_at_k_cells"] == {1: 2, 2: 2, 3: 2, 5: 1}
     assert overall["pass_at_5"] == 1.0
 
 

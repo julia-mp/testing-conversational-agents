@@ -184,6 +184,7 @@ def test_judge_slots_are_empty_without_judge_details() -> None:
         "mcq": [],
         "checkeval": [],
         "stepped_aside": [],
+        "call_failed": [],
     }
 
 

@@ -159,6 +159,16 @@ def _stepped_aside(record: dict) -> list[str]:
     ]
 
 
+def _call_failed(details: dict) -> list[str]:
+    """The judge styles whose whole call failed on this run, in style order."""
+    failed = []
+    for style in JudgeStyle:
+        envelope = details.get(style.value) or {}
+        if envelope.get("error") and "questions" not in envelope and "criteria" not in envelope:
+            failed.append(style.value)
+    return failed
+
+
 def _mcq_scores(details: dict) -> tuple[dict, list[str]]:
     """(rungs the judge chose, questions it was asked but did not answer).
 
@@ -224,6 +234,7 @@ def run_judge_measures(record: dict) -> dict:
             JudgeStyle.MCQ.value: mcq_missing,
             JudgeStyle.CHECKEVAL.value: checkeval_missing,
             "stepped_aside": _stepped_aside(record),
+            "call_failed": _call_failed(details),
         },
     }
 
@@ -331,22 +342,6 @@ def cell_judge_columns(runs: list[dict], rubric: JudgeRubric) -> dict:
         for suffix, value in summary.items():
             columns[_column(question_id, suffix)] = value
     return columns
-
-
-def cell_judge_table(
-    records: list[dict], rubric: JudgeRubric
-) -> dict[tuple[str, str], dict]:
-    """Drift-channel columns for every (version, case_id) cell in an experiment.
-
-    Mirrors `ast_stability.cell_code_stability` so `aggregate.cell_table` can
-    merge it the same way.
-    """
-    grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for record in records:
-        grouped[(record["version"], record["case_id"])].append(record)
-    return {
-        key: cell_judge_columns(runs, rubric) for key, runs in sorted(grouped.items())
-    }
 
 
 # config level (a config is a version)
@@ -458,7 +453,9 @@ def _checkeval_breakdown(runs: list[dict]) -> dict:
 
     `n_unanswered` sits next to the rate because the two are easily confused:
     a criterion the judge kept failing to return looks, through the gate, exactly
-    like one the responses kept failing.
+    like one the responses kept failing. It counts criteria missing from a reply
+    that arrived; a call that failed outright is counted per version, in
+    `judge_breakdown`'s `call_failed`.
     """
     verdicts = _run_verdicts(runs)
     missing: dict[str, int] = defaultdict(int)
@@ -508,17 +505,25 @@ def judge_breakdown(records: list[dict], rubric: JudgeRubric) -> dict:
     out = {}
     for version, runs in sorted(by_version.items()):
         aside: dict[str, int] = defaultdict(int)
+        failed: dict[str, int] = defaultdict(int)
         for run in runs:
-            for style in (run.get("judge_misses") or {}).get("stepped_aside") or []:
+            misses = run.get("judge_misses") or {}
+            for style in misses.get("stepped_aside") or []:
                 aside[style] += 1
+            for style in misses.get("call_failed") or []:
+                failed[style] += 1
         out[version] = {
             "n_runs": len(runs),
             JudgeStyle.MCQ.value: _mcq_breakdown(runs, rubric),
             JudgeStyle.CHECKEVAL.value: _checkeval_breakdown(runs),
-            # Runs where the response was not the declared artifact, so the
-            # judge declined to score it. Those runs are absent from every
-            # denominator above.
+            # Runs where the response was not the declared artifact. MCQ then
+            # scores nothing, so those runs are absent from its denominators;
+            # CheckEval still asks the criteria marked
+            # `applies_without_deliverable`, so they stay in those criteria's.
             "stepped_aside": dict(sorted(aside.items())),
+            # Runs where the judge call failed outright. Absent from every
+            # denominator above and from every `n_unanswered`.
+            "call_failed": dict(sorted(failed.items())),
         }
     return out
 

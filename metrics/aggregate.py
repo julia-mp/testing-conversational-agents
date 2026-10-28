@@ -353,12 +353,13 @@ def config_metrics(
         if supported != total:
             metrics[f"pass_at_{k}_unsupported_cells"] = total - supported
 
-    # Flakiness: how much of the pass@5 ceiling is unreachable in one attempt.
-    metrics["flakiness_gap"] = metrics[f"pass_at_{K_VALUES[-1]}"] - metrics["pass_at_1"]
-
-    metrics["reliability_gap"] = (
-        metrics["pass_at_1"] - metrics[f"pass_hat_{K_VALUES[-1]}"]
-    )
+    # Both gaps are taken at k = the design's runs per cell, not at a fixed k,
+    # so they exist at n=3 and at n=5 alike
+    sizes = Counter(record["case_id"] for record in records)
+    gap_k = max(sizes.values())
+    metrics["gap_k"] = gap_k
+    metrics["flakiness_gap"] = calculate_pass_at_k(records, gap_k) - metrics["pass_at_1"]
+    metrics["reliability_gap"] = metrics["pass_at_1"] - calculate_pass_hat_k(records, gap_k)
 
     consistency = Counter(cell["outcome_consistency"] for cell in cells)
     for label in ("all_pass", "all_fail", "mixed", "no_verdict"):

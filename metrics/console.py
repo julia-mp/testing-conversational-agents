@@ -10,7 +10,7 @@ from collections import defaultdict
 from metrics.aggregate import evaluator_stats
 from metrics.estimators import (
     K_VALUES,
-    _cell_pass_estimates,
+    _cell_counts as _scored_cells,
     calculate_error_rate,
     calculate_no_response_rate,
     calculate_pass_at_k,
@@ -29,7 +29,7 @@ def _pass_at_k_block(group) -> dict:
         **{f"pass_at_{k}": calculate_pass_at_k(group, k) for k in K_VALUES},
         **{f"pass_hat_{k}": calculate_pass_hat_k(group, k) for k in K_VALUES},
         "pass_at_k_cells": supported,
-        "cells": len(_cell_pass_estimates(group, K_VALUES[0])),
+        "cells": len(_scored_cells(group)),
     }
 
 def _unscored_counts(group) -> dict:

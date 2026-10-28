@@ -538,3 +538,22 @@ def test_config_pass_hat_skips_short_cells_like_pass_at() -> None:
     assert config["pass_hat_5"] == 1.0
     assert config["pass_at_5_cells"] == 1
     assert config["pass_at_5_unsupported_cells"] == 1
+
+
+def test_gaps_are_taken_at_the_design_n_not_a_fixed_k() -> None:
+    flaky = [run(case_id="c1", run_number=i, passed=p)
+             for i, p in enumerate([True, True, False], start=1)]
+    config = config_table(flaky, cell_table(flaky, None))[0]
+    assert config["gap_k"] == 3
+    assert isnan(config["pass_at_5"])
+    assert config["pass_hat_2"] == approx(1 / 3)
+    assert config["flakiness_gap"] == approx(1 - 2 / 3)
+    assert config["reliability_gap"] == approx(2 / 3)
+
+
+def test_gap_k_is_not_shrunk_by_a_short_cell() -> None:
+    records = [run(case_id="c1", run_number=i) for i in (1, 2, 3)]
+    records += [run(case_id="c2", run_number=1)]
+    config = config_table(records, cell_table(records, None))[0]
+    assert config["gap_k"] == 3
+    assert config["reliability_gap"] == 0.0

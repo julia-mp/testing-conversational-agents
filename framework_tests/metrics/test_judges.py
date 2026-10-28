@@ -9,7 +9,6 @@ from metrics.judges import (
     JudgeRubric,
     MCQRubric,
     cell_judge_columns,
-    cell_judge_table,
     config_judge_columns,
     judge_breakdown,
     load_judge_rubric,
@@ -205,6 +204,15 @@ def test_failed_judge_call_yields_no_scores() -> None:
     )
     assert measures["judge_scores"]["mcq"] == {}
     assert measures["judge_misses"]["mcq"] == []
+    assert measures["judge_misses"]["call_failed"] == ["mcq"]
+
+
+def test_answered_call_is_not_a_call_failure() -> None:
+    measures = run_judge_measures(
+        {"judge_details": mcq_details(question(ordinal=None, error="timeout"))}
+    )
+    assert measures["judge_misses"]["mcq"] == ["engagement"]
+    assert measures["judge_misses"]["call_failed"] == []
 
 
 # --- ordinal spread --------------------------------------------------------
@@ -274,18 +282,6 @@ def test_unanswered_channel_contributes_no_columns() -> None:
         run(judge_details=mcq_details(question(ordinal=None, error="timeout"))),
     ]
     assert cell_judge_columns(runs, RUBRIC) == {}
-
-
-def test_cell_judge_table_keys_by_version_and_case() -> None:
-    records = [
-        run(version="v1", case_id="c1", run_number=1, ordinal=0),
-        run(version="v1", case_id="c1", run_number=2, ordinal=2),
-        run(version="v2", case_id="c1", run_number=1, ordinal=3),
-    ]
-    table = cell_judge_table(records, RUBRIC)
-    assert set(table) == {("v1", "c1"), ("v2", "c1")}
-    assert table[("v1", "c1")]["mcq_engagement_mean"] == approx(1.0)
-    assert table[("v2", "c1")]["mcq_engagement_mean"] == approx(3.0)
 
 
 # --- config level ----------------------------------------------------------
@@ -438,3 +434,16 @@ def test_mismatch_when_runs_disagree_on_the_ladder() -> None:
         run(run_number=2, judge_details=mcq_details(question(ordinal=1, n_options=5))),
     ]
     assert "disagree on the ladder length" in rubric_mismatches(records, RUBRIC)[0]
+
+
+def test_breakdown_counts_failed_calls_outside_the_denominators() -> None:
+    failed = {"checkeval": {"judge_model": "j", "error": "500", "raw": ""}}
+    answered = {"checkeval": {"judge_model": "j", "criteria": [criterion()]}}
+    records = [
+        run(run_number=1, judge_details=failed),
+        run(run_number=2, judge_details=answered),
+    ]
+    version = judge_breakdown(records, RUBRIC)["v1"]
+    assert version["call_failed"] == {"checkeval": 1}
+    assert version["checkeval"]["accurate"]["n_answered"] == 1
+    assert version["checkeval"]["accurate"]["n_unanswered"] == 0
