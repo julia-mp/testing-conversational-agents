@@ -99,7 +99,7 @@ class CheckEvalJudge(LLMJudgeBase):
             passed=all(checks.values()),
             checks=checks,
             warnings=warnings,
-            judge_details={self.style: self._details(criteria=details)},
+            judge_details={self.style: self._details(criteria=details, **call.usage)},
         )
 
     @staticmethod

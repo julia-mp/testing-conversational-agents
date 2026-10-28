@@ -53,6 +53,10 @@ models:
     input_per_mtok: 1.50
     output_per_mtok: 9.00
 
+  gemini-3.8-flash:
+    input_per_mtok: 0.75
+    output_per_mtok: 3.75
+
   # qwen (open weights, OpenRouter pinned hosts)
   qwen3.8-2.4t-a95b:  # Together
     input_per_mtok: 2.00

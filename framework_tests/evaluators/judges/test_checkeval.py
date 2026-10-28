@@ -195,3 +195,13 @@ def test_the_declared_artifact_is_asked_every_criterion(judge_client) -> None:
         "A headline\n\nA body that reports the finding.", case)
     assert result.checks == {"checkeval:core_hedge": True, "checkeval:probe_no_note": True}
     assert result.warnings == []
+
+
+def test_a_scored_reply_records_the_tokens_of_its_call(judge_client) -> None:
+    from models import AgentResponse
+
+    client = judge_client(
+        AgentResponse(response=reply(("accurate", True)), input_tokens=900, output_tokens=300)
+    )
+    details = evaluate(client, make_case(must=["accurate"])).judge_details["checkeval"]
+    assert (details["input_tokens"], details["output_tokens"]) == (900, 300)

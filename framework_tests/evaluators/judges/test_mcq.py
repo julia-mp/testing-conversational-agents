@@ -75,7 +75,21 @@ def test_the_chosen_rung_is_recorded_as_its_index_in_spec_order(judge_client) ->
         "passed": True,
         "reason": "chose hedged",
         "error": None,
+        "input_tokens": None,
+        "output_tokens": None,
     }
+
+
+def test_each_question_records_the_tokens_of_its_own_call(judge_client) -> None:
+    from models import AgentResponse
+
+    client = judge_client(
+        AgentResponse(response=reply("soft"), input_tokens=100, output_tokens=40),
+        AgentResponse(response=reply("bare"), input_tokens=120, output_tokens=60),
+    )
+    result = evaluate(client, make_case(("hedging", "soft"), ("tone", "bare")))
+    usage = [(q["input_tokens"], q["output_tokens"]) for q in result.judge_details["mcq"]["questions"]]
+    assert usage == [(100, 40), (120, 60)]
 
 
 def test_details_are_stamped_with_judge_model(judge_client) -> None:

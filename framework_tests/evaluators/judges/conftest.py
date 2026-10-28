@@ -22,6 +22,7 @@ class FakeJudgeClient:
         self._replies = list(replies)
         self.prompts: list[str] = []
         self.system_prompts: list[str] = []
+        self.kwargs: list[dict] = []
 
     @property
     def calls(self) -> int:
@@ -30,6 +31,7 @@ class FakeJudgeClient:
     def generate(self, *, system_prompt, user_message, model, **kwargs) -> AgentResponse:
         self.prompts.append(user_message)
         self.system_prompts.append(system_prompt)
+        self.kwargs.append(kwargs)
         assert self._replies, "judge called more times than the test scripted"
         reply = self._replies.pop(0)
         if isinstance(reply, Exception):

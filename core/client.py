@@ -102,6 +102,7 @@ class LiteLLMClient:
         tool_dispatcher: Optional[Callable[[str, dict], Any]] = None,
         max_tool_steps: int = 40,
         extra_body: Optional[dict] = None,
+        reasoning_effort: Optional[str] = None,
     ) -> AgentResponse:
         """
         Call the LLM and return a structured response model.
@@ -113,7 +114,8 @@ class LiteLLMClient:
         `AgentResponse.tool_calls`. Without tools, behaviour is single-shot.
 
         `extra_body` is sent verbatim with every call (models.yaml carries it,
-        e.g. OpenRouter provider pinning).
+        e.g. OpenRouter provider pinning). `reasoning_effort` is sent only when
+        set; agents under test never set it, so they think at provider default.
         """
         messages = [_system_message(system_prompt, model)]
 
@@ -146,6 +148,8 @@ class LiteLLMClient:
                     completion_kwargs["temperature"] = temperature
                 if extra_body:
                     completion_kwargs["extra_body"] = extra_body
+                if reasoning_effort is not None:
+                    completion_kwargs["reasoning_effort"] = reasoning_effort
                 if use_tools:
                     completion_kwargs["tools"] = tools
                     completion_kwargs["tool_choice"] = "auto"

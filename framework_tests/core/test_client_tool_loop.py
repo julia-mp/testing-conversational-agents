@@ -191,3 +191,19 @@ def test_no_extra_body_when_unset(monkeypatch):
     monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
     LiteLLMClient().generate(system_prompt="s", user_message="u", model="anthropic/claude-sonnet-5")
     assert "extra_body" not in seen
+
+
+@pytest.mark.parametrize("effort", [None, "low"])
+def test_reasoning_effort_is_sent_only_when_set(monkeypatch, effort):
+    sent = []
+
+    def fake_completion(**kwargs):
+        sent.append(kwargs)
+        return _response(content="done")
+
+    monkeypatch.setattr(client_module.litellm, "completion", fake_completion)
+    LiteLLMClient().generate(
+        system_prompt="s", user_message="u", model="stub/model", reasoning_effort=effort
+    )
+    assert sent[0].get("reasoning_effort") == effort
+    assert ("reasoning_effort" in sent[0]) is (effort is not None)

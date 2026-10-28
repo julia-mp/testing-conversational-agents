@@ -87,7 +87,7 @@ class LLMJudgeBase(JudgeCaller, BaseEvaluator, ABC):
                     error=call.error,
                     raw=call.raw,
                     finish_reason=call.finish_reason,
-                    output_tokens=call.output_tokens,
+                    **call.usage,
                 )
             },
         )

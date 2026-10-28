@@ -16,7 +16,13 @@ class JudgeCall:
     raw: str | None
     error: str | None
     finish_reason: str | None = None
+    input_tokens: float | None = None
     output_tokens: float | None = None
+
+    @property
+    def usage(self) -> dict[str, float | None]:
+        """Token counts for `judge_details`, so each judge setting can be priced."""
+        return {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
 
     @property
     def ok(self) -> bool:
@@ -50,14 +56,14 @@ class JudgeCaller:
         model: str,
         *,
         max_tokens: int = 1024,
-        temperature: float | None = 0.0,
+        reasoning_effort: str | None = None,
     ) -> None:
-        # Best-effort determinism; a judge model that rejects a custom
-        # temperature fails the call rather than silently running without it
+        # No temperature: like the agents, the judge samples at provider default.
+        # Gemini 3.x guidance is to omit it, and newer models ignore or reject it
         self.client = client
         self.model = model
         self.max_tokens = max_tokens
-        self.temperature = temperature
+        self.reasoning_effort = reasoning_effort
 
     def _call_judge(self, system_prompt: str, user_prompt: str) -> JudgeCall:
         """Call the frozen judge model once and parse its JSON verdict.
@@ -70,14 +76,18 @@ class JudgeCaller:
                 system_prompt=system_prompt,
                 user_message=user_prompt,
                 model=self.model,
-                temperature=self.temperature,
                 max_tokens=self.max_tokens,
+                reasoning_effort=self.reasoning_effort,
             )
         except Exception as exc:  # noqa: BLE001 - surfaced via JudgeCall.error
             return JudgeCall(parsed=None, raw=None, error=f"{type(exc).__name__}: {exc}")
 
         raw = resp.response
-        usage = {"finish_reason": resp.finish_reason, "output_tokens": resp.output_tokens}
+        usage = {
+            "finish_reason": resp.finish_reason,
+            "input_tokens": resp.input_tokens,
+            "output_tokens": resp.output_tokens,
+        }
         if resp.error or not raw:
             return JudgeCall(
                 parsed=None,
@@ -94,8 +104,9 @@ class JudgeCaller:
         return JudgeCall(parsed=parsed, raw=raw, error=parse_error, **usage)
 
     def _details(self, **fields: Any) -> dict[str, Any]:
-        """Uniform `judge_details` envelope, stamped with the judge model."""
+        """Uniform `judge_details` envelope, stamped with the judge setting."""
         return {
             "judge_model": self.model,
+            "reasoning_effort": self.reasoning_effort,
             **fields,
         }

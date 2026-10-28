@@ -148,6 +148,7 @@ def run_comparisons(
             "orderings_failed": result.n_failed,
             "orderings_disagreed": result.disagreed,
             "judge_model": judge.model,
+            "reasoning_effort": judge.reasoning_effort,
             "threshold": judge.threshold,
         })
         rows.append(row)

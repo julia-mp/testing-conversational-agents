@@ -20,7 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.client import LiteLLMClient
-from evaluators.judges import JUDGE_MAX_TOKENS, JUDGE_MODEL
+from evaluators.judges import JUDGE_MAX_TOKENS, JUDGE_MODEL, JUDGE_REASONING_EFFORT
 from evaluators.judges.comparison import ComparisonJudge
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
@@ -91,6 +91,7 @@ def main() -> None:
         client=LiteLLMClient(),
         model=JUDGE_MODEL,
         max_tokens=JUDGE_MAX_TOKENS,
+        reasoning_effort=JUDGE_REASONING_EFFORT,
         threshold=args.threshold,
     )
     print(f"[pairwise] judge={judge.model} threshold={judge.threshold}")

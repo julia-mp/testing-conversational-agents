@@ -44,7 +44,7 @@ class MCQJudge(LLMJudgeBase):
         errors: list[str] = []
 
         for question in spec.questions:
-            chosen, reason, error = self._ask(system, question, conversation, response)
+            chosen, reason, error, usage = self._ask(system, question, conversation, response)
 
             option_ids = [option.id for option in question.options]
             ordinal = option_ids.index(chosen) if chosen is not None else None
@@ -67,6 +67,7 @@ class MCQJudge(LLMJudgeBase):
                 "passed": passed if error is None else None,
                 "reason": reason,
                 "error": error,
+                **usage,
             })
 
         return EvaluatorResult(
@@ -78,8 +79,8 @@ class MCQJudge(LLMJudgeBase):
 
     def _ask(
         self, system: str, question: MCQQuestion, conversation: str, response: str
-    ) -> tuple[str | None, str, str | None]:
-        """Grade one question -> (chosen option id, reason, error).
+    ) -> tuple[str | None, str, str | None, dict]:
+        """Grade one question -> (chosen option id, reason, error, token usage).
 
         A failed call or an out-of-range id yields no choice, failing that
         question alone.
@@ -88,12 +89,12 @@ class MCQJudge(LLMJudgeBase):
             system, self._prompt(question, conversation, response)
         )
         if not call.ok:
-            return None, "", call.error
+            return None, "", call.error, call.usage
 
         choice = call.parsed.get("choice")
         if not isinstance(choice, str) or choice not in {o.id for o in question.options}:
-            return None, "", f"judge chose {choice!r}, not one of its options"
-        return choice, call.parsed.get("reason", ""), None
+            return None, "", f"judge chose {choice!r}, not one of its options", call.usage
+        return choice, call.parsed.get("reason", ""), None, call.usage
 
     def _prompt(self, question: MCQQuestion, conversation: str, response: str) -> str:
         return self._TEMPLATE.format(

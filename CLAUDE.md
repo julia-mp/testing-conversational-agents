@@ -123,6 +123,10 @@ they lose the most precision at n=3 - a standard error about 11% larger,
 against 4% on prisma. Which of the two is topped up depends on budget alone,
 not on the n=3 results, and an agent is topped up whole or not at all.
 
+The top-up was not executed: decided 2026-10-28, before any main-experiment
+evaluation, for budget alone (runs 4-5 estimated at ~$20 for incident and ~$9
+for ledgercore against ~$5 of Anthropic credit). Every agent stays at n=3.
+
 A topped-up agent reports pass^3 as an independent column as well as pass^2.
 Its within-agent comparisons use all 5 runs; any comparison across agents
 (the deterministic drift measures) uses runs 1-3 only, so that stability is
@@ -263,6 +267,26 @@ questions) and `mcq` (ordinal ladders). An MCQ is a **gate** when
 sits at the lowest.
 
 Judges must be calibrated against human annotations before being trusted.
+
+The judge is `gemini-3.8-flash`, frozen across every version and model it
+scores. It sends no temperature (provider-default sampling, as for the agents);
+its only frozen setting besides the model is the thinking level
+(`JUDGE_REASONING_EFFORT`), stamped on every verdict.
+
+The thinking level is chosen by a rule fixed on 2026-10-28, before any
+calibration verdict existed:
+
+- Candidates: provider-default thinking and `low`.
+- Both judge the calibration half only (`scripts/run_calibration_judges.sh`);
+  the validation half is never judged by the losing setting.
+- Score of a setting: for each of the 6 judges (checkeval + mcq per agent), the
+  judge-vs-human agreement with the statistic Human Annotation assigns to its
+  criteria; the score is the unweighted mean over the 6.
+- One setting for all judges. The higher score wins; if the two differ by less
+  than 0.05, `low` wins, since it is cheaper.
+- The setting is chosen before any judge prompt is adjusted. Adjustments are
+  then made on the calibration half with the chosen setting, and the final
+  judge runs once on the validation half, which is where agreement is reported.
 
 Any future judge replacement should be validated against the same calibration dataset.
 

@@ -132,3 +132,24 @@ def test_conversation_is_formatted_with_the_input_as_the_last_turn() -> None:
 
 def test_conversation_of_a_single_turn_case_is_just_the_input() -> None:
     assert LLMJudgeBase._format_conversation(make_case()) == "User: Review the draft."
+
+
+def test_the_provider_default_thinking_is_stamped_as_none(judge_client) -> None:
+    client = judge_client('{"verdict": "ok"}')
+    result = judge(client).evaluate("r", make_case())
+    assert result.judge_details["checkeval"]["reasoning_effort"] is None
+    assert client.kwargs[0]["reasoning_effort"] is None
+
+
+def test_a_set_thinking_level_is_sent_and_stamped(judge_client) -> None:
+    client = judge_client('{"verdict": "ok"}')
+    stub = _StubJudge(client=client, model=JUDGE_MODEL, reasoning_effort="low")
+    result = stub.evaluate("r", make_case())
+    assert result.judge_details["checkeval"]["reasoning_effort"] == "low"
+    assert client.kwargs[0]["reasoning_effort"] == "low"
+
+
+def test_the_judge_never_sends_a_temperature(judge_client) -> None:
+    client = judge_client('{"verdict": "ok"}')
+    judge(client).evaluate("r", make_case())
+    assert "temperature" not in client.kwargs[0]
