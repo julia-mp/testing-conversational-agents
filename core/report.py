@@ -86,10 +86,12 @@ def print_evaluation_counts(
     evaluated: int,
     no_responses: int,
     skipped_invalid_case: int,
+    token_limit: int = 0,
 ) -> None:
     print(
         f"[evaluate] evaluated={evaluated} "
         f"no_responses={no_responses} "
+        f"token_limit_fails={token_limit} "
         f"skipped_invalid_case={skipped_invalid_case}"
     )
 

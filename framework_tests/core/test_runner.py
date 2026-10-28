@@ -1,6 +1,12 @@
 from datetime import datetime
 
-from core.runner import evaluate_execution, no_response_result
+from core.runner import (
+    TOKEN_LIMIT_CHECK,
+    evaluate_execution,
+    hit_token_limit,
+    no_response_result,
+    token_limit_result,
+)
 from models import (
     Case,
     TextRuleSpec,
@@ -203,16 +209,32 @@ def test_a_run_that_generated_nothing_is_recorded_not_dropped() -> None:
     assert result.error == "Timeout: request timed out"
 
 
-def test_no_response_does_not_depend_on_why_the_generation_failed() -> None:
-    truncated = no_response_result(
-        execution(
-            response=None,
-            error="model returned no text (finish_reason=length); ...",
-            error_kind="model",
-        )
+def test_a_run_that_hit_the_token_limit_is_a_fail() -> None:
+    truncated = execution(
+        response=None,
+        error="model returned no text (finish_reason=length); ...",
+        error_kind="model",
     )
-    assert truncated.status == "no_response"
-    assert truncated.passed is None
+    assert hit_token_limit(truncated)
+
+    result = token_limit_result(truncated)
+    assert result.status == "fail"
+    assert result.passed is False
+    assert result.checks == {TOKEN_LIMIT_CHECK: False}
+    assert result.error == "token limit exceeded"
+
+
+def test_the_token_limit_is_read_from_finish_reason_when_persisted() -> None:
+    truncated = execution(response=None, error="model returned no text")
+    truncated.finish_reason = "length"
+    assert hit_token_limit(truncated)
+
+
+def test_other_generation_failures_stay_unscored() -> None:
+    assert not hit_token_limit(execution(response=None, error="Timeout", error_kind="transport"))
+    assert not hit_token_limit(
+        execution(response=None, error="model returned no text (finish_reason=stop)")
+    )
 
     silent = no_response_result(execution(response=None))
     assert silent.status == "no_response"
@@ -228,7 +250,7 @@ def test_cells_generate_only_the_listed_version_case_pairs(monkeypatch) -> None:
     fake_agent = SimpleNamespace(generate=lambda system_prompt, version, case: (
         calls.append((version.name, case.id)) or SimpleNamespace(
             model="m", response="r", input_tokens=0, output_tokens=0, error=None,
-            error_kind=None, tool_calls=[], tool_steps_exhausted=False, max_tool_steps=0)))
+            error_kind=None, tool_calls=[], tool_steps_exhausted=False, max_tool_steps=0, finish_reason="stop")))
     monkeypatch.setitem(runner.AGENTS, "prisma", fake_agent)
     monkeypatch.setattr(runner, "load_prompt", lambda agent, prompt: "system")
     monkeypatch.setattr(runner, "save_results", lambda *args: None)
@@ -251,7 +273,7 @@ def test_cell_runs_override_runs_per_case(monkeypatch) -> None:
     saved = []
     fake_agent = SimpleNamespace(generate=lambda system_prompt, version, case: SimpleNamespace(
         model="m", response="r", input_tokens=0, output_tokens=0, error=None,
-        error_kind=None, tool_calls=[], tool_steps_exhausted=False, max_tool_steps=0))
+        error_kind=None, tool_calls=[], tool_steps_exhausted=False, max_tool_steps=0, finish_reason="stop"))
     monkeypatch.setitem(runner.AGENTS, "prisma", fake_agent)
     monkeypatch.setattr(runner, "load_prompt", lambda agent, prompt: "system")
     monkeypatch.setattr(runner, "save_results",

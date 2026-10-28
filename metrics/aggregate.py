@@ -17,7 +17,8 @@ Two subsets of a cell's runs are used, and the difference matters:
   rate, pass@k, check agreement, outcome consistency.
 * generated runs (`_generated`) - everything about *behaviour*: length, format,
   tool traces, enums. The sets are not nested: a run whose judge failed has
-  behaviour but no outcome.
+  behaviour but no outcome, and a run that hit the token limit has an outcome
+  (fail) but no behaviour.
 """
 
 import sys
@@ -54,7 +55,14 @@ _NOT_A_MEASURE = {"run_number"}
 
 def _generated(runs: list[dict]) -> list[dict]:
     """Runs that produced a response"""
-    return [run for run in runs if run.get("status") != "no_response"]
+    return [
+        run for run in runs
+        if run.get("status") != "no_response" and run.get("response")
+    ]
+
+
+def _count_status(runs: list[dict], status: str) -> int:
+    return sum(1 for run in runs if run.get("status") == status)
 
 # Sentinel for "this evaluator did not emit this check on this run".
 _ABSENT = object()
@@ -221,8 +229,8 @@ def cell_metrics(
         # n is the pass metrics' denominator; n_runs is what was attempted.
         "n_runs": len(runs),
         "n": n,
-        "n_no_response": len(runs) - len(generated),
-        "n_errors": len(generated) - n,
+        "n_no_response": _count_status(runs, "no_response"),
+        "n_errors": _count_status(runs, "error"),
         "c": c,
         "pass_rate": c / n if n else nan,
         "no_response_rate": calculate_no_response_rate(runs),
@@ -336,8 +344,8 @@ def config_metrics(
         "prompt": first["prompt"],
         "n_runs": len(records),
         "n_scored": len(scored(records)),
-        "n_no_response": len(records) - len(_generated(records)),
-        "n_errors": len(_generated(records)) - len(scored(records)),
+        "n_no_response": _count_status(records, "no_response"),
+        "n_errors": _count_status(records, "error"),
         "n_cells": len(cells),
         "pass_rate": calculate_pass_rate(records),
         "warn_rate": calculate_warn_rate(records),

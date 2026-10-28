@@ -91,6 +91,7 @@ def run_generation_phase(
                     tool_calls=result.tool_calls,
                     tool_steps_exhausted=result.tool_steps_exhausted,
                     max_tool_steps=result.max_tool_steps,
+                    finish_reason=result.finish_reason,
                 )
                 save_results(config.name, execution, run_id)
 
@@ -156,6 +157,36 @@ def evaluate_execution(
     )
 
 
+#: Failed check recorded on a run that hit max_tokens before producing text.
+TOKEN_LIMIT_CHECK = "within_token_limit"
+
+
+def hit_token_limit(execution: ExecutionResult) -> bool:
+    """True if generation produced no text because it ran out of max_tokens."""
+    if execution.response:
+        return False
+    if execution.finish_reason == "length":
+        return True
+    return "finish_reason=length" in (execution.error or "")
+
+
+def token_limit_result(execution: ExecutionResult) -> EvaluationResult:
+    """Record a run that hit the token limit as a functional failure."""
+    return EvaluationResult(
+        experiment=execution.experiment,
+        case_id=execution.case_id,
+        version=execution.version,
+        model=execution.model,
+        prompt=execution.prompt,
+        run_number=execution.run_number,
+        response=execution.response,
+        status="fail",
+        passed=False,
+        checks={TOKEN_LIMIT_CHECK: False},
+        error="token limit exceeded",
+    )
+
+
 def no_response_result(execution: ExecutionResult) -> EvaluationResult:
     """Record an execution that never produced a response."""
     return EvaluationResult(
@@ -198,6 +229,7 @@ def run_evaluation_phase(
 
     evaluated_count = 0
     no_response_count = 0
+    token_limit_count = 0
     skipped_invalid_case = 0
 
     with open(raw_path, "r", encoding="utf-8") as f:
@@ -212,7 +244,10 @@ def run_evaluation_phase(
                 skipped_invalid_case += 1
                 continue
 
-            if execution.error or execution.response is None:
+            if hit_token_limit(execution):
+                evaluation_result = token_limit_result(execution)
+                token_limit_count += 1
+            elif execution.error or execution.response is None:
                 evaluation_result = no_response_result(execution)
                 no_response_count += 1
             else:
@@ -247,6 +282,7 @@ def run_evaluation_phase(
     report.print_evaluation_counts(
         evaluated=evaluated_count,
         no_responses=no_response_count,
+        token_limit=token_limit_count,
         skipped_invalid_case=skipped_invalid_case,
     )
     report.print_summary(build_summary(evaluation_rows))

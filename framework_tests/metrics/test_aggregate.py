@@ -51,6 +51,7 @@ def run(
         "fields_present": list(fields_present),
         "conditional_fields_present": list(conditional_fields_present),
         "enum_confidence": enum_confidence,
+        "response": "r",
         **extra,
     }
 
@@ -444,6 +445,20 @@ def test_drift_measures_drop_a_run_that_generated_nothing() -> None:
 
     cell = cell_metrics(runs, None)
 
+    assert cell["response_words_mean"] == approx(100)
+
+
+def test_a_token_limit_fail_counts_as_a_fail_but_not_as_behaviour() -> None:
+    truncated = run(run_number=2, passed=False, response="", response_words=0,
+                    checks={"within_token_limit": False})
+    runs = [run(run_number=1, response_words=100), truncated]
+
+    cell = cell_metrics(runs, None)
+
+    assert cell["n"] == 2
+    assert cell["c"] == 1
+    assert cell["n_no_response"] == 0
+    assert cell["n_errors"] == 0
     assert cell["response_words_mean"] == approx(100)
 
 

@@ -13,9 +13,12 @@ from .agent_response import ToolCall
 #: failed to happen:
 #:
 #: * `no_response` - generation produced nothing to judge (provider timeout,
-#:   rate limit, empty completion, output truncated at max_tokens).
+#:   rate limit, empty completion).
 #: * `error` - there was a response, but the evaluator could not score it (a
 #:   judge call that failed or returned unusable JSON).
+#:
+#: A run that produced no text because it hit max_tokens is not among them: it
+#: is a `fail`, since staying within the configured budget is part of the task.
 Status = Literal["pass", "fail", "warn", "error", "no_response"]
 
 class EvaluatorResult(BaseModel):
@@ -45,6 +48,7 @@ class ExecutionResult(BaseModel):
     tool_calls: list[ToolCall] = []
     tool_steps_exhausted: bool = False
     max_tool_steps: int | None = None
+    finish_reason: str | None = None
 
 class EvaluationResult(BaseModel):
     experiment: str
