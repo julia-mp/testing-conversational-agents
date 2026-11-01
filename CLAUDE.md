@@ -316,16 +316,19 @@ Plan:
 - The calibration pool spans prompt versions, not only baseline - judge
   reliability matters most on the regression versions
 
-Agreement statistics, chosen by how the criterion is used:
+Agreement statistics, chosen by judge type:
 
 - `checkeval` (binary): Fleiss' Kappa
-- `mcq` as a gate: binarize at `min_acceptable`, then Fleiss' Kappa. This is
-  also the form that feeds pass rate.
-- `mcq` as a drift channel: the ordinal rung is the measurement, so use
-  ordinal-weighted Kappa or Krippendorff's alpha.
+- `mcq`: ordinal Krippendorff's alpha on the rung index, for every MCQ - gate
+  or drift channel alike (decided 2026-10-28). The judge is calibrated as an
+  instrument that places outputs on a ladder; where a case puts
+  `min_acceptable` is a property of the case, not of the judge, so it plays no
+  part in calibration. This also gives each mcq judge a single statistic even
+  when it mixes gates and drift channels (prisma's does).
 
 Plain Fleiss' Kappa on a 5-point ordinal scale is wrong - it scores adjacent
-rungs as total disagreement, identical to the two extremes.
+rungs as total disagreement, identical to the two extremes. Alpha rather than
+weighted kappa because weighted kappa is defined for two raters.
 
 Statistical Analysis
 
