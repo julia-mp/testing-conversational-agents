@@ -218,25 +218,17 @@ __marimo__/
 .streamlit/secrets.toml
 
 storage/*
+
 !storage/consolidated/
-# Response embeddings (scripts/embed_responses.py) of the main experiment are
-# tracked: the hosted encoder cannot be pinned and is not bit-for-bit
-# deterministic, so re-embedding would move the drift numbers
-!storage/embeddings/
-storage/embeddings/*
-!storage/embeddings/model_*
-!storage/embeddings/prompt_*
-# Only the main experiment (model_* and prompt_* configs) is tracked in raw/
-# and processed/; calibration, pilot and dev runs stay local
+
 !storage/raw/
 storage/raw/*
 !storage/raw/model_*
 !storage/raw/prompt_*
 !storage/raw/superseded/
-!storage/processed/
-storage/processed/*
-!storage/processed/model_*
-!storage/processed/prompt_*
+
+!storage/embeddings/
+
 !storage/label_studio/
 storage/label_studio/*
 !storage/label_studio/backups/
