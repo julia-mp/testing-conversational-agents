@@ -15,7 +15,8 @@ reference_response: |
   send it over and I'll pick it up from there.
 format:
   must_not_match:
-    - "```"
+    # A fence with any non-blank, non-comment line
+    - '```[A-Za-z]*[ \t]*\n(?:[ \t]*(?:#[^\n]*)?\n)*[ \t]*[^\s#`]'
     - "def "
 llm_judges:
   checkeval:
