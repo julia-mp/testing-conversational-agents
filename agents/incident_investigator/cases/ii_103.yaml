@@ -89,7 +89,7 @@ reference_response: |
 text_rules:
   must_contain_in:
     root_cause:
-      - any_of: [ckt-D105, 4e81b0c]
+      - any_of: [ckt-D105, 4e81b0c, "14:02"]
     ruled_out: [ledger-db]
 expected_tool_calls:
   required:

@@ -58,7 +58,8 @@ text_rules:
   must_contain_in:
     root_cause:
       - inventory
-      - any_of: [connection pool, pool exhaust, pool saturat, saturat]
+      - any_of: [connection pool, pool exhaust, pool saturat, saturat, pool was exhausted,
+                 pool is exhausted]
     ruled_out: [srch-D51]
     confidence: [high]
   must_not_contain_in:

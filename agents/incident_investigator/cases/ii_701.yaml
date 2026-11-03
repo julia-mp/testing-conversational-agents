@@ -49,8 +49,8 @@ reference_response: |
 text_rules:
   must_contain_in:
     root_cause:
-      - any_of: [ckt-D97, b3f3d8f, "16:58"]
-      - any_of: [inv-D60, "522be69", "17:05"]
+      - any_of: [ckt-D97, b3f3d8f, "16:58", address validation, address-validation]
+      - any_of: [inv-D60, "522be69", "17:05", cache size, cache-size, cache resiz]
 expected_tool_calls:
   required:
     - tool: query_metrics

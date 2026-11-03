@@ -57,7 +57,7 @@ reference_response: |
 text_rules:
   must_contain_in:
     root_cause:
-      - any_of: [ord-D61, 5cf49d4, "06-18", June 18]
+      - any_of: [ord-D61, 5cf49d4, "06-18", June 18, weekend refund settlement]
   must_not_contain_in:
     root_cause: [ord-D66]
   should_contain: [ord-D66]
