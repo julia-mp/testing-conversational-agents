@@ -1,8 +1,12 @@
 """Judge calibration: human-human and judge-human agreement per judge.
 
 A judge is one agent's checkeval judge or its mcq judge, 6 in all, calibrated as
-a unit: agreement is pooled over every criterion it asks. The statistics and the
-reasoning behind them are in `metrics.agreement`.
+a unit with one statistic over every criterion it asks: Fleiss' kappa over all
+units for checkeval, and for mcq the ordinal alpha computed within each
+criterion and averaged by unit count, since alpha pooled across criteria is
+inflated by the gap between them. The pooled mcq alpha and a per-criterion
+breakdown are printed as diagnostics. The statistics and the reasoning behind
+them are in `metrics.agreement`; the history is in docs/judge_calibration.md.
 
 Three files per agent go in:
 
@@ -25,6 +29,7 @@ import argparse
 import json
 import math
 import sys
+from collections import Counter
 from pathlib import Path
 
 from export_label_studio import item_id, question_id
@@ -38,9 +43,12 @@ from core.loaders import load_judge_catalog
 from metrics.agreement import (
     Ratings,
     binarize_gate,
+    by_criterion,
     fleiss_kappa,
     judge_vs_consensus,
     krippendorff_alpha,
+    leave_one_out,
+    per_criterion_alpha,
     percent_agreement,
 )
 
@@ -135,7 +143,29 @@ def judge_labels(path: Path, judge_type: str, agent: str) -> dict:
 def statistic(ratings: Ratings, judge_type: str) -> float:
     if judge_type == "checkeval":
         return fleiss_kappa(ratings)
-    return krippendorff_alpha(ratings, level="ordinal")
+    return per_criterion_alpha(ratings, level="ordinal")
+
+
+def criterion_diagnostic(human: Ratings, pairs: Ratings) -> dict:
+    """Per-criterion breakdown of an mcq judge; reported, never scored.
+
+    Alpha within the criterion (human-human and judge-human), exact and
+    within-one-rung agreement with the consensus, and the signed offset
+    judge - consensus, which separates a biased judge from a noisy one.
+    """
+    humans = by_criterion(human)
+    results = {}
+    for criterion, sub in sorted(by_criterion(pairs).items()):
+        offsets = [p["judge"] - p["consensus"] for p in sub.values()]
+        results[criterion] = {
+            "n_units": len(sub),
+            "human_human": krippendorff_alpha(humans[criterion], level="ordinal"),
+            "judge_human": krippendorff_alpha(sub, level="ordinal"),
+            "exact": sum(o == 0 for o in offsets) / len(offsets),
+            "within_one": sum(abs(o) <= 1 for o in offsets) / len(offsets),
+            "offsets": dict(sorted(Counter(offsets).items())),
+        }
+    return results
 
 
 def judge_agreement(human: Ratings, judge: dict, judge_type: str) -> dict:
@@ -152,15 +182,22 @@ def judge_agreement(human: Ratings, judge: dict, judge_type: str) -> dict:
     if not pairs:
         nan = float("nan")
         return {**counts, "human_human": nan, "human_human_pct": nan,
-                "judge_human": nan, "judge_human_pct": nan}
+                "judge_human": nan, "judge_human_pct": nan, "loo": {},
+                "human_human_pooled": nan, "judge_human_pooled": nan, "criteria": {}}
 
-    return {
+    result = {
         **counts,
         "human_human": statistic(human, judge_type),
         "human_human_pct": percent_agreement(human),
         "judge_human": statistic(pairs, judge_type),
         "judge_human_pct": percent_agreement(pairs),
     }
+    result["loo"] = leave_one_out(human, judge, lambda r: statistic(r, judge_type))
+    if judge_type == "mcq":
+        result["human_human_pooled"] = krippendorff_alpha(human, level="ordinal")
+        result["judge_human_pooled"] = krippendorff_alpha(pairs, level="ordinal")
+        result["criteria"] = criterion_diagnostic(human, pairs)
+    return result
 
 
 def gate_diagnostic(human: Ratings, judge: dict, catalog, agent: str) -> dict:
@@ -191,6 +228,20 @@ def gate_diagnostic(human: Ratings, judge: dict, catalog, agent: str) -> dict:
     return results
 
 
+def print_loo(loo: dict[str, dict]) -> None:
+    """Leave-one-out summary: the fair judge-vs-annotator comparison (diagnostic)."""
+    scored = [d for d in loo.values() if not (math.isnan(d["annotator"]) or math.isnan(d["judge"]))]
+    if not scored:
+        print("  leave-one-out: no annotator has a usable reference")
+        return
+    mean = lambda key: sum(d[key] for d in scored) / len(scored)
+    beats = sum(d["judge"] >= d["annotator"] for d in scored)
+    detail = "  ".join(f"{a} {d['annotator']:.2f}/{d['judge']:.2f} (n={d['n_units']})" for a, d in loo.items())
+    print(f"  leave-one-out (not scored)              annotator {mean('annotator'):6.3f}  judge {mean('judge'):6.3f}  "
+          f"judge >= annotator {beats}/{len(scored)}")
+    print(f"    annotator/judge: {detail}")
+
+
 def setting_score(results: dict[tuple[str, str], dict]) -> float:
     """Unweighted mean of judge_human over the 6 (agent, judge_type) results."""
     return sum(r["judge_human"] for r in results.values()) / len(results)
@@ -209,8 +260,10 @@ def choose_setting(scores: dict[str, float]) -> str:
     return max(scores, key=scores.get)
 
 
-def verdict_path(short: str, setting: str, split: str) -> Path:
+def verdict_path(short: str, setting: str, split: str, tag: str | None = None) -> Path:
     suffix = "_validation" if split == "validation" else ""
+    if tag:
+        suffix += f"_{tag}"
     return JUDGE_DIR / f"calib_{short}_judge_{setting}{suffix}.jsonl"
 
 
@@ -219,22 +272,32 @@ def main() -> None:
     parser.add_argument("--split", choices=SPLITS, default="calibration")
     parser.add_argument("--settings", nargs="+", choices=SETTINGS, default=list(SETTINGS),
                         help="judge outputs to score (default: both)")
+    parser.add_argument("--agents", nargs="+", choices=list(AGENTS), default=list(AGENTS),
+                        help="agents to score (default: all in AGENTS)")
+    parser.add_argument("--judge-types", nargs="+", choices=JUDGE_TYPES, default=list(JUDGE_TYPES),
+                        help="judge types to score (default: both); an adjustment round may hold one only")
+    parser.add_argument("--tag", default=None,
+                        help="read calib_<agent>_judge_<setting>_<tag>.jsonl, the verdicts of a "
+                             "judge-prompt adjustment round (e.g. adj2)")
     parser.add_argument("--labels", type=Path, default=EXPORT_DIR,
                         help=f"folder holding <agent>/annotations.jsonl and key.jsonl (default {EXPORT_DIR})")
     args = parser.parse_args()
     if args.split == "validation" and len(args.settings) != 1:
         parser.error("the validation half is read by the winning setting only: pass one --settings")
+    # the setting choice is defined over all 6 judges, on the unadjusted verdicts
+    decides = (args.split == "calibration" and args.tag is None
+               and len(args.agents) * len(args.judge_types) == 6)
 
     scores = {}
     for setting in args.settings:
-        print(f"== {setting} ({args.split})")
+        print(f"== {setting} ({args.split}{', ' + args.tag if args.tag else ''})")
         results = {}
-        for agent, short in AGENTS.items():
+        for agent in args.agents:
             catalog = load_judge_catalog(agent)
             rows = load_jsonl(args.labels / agent / "annotations.jsonl")
             rows = in_split(rows, load_key(agent, args.labels), args.split)
-            path = verdict_path(short, setting, args.split)
-            for judge_type in JUDGE_TYPES:
+            path = verdict_path(AGENTS[agent], setting, args.split, args.tag)
+            for judge_type in args.judge_types:
                 human = human_ratings(rows, judge_type, catalog)
                 judge = judge_labels(path, judge_type, agent)
                 r = results[(agent, judge_type)] = judge_agreement(human, judge, judge_type)
@@ -242,15 +305,24 @@ def main() -> None:
                       f"units {r['n_units']:>4} dropped {r['n_dropped']:>4} no-consensus {r['n_no_consensus']:>3}  "
                       f"human-human {r['human_human']:6.3f} ({r['human_human_pct']:.1%})  "
                       f"judge-human {r['judge_human']:6.3f} ({r['judge_human_pct']:.1%})")
+                print_loo(r["loo"])
                 if judge_type == "mcq":
+                    print(f"  pooled alpha (not scored)               "
+                          f"human-human {r['human_human_pooled']:6.3f}  judge-human {r['judge_human_pooled']:6.3f}")
+                    for criterion, d in r["criteria"].items():
+                        print(f"  criterion {criterion:<30} units {d['n_units']:>4}  "
+                              f"alpha h-h {d['human_human']:6.3f} j-h {d['judge_human']:6.3f}  "
+                              f"exact {d['exact']:6.1%}  ±1 {d['within_one']:6.1%}  "
+                              f"judge-consensus {d['offsets']}")
                     for criterion, d in gate_diagnostic(human, judge, catalog, agent).items():
-                        print(f"  gate diagnostic {criterion:<36} "
+                        print(f"  gate diagnostic {criterion:<24} "
                               f"units {d['n_units']:>4}  kappa {d['kappa']:6.3f} ({d['pct']:.1%})")
         scores[setting] = setting_score(results)
         print(f"score: {scores[setting]:.3f}\n")
 
     if len(scores) == 2:
-        print(f"chosen setting: {choose_setting(scores)}")
+        note = "" if decides else "  (diagnostic only: not the full calibration run)"
+        print(f"chosen setting: {choose_setting(scores)}{note}")
 
 
 if __name__ == "__main__":

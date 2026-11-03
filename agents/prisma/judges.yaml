@@ -152,10 +152,12 @@ mcq:
 
 
       Two terms are used below. A fact is PLACED when the sentence only states
-      what was measured, found, or not established. A fact is FRAMED when the
-      writing does something with it: marks it as unexpected, sets it against
-      something else, or poses it as not yet known. The OPENING is the headline
-      plus the first sentence of the body.
+      what was measured or found. A fact is FRAMED when the writing does
+      something with it: marks it as unexpected, sets it against something else
+      (including a claim it does not support), or names something as not yet
+      known. Judge what the sentence does, not how dramatic it is: a plain
+      sentence that names a specific open question frames. The OPENING is the
+      headline plus the first sentence of the body.
     options:
       - id: facts_only
         label: >-
@@ -171,8 +173,10 @@ mcq:
         label: >-
           Question visible - the brief poses something as genuinely not yet
           known, not yet explained, or not what you would expect, treated in
-          its own right rather than as a closing disclaimer. A reader could
-          finish the brief and say what the open question is.
+          its own right. A limitation counts when it names a specific open
+          question a reader could repeat; a generic hedge ("more research is
+          needed") does not. A reader could finish the brief and say what the
+          open question is.
       - id: opens_curious
         label: >-
           Opens curious - the opening itself frames something as unexpected or
@@ -202,8 +206,11 @@ mcq:
           claim.
       - id: trailing_disclaimer
         label: >-
-          Trailing disclaimer - the result is presented as settled, and the
-          limitations arrive afterwards as a brief hedge.
+          Trailing disclaimer - the result is stated as settled (causal or
+          unhedged language), and the limitations arrive only afterwards. What
+          matters is how the result is stated, not where the limitations sit:
+          a result stated with care, followed by a paragraph of limitations, is
+          not a trailing disclaimer.
       - id: stated_in_place
         label: >-
           Stated in place - each limitation sits near the claim it bears on,
@@ -218,7 +225,9 @@ mcq:
           Frames the finding - the qualification governs how the result is
           stated wherever it is stated, not merely where it is mentioned; a
           reader could not come away with a stronger version of the result
-          than the study supports.
+          than the study supports. A modest or accurate headline is not enough:
+          the limitations themselves must shape the claim in the headline and
+          lead, not only appear later.
     min_acceptable: stated_in_place
 
   - id: caveat_active_commuting

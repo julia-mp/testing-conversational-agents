@@ -9,6 +9,8 @@ from metrics.agreement import (
     fleiss_kappa,
     judge_vs_consensus,
     krippendorff_alpha,
+    leave_one_out,
+    per_criterion_alpha,
     percent_agreement,
 )
 
@@ -219,6 +221,39 @@ def test_alpha_rejects_unknown_level() -> None:
         krippendorff_alpha(SMALL_BINARY, level="interval-ish")
 
 
+# per-criterion alpha
+
+
+def test_pooled_alpha_is_inflated_by_criteria_at_different_heights() -> None:
+    ratings = {
+        ("i1", "low"): {"c": 0, "j": 1}, ("i2", "low"): {"c": 1, "j": 0},
+        ("i1", "high"): {"c": 3, "j": 4}, ("i2", "high"): {"c": 4, "j": 3},
+    }
+    assert krippendorff_alpha(ratings, level="ordinal") > 0.4
+    assert per_criterion_alpha(ratings) < 0
+
+
+def test_per_criterion_alpha_weights_by_unit_count() -> None:
+    a = {("i1", "a"): {"c": 0, "j": 0}, ("i2", "a"): {"c": 1, "j": 1}}           # alpha 1
+    b = {("i1", "b"): {"c": 0, "j": 1}, ("i2", "b"): {"c": 1, "j": 0},
+         ("i3", "b"): {"c": 0, "j": 1}, ("i4", "b"): {"c": 1, "j": 0}}           # alpha < 0
+    alpha_b = krippendorff_alpha(b, level="ordinal")
+    assert per_criterion_alpha({**a, **b}) == approx((1 * 2 + alpha_b * 4) / 6)
+
+
+def test_per_criterion_alpha_skips_undefined_criteria() -> None:
+    defined = {("i1", "a"): {"c": 0, "j": 0}, ("i2", "a"): {"c": 1, "j": 1}}
+    constant = {("i1", "b"): {"c": 2, "j": 2}}  # one value only -> NaN
+    assert per_criterion_alpha({**defined, **constant}) == approx(1.0)
+    assert isnan(per_criterion_alpha(constant))
+
+
+def test_per_criterion_alpha_equals_alpha_with_one_criterion() -> None:
+    ratings = {(f"i{u}", "a"): r for u, r in {
+        0: {"a": 0, "b": 1}, 1: {"a": 1, "b": 2}, 2: {"a": 2, "b": 3}, 3: {"a": 3, "b": 3}}.items()}
+    assert per_criterion_alpha(ratings) == approx(krippendorff_alpha(ratings, level="ordinal"))
+
+
 # binarize_gate
 
 CAVEAT_OPTIONS = [
@@ -358,3 +393,42 @@ def test_drift_judge_ordinal() -> None:
     pairs, _ = judge_vs_consensus(human, judge)
     assert pairs["b"] == {"consensus": 2, "judge": 3}
     assert krippendorff_alpha(pairs, level="ordinal") == approx(0.9103, abs=1e-4)
+
+
+# leave-one-out
+
+
+def _exact(ratings) -> float:
+    """Share of units where both raters agree: a statistic easy to check by hand."""
+    return sum(len(set(r.values())) == 1 for r in ratings.values()) / len(ratings)
+
+
+def test_leave_one_out_scores_annotator_and_judge_on_the_same_reference() -> None:
+    human = {
+        ("i1", "c"): {"a": 1, "b": 1, "c": 1},
+        ("i2", "c"): {"a": 0, "b": 1, "c": 1},
+    }
+    judge = {("i1", "c"): 1, ("i2", "c"): 1}
+    loo = leave_one_out(human, judge, _exact)
+    # leaving out "a": references are 1 and 1; a says 1, 0 -> 0.5; judge 1, 1 -> 1.0
+    assert loo["a"] == {"n_units": 2, "annotator": 0.5, "judge": 1.0}
+    # leaving out "b": i2 has others (a=0, c=1) tied -> dropped
+    assert loo["b"] == {"n_units": 1, "annotator": 1.0, "judge": 1.0}
+
+
+def test_leave_one_out_skips_units_the_annotator_did_not_rate() -> None:
+    human = {("i1", "c"): {"a": 1, "b": 1, "c": 1}, ("i2", "c"): {"b": 0, "c": 0, "d": 0}}
+    loo = leave_one_out(human, {("i1", "c"): 1, ("i2", "c"): 0}, _exact)
+    assert loo["a"]["n_units"] == 1
+    assert loo["d"]["n_units"] == 1
+
+
+def test_leave_one_out_raises_on_a_missing_judge_label() -> None:
+    with pytest.raises(ValueError, match="No judge label"):
+        leave_one_out({("i1", "c"): {"a": 1, "b": 1, "c": 1}}, {}, _exact)
+
+
+def test_leave_one_out_is_nan_when_no_reference_survives() -> None:
+    human = {("i1", "c"): {"a": 1, "b": 0, "c": 1}}  # leaving out "c" leaves a 1-0 tie
+    loo = leave_one_out(human, {("i1", "c"): 1}, _exact)
+    assert loo["c"]["n_units"] == 0 and isnan(loo["c"]["annotator"]) and isnan(loo["c"]["judge"])

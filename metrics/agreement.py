@@ -7,7 +7,8 @@ A rater is an annotator id ("u4"), or "consensus" / "judge" for judge-human.
 A label is a bool for checkeval answers and a rung index for MCQs.
 
 Checkeval judges use `fleiss_kappa` and mcq judges use ordinal
-`krippendorff_alpha`. Alpha rather than weighted kappa because weighted kappa is
+`krippendorff_alpha`, computed per criterion and averaged (`per_criterion_alpha`).
+Alpha rather than weighted kappa because weighted kappa is
 defined for two raters, while alpha takes any number of raters and missing
 ratings. `binarize_gate` is not part of calibration, only a diagnostic of
 agreement on the pass/fail cut itself.
@@ -22,8 +23,9 @@ Two conventions hold throughout:
 """
 
 from collections import Counter
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from itertools import permutations
+from math import isnan
 from typing import Literal
 
 Label = Hashable
@@ -127,6 +129,31 @@ def krippendorff_alpha(ratings: Ratings, level: Literal["nominal", "ordinal"] = 
     return 1 - d_o / d_e
 
 
+def by_criterion(ratings: Ratings) -> dict[Hashable, Ratings]:
+    """Split ratings keyed by `(item_id, criterion)` units into one dict per criterion."""
+    split: dict[Hashable, Ratings] = {}
+    for unit, unit_ratings in ratings.items():
+        split.setdefault(unit[1], {})[unit] = unit_ratings
+    return split
+
+
+def per_criterion_alpha(ratings: Ratings, level: Literal["nominal", "ordinal"] = "ordinal") -> float:
+    """Alpha computed within each criterion, averaged weighted by its unit count.
+
+    The mcq judge statistic. Alpha over all of a judge's units at once is
+    inflated when its criteria sit at different heights of their ladders.
+    Criteria where alpha is undefined (NaN: a single value used, or no pairable
+    unit) are left out of the mean; NaN when no criterion is defined.
+    """
+    total = weight = 0.0
+    for sub in by_criterion(ratings).values():
+        alpha = krippendorff_alpha(sub, level=level)
+        if not isnan(alpha):
+            total += alpha * len(sub)
+            weight += len(sub)
+    return total / weight if weight else float("nan")
+
+
 def binarize_gate(label: str, options: list[str], min_acceptable: str) -> bool:
     """True when `label` sits at or above `min_acceptable` on the ladder."""
     return options.index(label) >= options.index(min_acceptable)
@@ -179,3 +206,43 @@ def judge_vs_consensus(
             pairs[unit] = {"consensus": label, "judge": judge[unit]}
 
     return pairs, excluded
+
+
+def leave_one_out(
+    human: Ratings, judge: dict[Hashable, Label], statistic: Callable[[Ratings], float]
+) -> dict[str, dict]:
+    """Each annotator and the judge, scored against the consensus of the other annotators.
+
+    Judge vs the 5-annotator consensus cannot be set beside human-human
+    agreement: the consensus has already averaged out individual noise, so any
+    sensible rater scores higher against it than raters score against each
+    other. Here both sides face the same reference. For each annotator `a`, the
+    consensus of everyone but `a` is the reference, and `statistic` scores `a`
+    and the judge against it on the same units (those `a` rated and whose
+    remaining annotators reach a consensus; an even count can tie). A judge as
+    good as an annotator scores like one.
+
+    Returns `{annotator: {"n_units", "annotator", "judge"}}`. Missing judge
+    labels raise, as in `judge_vs_consensus`.
+    """
+    raters = sorted({rater for unit_ratings in human.values() for rater in unit_ratings})
+    results = {}
+    for left_out in raters:
+        own, judged = {}, {}
+        for unit, unit_ratings in human.items():
+            if left_out not in unit_ratings:
+                continue
+            if unit not in judge:
+                raise ValueError(f"No judge label for unit {unit!r}")
+            reference = consensus([label for rater, label in unit_ratings.items() if rater != left_out])
+            if reference is None:
+                continue
+            own[unit] = {"consensus": reference, "rater": unit_ratings[left_out]}
+            judged[unit] = {"consensus": reference, "rater": judge[unit]}
+        nan = float("nan")
+        results[left_out] = {
+            "n_units": len(own),
+            "annotator": statistic(own) if own else nan,
+            "judge": statistic(judged) if judged else nan,
+        }
+    return results

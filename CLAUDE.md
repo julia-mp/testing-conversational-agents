@@ -234,6 +234,16 @@ lowest rung, so they never gate and only measure movement -
 `probe_conflict_transparency` (ledgercore). `incident_investigator` has no
 drift-channel MCQ; its drift signal is the tool-trace measures.
 
+Prisma's mcq criteria (`core_reader_engagement` and the `caveat` gate) failed
+calibration (decided 2026-11-03): annotators did not agree among themselves
+(within-criterion alpha ~0.05, unchanged on a 3-rung scale, not caused by any
+single annotator). The written criteria were confusing, and a subjective
+dimension like engagement is hard to pin down in a rubric. Using them would need
+a new calibration pass on the rewritten criteria, which was not done for time.
+Their results are reported as exploratory only: prisma's drift rests on the
+deterministic measures, and prisma pass rates are reported with and without the
+`caveat` gate. Details: `docs/judge_calibration.md` section 7b.
+
 A generic tone/formality judge was considered and dropped. The anchored,
 agent-specific rubrics discriminate better, and every extra criterion costs a
 full round of human calibration. Generic drift belongs in the deterministic
@@ -302,7 +312,8 @@ Plan:
   answers every criterion that applies to it.
 - Calibration is per judge, not per criterion: each agent has a `checkeval`
   judge and an `mcq` judge, and each judge is calibrated, validated and
-  trusted (or not) as a unit, with agreement pooled over the criteria it asks.
+  trusted (or not) as a unit, with one agreement number over the criteria it
+  asks.
   A criterion used by a single case is fine.
 - 5 annotators per dataset
 - Label Studio for data collection
@@ -325,6 +336,14 @@ Agreement statistics, chosen by judge type:
   `min_acceptable` is a property of the case, not of the judge, so it plays no
   part in calibration. This also gives each mcq judge a single statistic even
   when it mixes gates and drift channels (prisma's does).
+  Alpha is computed within each criterion and averaged weighted by unit count
+  (`per_criterion_alpha`, decided 2026-11-03). Alpha pooled across criteria is
+  inflated when they sit at different heights of their ladders: on prisma it
+  read 0.655 while both criteria were negative. A deviation from the
+  pre-registered pooled statistic, decided on calibration-half results before
+  validation was read; it does not change the thinking-level choice. Pooled
+  alpha and a per-criterion table (exact, within-one-rung, signed offset) are
+  printed as diagnostics only. Full history: `docs/judge_calibration.md`.
 
 Plain Fleiss' Kappa on a 5-point ordinal scale is wrong - it scores adjacent
 rungs as total disagreement, identical to the two extremes. Alpha rather than
