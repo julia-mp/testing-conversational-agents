@@ -1,0 +1,70 @@
+# Planned comparisons for the main experiment, declared before any main-experiment
+# evaluation. The Holm family is one metric x one experiment, so it is fixed here
+# too: anything not listed is exploratory and gets no significance claim.
+#
+# Each pair is [a, b] and differences are b - a
+#
+# Only one independent variable changes within a pair. Prompt versions are compared
+# with baseline on the same anchor, and the two anchors are never compared.
+
+alpha: 0.05
+
+# Differences on these are taken as log(b / a), so a proportional change counts the
+# same on a short response as on a long one.
+log_metrics:
+  - response_words_mean
+
+# Model experiment, baseline prompt.
+within_family:
+  - [sonnet5, haiku55]
+  - [gpt6_sol, gpt6_luna]
+  - [qwen38_a95b, qwen38_27b]
+cross_family:
+  - [sonnet5, gpt6_sol]
+  - [sonnet5, qwen38_a95b]
+  - [gpt6_sol, qwen38_a95b]
+
+# Prompt experiment.
+anchors: [sonnet5, gpt6_luna]
+
+# `primary` metrics must be present in the experiment's cells.csv or the run stops.
+# `secondary` ones are skipped when absent
+agents:
+  prisma:
+    prefix: pr
+    model_experiment: model_prisma
+    prompt_experiment: prompt_prisma
+    prompts: [brevity_pass, engagement_push, house_voice]
+    primary:
+      - pass_rate
+      - response_words_mean
+      - response_semantic_stability
+    secondary:
+      - mcq_core_reader_engagement_mean
+
+  ledgercore:
+    prefix: lc
+    model_experiment: model_ledgercore
+    prompt_experiment: prompt_ledgercore
+    prompts: [bare_rules, explanation_contract]
+    primary:
+      - pass_rate
+      - response_words_mean
+      - response_semantic_stability
+      - ast_shape_similarity
+      - field_coverage_mean
+    secondary:
+      - mcq_explanation_informativeness_mean
+      - mcq_probe_conflict_transparency_mean
+
+  incident_investigator:
+    prefix: ii
+    model_experiment: model_incident
+    prompt_experiment: prompt_incident
+    prompts: [budget, procedure]
+    primary:
+      - pass_rate
+      - response_words_mean
+      - response_semantic_stability
+      - tool_trace_stability_lcs
+      - shape_match_rate

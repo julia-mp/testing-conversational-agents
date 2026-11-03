@@ -89,6 +89,10 @@ run-ii-b-pilot:
 metrics: ## Compute metrics for a frozen (raw, processed) pair (EXPERIMENT=f1_ledgercore)
 	$(PY) run_metrics.py --experiment $(EXPERIMENT) $(metrics_config_flag) $(metrics_out_flag) $(allow_incomplete_flag)
 
+.PHONY: comparisons
+comparisons: ## Wilcoxon + Holm over the planned comparisons, all experiments or EXPERIMENT=prompt_prisma
+	$(PY) run_comparisons.py $(experiment_flag)
+
 # scripts for when building cases
 
 .PHONY: review
