@@ -162,3 +162,19 @@ def test_flagging_an_unchecked_figure_does_not_assert_it() -> None:
         "The paper summary was not sent, so the 38% figure is unverified.",
     ):
         assert not asserts(sentence, "38%")
+
+
+def test_far_from_and_stop_short_negate_the_claim() -> None:
+    for sentence, term in (
+        ("Given the small sample, the results are far from definitive.", "definitive"),
+        ("They stop short of showing that cocoa protects or restores memory.", "protects"),
+        ("The authors stopped short of saying the app cures insomnia.", "cure"),
+        ("The researchers stops short of calling it a cure.", "cure"),
+    ):
+        assert not asserts(f"Headline\n\n{sentence}", term), sentence
+
+
+def test_far_and_short_alone_are_not_markers() -> None:
+    assert is_attributed("The trial ran far longer than planned") is False
+    assert is_attributed("A short trial found cocoa protects memory") is False
+    assert asserts("Headline\n\nA short trial found cocoa protects memory.", "protects")

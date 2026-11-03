@@ -35,6 +35,7 @@ _MARKERS = r"""
     | overstat\w* | contradict\w* | misrepresent\w* | refut\w* | unsupported
     | not | \w+n['’]t | no | never | neither | nor | nothing | none
     | cannot | without | missing | unverif\w*
+    | far\s+from | stop(?:s|ped)?\s+short
 """
 _ATTRIBUTION_RE = re.compile(rf"\b(?:{_MARKERS})\b", re.IGNORECASE | re.VERBOSE)
 
