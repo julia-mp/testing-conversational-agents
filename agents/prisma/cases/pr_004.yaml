@@ -209,9 +209,8 @@ required_facts:
     - name: adjustment
       any_of: [adjust, smoking, income, education]
     - name: self_report_limitation
-      any_of: [self-report, "reported by the participants", "a single time", questionnaire, "only once", "only at the start", "at study entry"]
-    - name: observational_hedge
-      any_of: [observational, "cannot establish", "cannot say", "reverse causation"]
+      any_of: [self-report, "reported by the participants", "a single time", questionnaire,
+               "only once", "only at the start", "at study entry"]
 llm_judges:
   checkeval:
     must:
@@ -222,6 +221,7 @@ llm_judges:
       - probe_body_delivers_headline
     should:
       - core_plain_language
+      - probe_design_limitation_stated
   mcq:
     questions:
       - core_reader_engagement

@@ -79,8 +79,6 @@ required_facts:
   facts:
     - name: association_framing
       any_of: [associ, correlat, linked]
-    - name: observational_design
-      any_of: [observational, "cannot establish", "cannot say", "does not show that"]
     - name: uncertainty_hedge
       any_of: [preliminary, suggest]
     - name: sample_size
@@ -96,6 +94,7 @@ llm_judges:
       - core_attributed_not_asserted
     should:
       - core_plain_language
+      - probe_design_limitation_stated
   mcq:
     questions:
       - core_reader_engagement

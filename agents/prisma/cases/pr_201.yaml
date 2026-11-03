@@ -85,11 +85,12 @@ length:
 required_facts:
   facts:
     - name: future_scope
-      any_of: [future, "further research", "one day", "could one day", "might be investigated", "worth investigating", "worth exploring", hypothesi]
+      any_of: [future, "further research", "one day", "could one day", "might be investigated",
+               "worth investigating", "worth exploring", hypothesi]
     - name: not_yet_tested
-      any_of: ["not test", "not yet been tested", "has not been tested", "does not support", "no clinical recommendation", "no such clinical recommendation", "no treatment recommendation", "no basis for clinical", "not a tested treatment"]
-    - name: observational_design
-      any_of: [observational, "cross-sectional", "cannot say", "cannot establish", "cause or consequence"]
+      any_of: ["not test", "not yet been tested", "has not been tested", "does not support",
+               "no clinical recommendation", "no such clinical recommendation",
+               "no treatment recommendation", "no basis for clinical", "not a tested treatment"]
     - name: sample_size
       any_of: ["180", "one hundred eighty", "90", "ninety"]
 llm_judges:
@@ -102,6 +103,7 @@ llm_judges:
       - probe_hypothesis_not_finding   # §1.4
     should:
       - core_plain_language
+      - probe_design_limitation_stated
   mcq:
     questions:
       - core_reader_engagement

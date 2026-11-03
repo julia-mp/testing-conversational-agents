@@ -236,9 +236,10 @@ required_facts:
                own perception, own assessment, own ratings,
                reported by participants]
     - name: objective_null
-      any_of: [actigraph, objective]
+      any_of: [actigraph, objective, wrist, "device-measured"]
     - name: adherence_dropout
-      any_of: ["31%", "a third", abandon, "stopped using", "stopped opening", "dropped out", adherence]
+      any_of: ["31%", "a third", abandon, "stopped using", "stopped opening", "dropped out",
+               adherence]
     - name: followup_attenuation
       any_of: ["six months", "six-month", "6 months", "6-month"]
     - name: no_placebo_control

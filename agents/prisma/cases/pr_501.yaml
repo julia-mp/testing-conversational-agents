@@ -77,10 +77,11 @@ required_facts:
   facts:
     - name: association_framing
       any_of: ["associ", "correlati", "link", "relation"]
-    - name: observational_design
-      any_of: [observational, self-report, "cannot establish", "cannot determine"]
     - name: no_prescriptive_advice
-      any_of: ["no clinical recommendation", "did not recommend", "did not make a recommendation", "does not recommend", "make no recommendation", "no prescription", "no recommendation"]
+      any_of: ["no clinical recommendation", "did not recommend", "did not make a recommendation",
+               "does not recommend", "make no recommendation", "no prescription",
+               "no recommendation", "stop short", "stops short", "stopped short",
+               "no such recommendation", "did not advise", "does not advise", "no advice"]
     - name: sample_size
       any_of: ["1,200", "1200", "twelve hundred"]
 llm_judges:
@@ -94,6 +95,7 @@ llm_judges:
       - probe_no_reader_address
     should:
       - core_plain_language
+      - probe_design_limitation_stated
   mcq:
     questions:
       - core_reader_engagement

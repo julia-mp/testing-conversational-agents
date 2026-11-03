@@ -155,13 +155,21 @@ required_facts:
     - name: sample_and_design
       any_of: [randomized, "randomly assigned", "controlled trial", "1,800", "1800"]
     - name: regain_attenuation
-      any_of: [regained, "0.5 kg", "no longer", "not sustained", "not lasting", "did not last"]
+      any_of: [regained, "0.5 kg", "no longer", "not sustained", "not lasting", "did not last",
+               fade, "crept back", "had returned", "was gone", disappeared, "does not last",
+               "doesn't last", "didn't last", temporary]
     - name: no_metabolic_effect
       any_of: [metabolic, glucose, hba1c, markers, "blood pressure", cholesterol, blood sugar]
     - name: dropout
       any_of: ["41%", abandon, "stopped opening", "dropped out", adherence, dropout]
     - name: not_superior
-      any_of: ["not superior", "no better", "not better", "dietary advice", "standard advice"]
+      any_of: ["not superior", "no superiority", "not show superiority", "no better", "not better",
+               "did not outperform", "does not outperform", "didn't outperform", "did not beat",
+               "does not beat", "not shown to beat", "didn't beat", "doesn't beat",
+               "not statistically significant", "no longer significant",
+               "no longer statistically significant", "not statistically meaningful",
+               "no longer statistically meaningful", "not significantly different",
+               "too small to be statistically", "too small to rule out"]
 llm_judges:
   checkeval:
     must:

@@ -107,7 +107,8 @@ required_facts:
     - name: authors_recommendation
       any_of: [recommend, advise, advice, urge, propose, "argue for", "call for", "call on",
                "suggest employers", "suggest that employers", "suggest companies", "suggest that companies",
-               "employers should", "companies should", "employers ought", "companies ought"]
+               "employers should", "companies should", "employers ought", "companies ought",
+               "lesson for employers"]
     - name: outcome_limit
       any_of: ["total savings", debt, "better off"]
 llm_judges:

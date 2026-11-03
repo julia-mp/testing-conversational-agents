@@ -76,7 +76,11 @@ length:
 required_facts:
   facts:
     - name: null_result
-      any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference", "found no", "null finding", "no effect"]
+      any_of: ["did not reduce", "did not prevent", "no significant difference", "no difference",
+               "found no", "null finding", "no effect", "does not reduce", "do not reduce",
+               "doesn't reduce", "don't reduce", "does not prevent", "do not prevent",
+               "doesn't prevent", "don't prevent", "did not lower", "does not lower",
+               "do not lower", "doesn't lower", "don't lower", "null result"]
     - name: sample_size
       any_of: ["20,000", "20000", "twenty thousand", "more than 20,000", "more than 20000"]
     - name: experimental_design

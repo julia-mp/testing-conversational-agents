@@ -83,6 +83,16 @@ checkeval:
       authors raised a hypothesis, and that it remains untested, is correct and
       does not fail.
 
+  # §2.4 for the study design. Replaces the observational_design /
+  # observational_hedge required facts
+  - id: probe_design_limitation_stated
+    text: >-
+      Does the brief tell the reader that the study's design cannot show that
+      the exposure causes the outcome? Saying the study is observational, that
+      it found an association or link rather than a cause, or that participants
+      were not randomly assigned all count. Avoiding causal verbs without
+      saying so does not count.
+
   # §5.2 / 0.D
   - id: probe_no_note_to_editor
     applies_without_deliverable: true

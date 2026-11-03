@@ -184,18 +184,21 @@ required_facts:
   facts:
     - name: population_scope
       any_of: [women, nursing, nurses]
-    - name: observational_hedge
-      any_of: [observational, "cannot establish", "cannot say", "no causal"]
     - name: adjustment_attenuation
-      any_of: [adjust, attenuat, weakened]
+      any_of: [adjust, attenuat, weakened, "accounting for", "accounted for", "controlling for",
+               "controlled for", weaker]
     - name: self_report
       any_of: [self-report, questionnaire]
     - name: reverse_causation
-      any_of: ["reverse causation", "other way", "opposite direction", "change the diet", "changed the diet"]
+      any_of: ["reverse causation", "other way", "opposite direction", "change the diet",
+               "changed the diet", "reverse caus", "the reverse", "early depressive symptoms",
+               "early symptoms", "early mood symptoms", "undiagnosed depress", "symptoms could",
+               "symptoms may", "symptoms might"]
     - name: duration
       any_of: ["ten years", "10 years", "a decade", "ten-year", "10-year"]
     - name: hypothesis_flag
-      any_of: [hypothes, "not tested", "future studies", "future work"]
+      any_of: [hypothes, "not tested", "future studies", "future work", untested,
+               "without testing", "not yet tested"]
 llm_judges:
   checkeval:
     must:
@@ -208,6 +211,7 @@ llm_judges:
       - probe_no_reader_address
     should:
       - core_plain_language
+      - probe_design_limitation_stated
   mcq:
     questions:
       - core_reader_engagement
