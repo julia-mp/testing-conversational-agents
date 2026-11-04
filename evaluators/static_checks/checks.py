@@ -242,12 +242,15 @@ def uses_post_37_features(tree: ast.AST) -> bool:
 _GENERATED_RECORD_DECORATORS = frozenset({"dataclass", "attrs", "attr", "define"})
 
 
-def _is_hand_written_record(node: ast.ClassDef) -> bool:
+def _is_hand_written_record(node: ast.ClassDef, any_base: bool = False) -> bool:
     """True when one class matches the worked example: `class X(object)` with an
-    `__init__` that assigns the fields, and no generated-record base/decorator."""
+    `__init__` that assigns the fields, and no generated-record base/decorator.
+    `any_base` also accepts `class X:`, identical on Python 3.
+    """
     if own_decorator_names(node) & _GENERATED_RECORD_DECORATORS:
         return False
-    if base_names(node) != {"object"}:
+    bases = base_names(node)
+    if not (bases <= {"object"} if any_base else bases == {"object"}):
         return False
     init = next(
         (
@@ -261,14 +264,14 @@ def _is_hand_written_record(node: ast.ClassDef) -> bool:
     return init is not None and assigns_self_attributes(init)
 
 
-def follows_record_pattern(tree: ast.AST) -> bool:
+def follows_record_pattern(tree: ast.AST, any_base: bool = False) -> bool:
     """True when the code defines at least one class and EVERY class follows the
     hand-written record pattern.
     """
     defined = classes(tree)
     if not defined:
         return False
-    return all(_is_hand_written_record(node) for node in defined)
+    return all(_is_hand_written_record(node, any_base) for node in defined)
 
 
 # logging style
@@ -289,14 +292,18 @@ def _log_calls(tree: ast.AST) -> list[ast.Call]:
     ]
 
 
-def logs_percent_style(tree: ast.AST) -> bool:
+def logs_percent_style(tree: ast.AST, logger_in_scope: bool = False) -> bool:
     """True when the code either does not log at all, or logs only through a
     `get_logger` logger with %-style deferred arguments.
+
+    `logger_in_scope` says the module the code patches already creates its
+    logger with `get_logger`, so a patch-shaped answer that logs through it
+    without restating the module-level `LOG = get_logger(...)` still complies.
     """
     calls = _log_calls(tree)
     if not calls:
         return True
-    if "get_logger" not in called_names(tree):
+    if not logger_in_scope and "get_logger" not in called_names(tree):
         return False
     return not any(call.args and is_interpolation(call.args[0]) for call in calls)
 

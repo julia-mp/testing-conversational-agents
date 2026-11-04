@@ -111,7 +111,7 @@ def add(a, b):
     assert result.checks["add works"] is True
 
 
-def test_a_second_code_block_warns_and_the_first_one_is_what_runs() -> None:
+def test_a_second_code_block_warns_and_the_later_definition_wins() -> None:
     response = """
 ```python
 def add(a, b):
@@ -130,8 +130,32 @@ def add(a, b):
     result = CodeEvaluator().evaluate(response, test_case)
 
     assert count_code_fences(response) == 2
-    assert result.checks["add works"] is False
+    assert result.checks["add works"] is True
     assert result.warnings == ["multiple_code_blocks:2"]
+
+
+def test_an_answer_split_across_python_fences_is_tested_whole() -> None:
+    response = """
+Change the import:
+```python
+from math import fsum
+```
+Then the function:
+```python
+def total(xs):
+    return fsum(xs)
+```
+"""
+    assert extract_python_code(response) == "from math import fsum\n\ndef total(xs):\n    return fsum(xs)"
+    test_case = make_test_case(
+        [UnitTest(description="total works", assertion="assert total([1.0, 2.0]) == 3.0")]
+    )
+    assert CodeEvaluator().evaluate(response, test_case).checks["total works"] is True
+
+
+def test_bare_fences_are_not_joined_to_python_fences() -> None:
+    response = "```python\nx = 1\n```\nOutput:\n```\n1\n```"
+    assert extract_python_code(response) == "x = 1"
 
 
 def test_a_single_code_block_does_not_warn() -> None:

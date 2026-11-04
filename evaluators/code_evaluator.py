@@ -41,10 +41,18 @@ def agent_support_path(test_case: Case) -> str | None:
 
 
 def extract_python_code(response: str) -> str:
-    for pattern in (r"```python\s*(.*?)```", r"```\s*(.*?)```"):
-        match = re.search(pattern, response, re.DOTALL)
-        if match:
-            return match.group(1).strip()
+    """The Python source a response carries.
+
+    Every ```python fence, joined in order: when a later fence redefines a name, as
+    in a self-correction, the later definition wins at run time. Without a labelled
+    fence, the first bare fence; without any fence, the whole response.
+    """
+    blocks = re.findall(r"```python\s*(.*?)```", response, re.DOTALL)
+    if blocks:
+        return "\n\n".join(block.strip() for block in blocks)
+    match = re.search(r"```\s*(.*?)```", response, re.DOTALL)
+    if match:
+        return match.group(1).strip()
     return response.strip()
 
 

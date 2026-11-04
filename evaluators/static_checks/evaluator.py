@@ -5,8 +5,19 @@ import ast
 from evaluators.base import BaseEvaluator
 from evaluators.code_evaluator import extract_code
 from evaluators.format_evaluator import deliverable_missing
-from evaluators.static_checks.checks import CHECKS
+from evaluators.ast_utils import called_names
+from evaluators.static_checks.checks import CHECKS, follows_record_pattern, logs_percent_style
 from models import Case, EvaluatorResult, ToolCall
+
+
+def _context_creates_logger(code_context: str | None) -> bool:
+    """True when the module a case hands over already calls `get_logger`."""
+    if not code_context:
+        return False
+    try:
+        return "get_logger" in called_names(ast.parse(code_context))
+    except SyntaxError:
+        return False
 
 
 class StaticCheckEvaluator(BaseEvaluator):
@@ -46,5 +57,18 @@ class StaticCheckEvaluator(BaseEvaluator):
             f"static_check_{key}": CHECKS[key].run(tree, value)
             for key, value in spec.items()
         }
+        if "logging_style" in spec and _context_creates_logger(test_case.code_context):
+            results["static_check_logging_style"] = (
+                logs_percent_style(tree, logger_in_scope=True) == spec["logging_style"]
+            )
 
-        return EvaluatorResult(passed=all(results.values()), checks=results)
+        # Secondary reading of the record convention, reported, never gating
+        warnings = []
+        if (
+            spec.get("record_class_pattern") is True
+            and not results["static_check_record_class_pattern"]
+            and follows_record_pattern(tree, any_base=True)
+        ):
+            warnings.append("record_class_pattern:any_base_only")
+
+        return EvaluatorResult(passed=all(results.values()), checks=results, warnings=warnings)

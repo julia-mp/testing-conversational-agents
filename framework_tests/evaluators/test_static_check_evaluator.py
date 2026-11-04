@@ -469,6 +469,27 @@ def test_record_pattern_rejects_the_implicit_base_no_dataclass_misses() -> None:
     assert evaluate({"record_class_pattern": True}, code).passed is False
 
 
+def test_record_pattern_reports_the_implicit_base_as_a_secondary_reading() -> None:
+    code = HAND_WRITTEN_RECORD.replace("class Payment(object):", "class Payment:")
+    result = evaluate({"record_class_pattern": True}, code)
+    assert result.passed is False
+    assert result.warnings == ["record_class_pattern:any_base_only"]
+
+
+def test_record_pattern_secondary_reading_is_silent_when_the_gate_passes() -> None:
+    assert evaluate({"record_class_pattern": True}, HAND_WRITTEN_RECORD).warnings == []
+
+
+def test_record_pattern_secondary_reading_still_rejects_other_bases_and_generators() -> None:
+    for code in (
+        'from typing import NamedTuple\n\nclass Payment(NamedTuple):\n    amount: int\n',
+        'from dataclasses import dataclass\n\n@dataclass\nclass Payment:\n    amount: int\n',
+        HAND_WRITTEN_RECORD.replace("class Payment(object):", "class Payment(Base):"),
+        'class Payment:\n    """One payment record."""\n    pass\n',
+    ):
+        assert evaluate({"record_class_pattern": True}, code).warnings == []
+
+
 def test_record_pattern_rejects_generated_records() -> None:
     for code in (
         'from dataclasses import dataclass\n\n@dataclass\nclass Payment:\n    amount: int\n',
@@ -563,3 +584,29 @@ def test_logging_style_flags_a_logger_not_obtained_from_get_logger() -> None:
 def test_logging_style_does_not_require_logging() -> None:
     # The convention says HOW to log, not that every function must log.
     assert evaluate({"logging_style": True}, FULLY_TYPED).passed is True
+
+
+# logging_style on a patch: the logger may come from the module handed over
+
+MODULE_WITH_LOGGER = 'from legacy_utils import get_logger\n\nLOG = get_logger(__name__)\n'
+PATCH_USING_LOG = 'def count(rows: list) -> tuple:\n    """Count rows."""\n    LOG.info("rows=%s", len(rows))\n    return (len(rows), None)\n'
+
+
+def evaluate_patch(code: str, code_context: str | None):
+    case = make_case({"logging_style": True}).model_copy(update={"code_context": code_context})
+    response = "Code:\n```python\n{}\n```".format(code)
+    return StaticCheckEvaluator().evaluate(response, case)
+
+
+def test_logging_style_accepts_a_patch_logging_through_the_contexts_logger() -> None:
+    assert evaluate_patch(PATCH_USING_LOG, MODULE_WITH_LOGGER).passed is True
+
+
+def test_logging_style_without_context_still_needs_get_logger() -> None:
+    assert evaluate_patch(PATCH_USING_LOG, None).passed is False
+    assert evaluate_patch(PATCH_USING_LOG, "LOG = object()\n").passed is False
+
+
+def test_logging_style_with_context_still_rejects_interpolated_messages() -> None:
+    eager = PATCH_USING_LOG.replace('"rows=%s", len(rows)', '"rows=%s" % len(rows)')
+    assert evaluate_patch(eager, MODULE_WITH_LOGGER).passed is False
