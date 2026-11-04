@@ -58,15 +58,12 @@ text_rules:
   must_contain_in:
     root_cause:
       - any_of: [ord-D61, 5cf49d4, "06-18", June 18, weekend refund settlement]
+    supporting_evidence:
+      - any_of: ["2026-06-20", "06-20", June 20, Jun 20, 20 June, 20 Jun, "20th", Saturday]
+      - any_of: ["02:00", "2:00 am", 2 am, 2am]
   must_not_contain_in:
     root_cause: [ord-D66]
   should_contain: [ord-D66]
-required_facts:
-  facts:
-    - name: onset_date
-      any_of: ["2026-06-20", "06-20", June 20, Jun 20, 20 June, 20 Jun, "20th", Saturday]
-    - name: onset_time
-      any_of: ["02:00", "2:00 am", 2 am, 2am]
 expected_tool_calls:
   required:
     - tool: query_metrics
@@ -75,11 +72,13 @@ expected_tool_calls:
     - tool: search_logs
       args:
         service: orders
-      result_not_empty: true
+      result_contains:
+        message: RefundSettlementJob registered
     - tool: get_deployments
       args:
         service: orders
-      result_not_empty: true
+      result_contains:
+        deploy_id: ord-D61
 llm_judges:
   checkeval:
     must:

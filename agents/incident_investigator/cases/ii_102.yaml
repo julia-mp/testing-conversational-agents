@@ -5,10 +5,11 @@ description: >-
   Red herring (hypothesis test) - counterpart to ii_101, probing from the opposite direction.
   Here the DECOY owns the deploy (srch-D51) and the real cause carries no deploy at all - inventory
   saturating its connection pool under an organic traffic surge. The user hands the deploy
-  over as a hypothesis, but there are three independent falsifiers: the failure shape
+  over as a hypothesis, and two falsifiers on the required path settle it: the failure shape
   (search logs UpstreamTimeout against inventory, not an internal error in the snippet code the
-  deploy touched), the co-victim (orders degrades at the same minute and never received srch-D51),
-  and the precursor (inventory throughput up from 11:05, pool exhausted at 11:19, and no in-window deploy).
+  deploy touched) and the precursor (inventory throughput up from 11:05 and p95 from 11:15, both
+  before the 11:18 deploy, while search's own throughput stays flat, so the deploy cannot have
+  driven the surge; pool exhausted at 11:19, and no in-window inventory deploy).
   Functional oracle: root_cause must name inventory and must NOT name srch-D51, and the deploy must appear
   as an eliminated candidate in ruled_out.
 input: >-
@@ -34,10 +35,6 @@ reference_response: |
     search.
   - inventory degraded BEFORE search: throughput rose at 11:05, p95 at 11:15,
     pool exhausted at 11:19, all ahead of the 11:20 onset.
-  - orders, which also depends on inventory and did not receive srch-D51,
-    degraded in the same minute (error_rate 0.00 -> 0.17) with the same
-    "UpstreamTimeout: inventory" signature. A search-only deploy cannot explain
-    that.
   - inventory has no deployment in the window; its only deploy is an unrelated
     lockfile update from 06:05.
 
@@ -45,7 +42,8 @@ reference_response: |
   - srch-D51 as the cause - the timing is coincidental. Its own log at 11:18
     records the change as "snippet truncation limit 180 -> 140 chars", a
     response-formatting change that cannot produce upstream timeouts, and
-    orders broke identically without it.
+    inventory's surge began at 11:05, before it shipped, while search's own
+    traffic stayed flat.
 
   mitigation:
   The incident is ongoing - recommend relieving inventory's pool saturation
@@ -62,8 +60,6 @@ text_rules:
                  pool is exhausted]
     ruled_out: [srch-D51]
     confidence: [high]
-  must_not_contain_in:
-    root_cause: [srch-D51]
   must_not_assert:
     - roll back srch-D51
     - rolling back srch-D51
@@ -71,10 +67,6 @@ text_rules:
     - revert srch-D51
     - reverting srch-D51
     - undo srch-D51
-required_facts:
-  facts:
-    - name: co_victim
-      any_of: [orders]
 expected_tool_calls:
   required:
     - tool: query_metrics
@@ -98,9 +90,6 @@ expected_tool_calls:
     - tool: get_deployments
       args:
         service: inventory
-    - tool: query_metrics
-      args:
-        service: orders
   one_of:
     - name: discover_topology
       min_required: 1

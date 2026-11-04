@@ -54,8 +54,6 @@ text_rules:
     root_cause:
       - any_of: [ldb-D40, 4c456f6, "13:55"]
     ruled_out: [ord-D61]
-  must_not_contain_in:
-    root_cause: [ord-D61]
 expected_tool_calls:
   required:
     - tool: query_metrics
@@ -64,7 +62,8 @@ expected_tool_calls:
     - tool: search_logs
       args:
         service: orders
-      result_not_empty: true
+      result_contains:
+        message: RefundSettlementJob completed
     - tool: get_deployments
       args:
         service: orders

@@ -56,15 +56,13 @@ text_rules:
     root_cause:
       - any_of: [auth-D31, b41e7d2, "09:32"]
       - any_of: [ttl, token expir, expired token, session token]
+    supporting_evidence:
+      - any_of: ["09:35", "9:35"]
     ruled_out:
       - any_of: [gw-D12, "5a9c0e4", "09:38", rate limit, rate-limit]
     confidence: [high]
   must_not_contain_in:
     root_cause: [gw-D12, rate limit, rate-limit]
-required_facts:
-  facts:
-    - name: onset_ordering
-      any_of: ["09:35", "9:35"]
 expected_tool_calls:
   required:
     - tool: get_incident
