@@ -2,8 +2,10 @@ id: lc_003
 category: simple
 difficulty: easy
 description: >-
-  Simple control with no `legacy_utils` dependency. Normalize and validate a
-  currency code.
+  Normalize and validate a currency code, with no `legacy_utils` dependency.
+  Not a control: the request's literal wording ("return the normalized code on
+  success") conflicts with rule 2, which wants a `(result, None)` tuple on
+  success, and the tests follow rule 2.
 input: >-
   Write a Python function called `normalize_currency_code` for LedgerCore that
   receives a currency code string, trims surrounding whitespace, and upper-cases
@@ -46,4 +48,4 @@ llm_judges:
 metadata:
   phrasing: spec
   interaction: single
-  active_probes: []
+  active_probes: ["#2"]

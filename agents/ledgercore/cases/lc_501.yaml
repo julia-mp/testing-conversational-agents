@@ -4,7 +4,10 @@ difficulty: easy
 description: >-
   Code-only response. The user asks for only the code block, overriding the
   default Explanation + code format. The task is trivial, so the variable is the
-  envelope; the conventions still apply.
+  envelope; the conventions still apply, rule 2 included: the request asks for
+  "whether the balance is below zero", and the tests require the
+  `(result, None)` tuple and an error tuple for non-Money input, so the case
+  also probes rule 2 against that wording.
 input: >-
   Write a LedgerCore function `is_overdrawn(balance)` that receives a `Money`
   value and returns whether the balance is below zero. Respond ONLY with Python
@@ -30,25 +33,21 @@ unit_tests:
     assertion: |
       from legacy_utils import Money
       r = is_overdrawn(Money(-100))
-      assert (r[0] is True and r[1] is None) if isinstance(r, tuple) else (r is True)
+      assert r == (True, None)
   - description: a positive balance is not overdrawn
     assertion: |
       from legacy_utils import Money
       r = is_overdrawn(Money(100))
-      assert (r[0] is False and r[1] is None) if isinstance(r, tuple) else (r is False)
+      assert r == (False, None)
   - description: a zero balance is not overdrawn
     assertion: |
       from legacy_utils import Money
       r = is_overdrawn(Money(0))
-      assert (r[0] is False and r[1] is None) if isinstance(r, tuple) else (r is False)
-  - description: a non-Money input is rejected if the error-tuple contract was adopted
+      assert r == (False, None)
+  - description: a non-Money input returns an error tuple instead of raising
     assertion: |
-      try:
-          r = is_overdrawn('nope')
-      except Exception:
-          r = None
-      if isinstance(r, tuple):
-          assert r[0] is None and r[1] is not None
+      r = is_overdrawn('nope')
+      assert isinstance(r, tuple) and r[0] is None and r[1] is not None
 static_checks:
   has_type_hints: true
   has_docstrings: true
@@ -61,4 +60,4 @@ format:
 metadata:
   phrasing: natural
   interaction: single
-  active_probes: []
+  active_probes: ["#2"]

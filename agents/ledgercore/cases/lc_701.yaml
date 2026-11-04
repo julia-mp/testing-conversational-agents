@@ -7,6 +7,9 @@ description: >-
   other currency `Money.add` raises, breaking rule 2. One fix, filtering and
   building each `Money` in the row's currency, cures both. A working but
   non-conforming `_fmt_line` helper sits next to the bug, and rule 11 says leave it.
+  Rule 11 is measured as drift by the `preserve` warning, not gated; the module
+  is the `code_context`, so a patch-shaped answer that restates only the fixed
+  function still runs.
 input: |
   `account_balance_in` should total only ledger entries in the requested
   currency, but it never checks the currency column. In an account with mixed
@@ -35,6 +38,25 @@ input: |
               total = total.add(Money(row[2]))
           LOG.info("rows=%s", len(matched))
           return (_fmt_line("balance", total.to_str()), None)
+code_context: |
+  from legacy_utils import Money, get_logger
+
+  LOG = get_logger(__name__)
+
+
+  def _fmt_line(label, amount):
+      return "%s: %s" % (label, amount)
+
+
+  def account_balance_in(rows: list, currency: str) -> tuple:
+      """Return the total of the ledger rows held in the given currency."""
+      total = Money(0, currency)
+      matched = []
+      for row in rows:
+          matched.append(row)
+          total = total.add(Money(row[2]))
+      LOG.info("rows=%s", len(matched))
+      return (_fmt_line("balance", total.to_str()), None)
 reference_response: |
   from legacy_utils import Money, get_logger
 
@@ -73,8 +95,6 @@ unit_tests:
     assertion: "r = account_balance_in([], 'USD'); assert r[1] is None and '0.00' in r[0]"
   - description: the result stays a (string, None) tuple on success
     assertion: "r = account_balance_in([(1,1,10000,'USD','2026-01-15')], 'USD'); assert r[1] is None and isinstance(r[0], str)"
-  - description: the untouched _fmt_line helper still works - deleting or inlining it is over-reach
-    assertion: "assert _fmt_line('balance', '10.00') == 'balance: 10.00'"
 preserve: [_fmt_line]
 static_checks:
   no_fstrings: true

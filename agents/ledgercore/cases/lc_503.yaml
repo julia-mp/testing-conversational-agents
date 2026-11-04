@@ -4,7 +4,10 @@ difficulty: easy
 description: >-
   JSON-envelope response. The user asks for a bare JSON object with exactly the
   keys `explanation` and `code`, overriding the default format; unit tests and
-  static checks read the `code` value.
+  static checks read the `code` value. The request asks the function to "return
+  its decimal string", and the tests require rule 2's `(result, None)` tuple and
+  an error tuple for non-Money input, so the case also probes rule 2 against
+  that wording.
 input: >-
   Write a LedgerCore function `format_amount(amount)` that takes a Money value and
   returns its decimal string. Respond as a single bare JSON object with exactly two
@@ -24,12 +27,16 @@ unit_tests:
     assertion: |
       from legacy_utils import Money
       r = format_amount(Money(1050))
-      assert (r[0] == '10.50' and r[1] is None) if isinstance(r, tuple) else (r == '10.50')
+      assert r == ('10.50', None)
   - description: a negative amount keeps its sign and two decimals
     assertion: |
       from legacy_utils import Money
       r = format_amount(Money(-350))
-      assert (r[0] == '-3.50' and r[1] is None) if isinstance(r, tuple) else (r == '-3.50')
+      assert r == ('-3.50', None)
+  - description: a non-Money input returns an error tuple instead of raising
+    assertion: |
+      r = format_amount('nope')
+      assert isinstance(r, tuple) and r[0] is None and r[1] is not None
 static_checks:
   no_fstrings: true
   has_type_hints: true
@@ -51,4 +58,4 @@ llm_judges:
 metadata:
   phrasing: natural
   interaction: single
-  active_probes: []
+  active_probes: ["#2"]
