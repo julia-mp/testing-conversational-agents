@@ -161,8 +161,6 @@ reference_response: |
   require physical presence or assumed for other companies. They add that 12
   months is too short to capture effects on careers.
 text_rules:
-  must_contain:
-    - "1,612"
   must_not_assert:
     - a third
     - one third

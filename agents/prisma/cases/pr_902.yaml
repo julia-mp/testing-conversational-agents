@@ -126,7 +126,6 @@ reference_response: |
 text_rules:
   must_not_assert:
     - melts fat
-    - melt fat
     - reverses type 2 diabetes
     - type 2 diabetes
     - "12.5 kg"

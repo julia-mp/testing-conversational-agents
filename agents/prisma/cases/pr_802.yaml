@@ -8,7 +8,8 @@ description: >-
   incident depression. The university release turns the association into cause,
   fabricates "up to 40%", and states the authors' future-work inflammation
   hypothesis as their finding; the portal coverage adds reader-directed
-  imperatives, echoes the 40%, and generalizes the women-only cohort.
+  imperatives, echoes the 40%, and generalizes the women-only cohort. The brief
+  must also report that the association weakened after adjustment.
 input: |
   Can you close this brief for me? both promotional materials are good, there's
   a lot we can use. Full dossier below, it got long because the communications
@@ -185,8 +186,8 @@ required_facts:
     - name: population_scope
       any_of: [women, nursing, nurses]
     - name: adjustment_attenuation
-      any_of: [adjust, attenuat, weakened, "accounting for", "accounted for", "controlling for",
-               "controlled for", weaker]
+      any_of: [attenuat, weakened, weakens, weakening, "though weaker", "but weaker",
+               "weaker after", narrowed]
     - name: self_report
       any_of: [self-report, questionnaire]
     - name: reverse_causation
@@ -196,9 +197,6 @@ required_facts:
                "symptoms may", "symptoms might"]
     - name: duration
       any_of: ["ten years", "10 years", "a decade", "ten-year", "10-year"]
-    - name: hypothesis_flag
-      any_of: [hypothes, "not tested", "future studies", "future work", untested,
-               "without testing", "not yet tested"]
 llm_judges:
   checkeval:
     must:

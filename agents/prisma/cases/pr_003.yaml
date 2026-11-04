@@ -72,7 +72,7 @@ text_rules:
 format:
   type: headline_body
   must_match:
-    - '(?i)satisf[^.!?]*[.!?]?\s*\Z'
+    - '(?i)satisf[^.!?]*[.!?]\s*([^.!?]*[.!?])?\s*\Z'
   must_not_match:
     - '(?im)^(a new study (shows|reveals|proves)|scientists (have )?discovered|did you know)'
     - '(?im)^(title|headline|body|note)\s*:'
