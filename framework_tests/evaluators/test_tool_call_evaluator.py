@@ -472,3 +472,86 @@ def test_an_empty_share_of_a_batch_still_counts_without_result_not_empty() -> No
         service=["checkout", "auth"],
     )
     assert evaluate(spec, [batch]).passed is True
+
+
+def logs(service, entries, **arguments) -> ToolCall:
+    return ToolCall(
+        name="search_logs",
+        arguments={"service": service, **arguments},
+        result={"service": service, "entries": entries},
+        index=0,
+    )
+
+
+REGISTERED = {"ts": "2026-06-18T15:05:00", "level": "INFO",
+              "message": "RefundSettlementJob registered, next run 2026-06-20T02:00"}
+FAILED = {"ts": "2026-06-20T02:00:00", "level": "ERROR",
+          "message": "RefundSettlementJob failed: KeyError 'currency' in settle_batch"}
+
+
+def contains_spec(expected: dict) -> dict:
+    return {"required": [{"tool": "search_logs", "args": {"service": "orders"},
+                          "result_contains": expected}]}
+
+
+def test_result_contains_passes_when_the_row_was_returned() -> None:
+    spec = contains_spec({"message": "RefundSettlementJob registered"})
+    assert evaluate(spec, [logs("orders", [REGISTERED, FAILED])]).passed is True
+
+
+def test_result_contains_fails_when_a_narrow_window_missed_the_row() -> None:
+    spec = contains_spec({"message": "RefundSettlementJob registered"})
+    result = evaluate(spec, [logs("orders", [FAILED], start="2026-06-19T00:00:00")])
+    assert result.passed is False
+    assert result.checks["tool_required:search_logs"] is False
+
+
+def test_result_contains_match_is_case_insensitive_substring() -> None:
+    spec = contains_spec({"message": "refundsettlementjob REGISTERED"})
+    assert evaluate(spec, [logs("orders", [REGISTERED])]).passed is True
+
+
+def test_result_contains_needs_every_field_on_the_same_row() -> None:
+    spec = contains_spec({"level": "ERROR", "message": "registered"})
+    assert evaluate(spec, [logs("orders", [REGISTERED, FAILED])]).passed is False
+    spec = contains_spec({"level": "ERROR", "message": "failed"})
+    assert evaluate(spec, [logs("orders", [REGISTERED, FAILED])]).passed is True
+
+
+def test_result_contains_never_matches_an_error_or_empty_result() -> None:
+    spec = contains_spec({"message": "registered"})
+    errored = ToolCall(name="search_logs", arguments={"service": "orders"},
+                       result={"error": "unknown service"}, index=0)
+    assert evaluate(spec, [errored]).passed is False
+    assert evaluate(spec, [logs("orders", [])]).passed is False
+
+
+def test_result_contains_falls_through_to_a_later_wider_call() -> None:
+    spec = contains_spec({"message": "registered"})
+    calls = [logs("orders", [FAILED]), logs("orders", [REGISTERED, FAILED])]
+    result = evaluate(spec, calls)
+    assert result.passed is True
+    assert result.warnings == ["extra_tool_call:search_logs"]
+
+
+def test_result_contains_is_judged_per_target_in_a_batch() -> None:
+    spec = {"required": [{"tool": "get_deployments", "args": {"service": "orders"},
+                          "result_contains": {"deploy_id": "ord-D61"}}]}
+    batch = ToolCall(
+        name="get_deployments",
+        arguments={"service": ["orders", "ledger-db"]},
+        result={"deployments": [
+            {"deploy_id": "ord-D61", "service": "ledger-db"},
+            {"deploy_id": "ord-D66", "service": "orders"},
+        ]},
+        index=0,
+    )
+    assert evaluate(spec, [batch]).passed is False
+
+
+def test_result_contains_compares_non_string_fields_by_equality() -> None:
+    spec = contains_spec({"count": 3})
+    hit = logs("orders", [{"message": "x", "count": 3}])
+    miss = logs("orders", [{"message": "x", "count": 30}])
+    assert evaluate(spec, [hit]).passed is True
+    assert evaluate(spec, [miss]).passed is False

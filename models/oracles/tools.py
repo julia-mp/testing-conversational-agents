@@ -12,6 +12,10 @@ class RequiredToolCall(BaseModel):
     case-insensitive) or `{any_of: [...]}` (passes if any candidate is a
     case-insensitive substring). `result_not_empty` also requires the call to
     have returned something; an errored call never satisfies.
+
+    `result_contains` requires the call to have returned one specific row: a
+    single row of the result's list payload must match every listed field
+    (strings as a case-insensitive substring, other values by equality).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -19,6 +23,7 @@ class RequiredToolCall(BaseModel):
     tool: str
     args: dict[str, Any] = {}
     result_not_empty: bool = False
+    result_contains: dict[str, Any] = {}
 
 class ToolCallGroup(BaseModel):
     """A disjunctive (OR / threshold) tool-use requirement.

@@ -38,6 +38,32 @@ def _result_is_empty(result: Any) -> bool:
     return False
 
 
+def _row_matches(expected: dict[str, Any], row: Any) -> bool:
+    if not isinstance(row, dict):
+        return False
+    for key, want in expected.items():
+        if key not in row:
+            return False
+        have = row[key]
+        if isinstance(want, str) and isinstance(have, str):
+            if want.lower() not in have.lower():
+                return False
+        elif want != have:
+            return False
+    return True
+
+
+def _result_contains(result: Any, expected: dict[str, Any]) -> bool:
+    """True if one row of the result's list payload matches every expected field."""
+    if isinstance(result, dict):
+        rows = [row for v in result.values() if isinstance(v, list) for row in v]
+    elif isinstance(result, list):
+        rows = result
+    else:
+        return False
+    return any(_row_matches(expected, row) for row in rows)
+
+
 def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
     """True if one actual call meets a requirement: same tool, no error, every
     constrained arg present and matching, and a non-empty result when asked for.
@@ -45,6 +71,7 @@ def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
     An error and an empty result are different outcomes. An errored call never
     ran its query, so it never counts. An empty result is often the finding
     itself, so it counts unless `result_not_empty` says the check asserts that something was found.
+    `result_contains` is stricter still: a specific row must be among those returned.
     """
     if call.name != required.tool or is_tool_error(call.result):
         return False
@@ -52,6 +79,8 @@ def _satisfies(required: RequiredToolCall, call: ToolCall) -> bool:
         key in call.arguments and _arg_matches(constraint, call.arguments[key])
         for key, constraint in required.args.items()
     ):
+        return False
+    if required.result_contains and not _result_contains(call.result, required.result_contains):
         return False
     return not (required.result_not_empty and _result_is_empty(call.result))
 
