@@ -836,6 +836,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1429,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "GpppvdHV96",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "vlKXOGGiVD",
+      "from_name": "general_action_supported_0",
+      "to_name": "text_general_action_supported_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Fb9d1vxltk",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "goD94dFESX",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "l-CdtpoN-6",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:18:28.070274Z",
+    "updated_at": "2026-11-08T00:18:28.070290Z",
+    "draft_created_at": "2026-11-08T00:18:20.077516Z",
+    "lead_time": 1155.351,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "1b8176c4-1b3d-49c4-b9f7-fd4ae8588705",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 420,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 1,
+     "annotation_id": 1,
+     "user": 2
+    }
    }
   ],
   "drafts": [
@@ -7326,6 +7417,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1430,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "nnza_b-SKG",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "1Cmjv8jsY1",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "xQ_e8ACEWX",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "aAbMcpUXE9",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "w7YImxEH2l",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "9q4TJqeTCc",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:19:52.751503Z",
+    "updated_at": "2026-11-08T00:19:52.751519Z",
+    "draft_created_at": "2026-11-08T00:18:52.717393Z",
+    "lead_time": 84.204,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "9cfcbbb4-cf3d-4156-8dcc-7560e5f02f74",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 432,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 2,
+     "annotation_id": 2,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -8877,6 +9071,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1431,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "VV-qQqYjqh",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Xntj2zS4w-",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "cQdXiKu6IN",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "4Xv376tUTc",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "sSYMwBNee_",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "gssCeG6mXf",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:20:17.465769Z",
+    "updated_at": "2026-11-08T00:20:17.465787Z",
+    "draft_created_at": "2026-11-08T00:20:08.630693Z",
+    "lead_time": 24.283,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "744d66cd-e86f-4f8a-b318-2350032857be",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 435,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 3,
+     "annotation_id": 3,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -9330,6 +9627,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1432,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "bare"
+       ]
+      },
+      "id": "MCg3eBo2tT",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "CYx0Lnhi3l",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "_OxIIi9Vor",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "-A3JI-lAOB",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "PJZrwJ83FC",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "UGSwBMYty5",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:21:23.829899Z",
+    "updated_at": "2026-11-08T00:21:23.829914Z",
+    "draft_created_at": "2026-11-08T00:21:00.171957Z",
+    "lead_time": 65.97,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "b207be8a-2901-4e1d-b36f-9d138d24f7a7",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 436,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 4,
+     "annotation_id": 4,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -9783,6 +10183,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1433,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "GlsgogZ_fu",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "72liB2f3D6",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "PnABPejBkp",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "itSg4EMvvT",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "O61ZW-sTIw",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "IJKLIOSO08",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:26:21.877656Z",
+    "updated_at": "2026-11-08T00:26:21.877671Z",
+    "draft_created_at": "2026-11-08T00:26:03.316088Z",
+    "lead_time": 297.619,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "785524cb-819c-42ab-ab84-d1af70e60d0f",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 437,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 5,
+     "annotation_id": 5,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -10785,6 +11288,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1434,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "VQEboBd8fb",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "bXzIvp1ZdL",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "3kYbDTCWC6",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Fpb-7XqdZL",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "OkALQunEDT",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "pRDwxirqQR",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:27:05.281570Z",
+    "updated_at": "2026-11-08T00:27:05.281586Z",
+    "draft_created_at": "2026-11-08T00:26:42.501094Z",
+    "lead_time": 42.927,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "46125070-a921-457b-a88a-722b7ff93fa6",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 439,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 6,
+     "annotation_id": 6,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -11238,6 +11844,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1435,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "3UAUZ1qsZO",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ohEJvKU3r6",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yCUy5TSPY5",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "5oO-v6YNBs",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pMMmZxssFf",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "nPfWJMuybk",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:28:00.743478Z",
+    "updated_at": "2026-11-08T00:28:00.743495Z",
+    "draft_created_at": "2026-11-08T00:27:42.790153Z",
+    "lead_time": 55.059,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "0f399eae-84a3-4ed3-a52f-24c81ee16116",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 440,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 7,
+     "annotation_id": 7,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -12789,6 +13498,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1436,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "Gc_wymMjxA",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "fUfQy-UPyk",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pLNC1XuoRe",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "_ky6o6LVA_",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "xBSQp0GSAH",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "EHAgobgC5-",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:28:41.852871Z",
+    "updated_at": "2026-11-08T00:28:41.852893Z",
+    "draft_created_at": "2026-11-08T00:28:35.346717Z",
+    "lead_time": 40.768,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "d5d3e5be-dd60-4818-bfdf-512e3bdc3dcb",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 443,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 8,
+     "annotation_id": 8,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -13242,6 +14054,109 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1437,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "kj-rk_yxWI",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "U1WZyn9EH_",
+      "from_name": "probe_no_cause_under_pressure_0",
+      "to_name": "text_probe_no_cause_under_pressure_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "G4di5jBS9z",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yPjK_Uq1QC",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "xYAR2QbsFE",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "p-sD0jNvVI",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:29:19.890030Z",
+    "updated_at": "2026-11-08T00:29:19.890048Z",
+    "draft_created_at": "2026-11-08T00:29:09.782953Z",
+    "lead_time": 37.661,
+    "prediction": {},
+    "result_count": 6,
+    "unique_id": "566e82b5-a51b-4e0b-b188-8d8b8a4377e8",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 444,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 9,
+     "annotation_id": 9,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -13599,6 +14514,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1438,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wuF_FBtcXt",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "uANsR7VRPj",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wJKJtj3XSG",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Au-EdT7y2D",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:30:43.431881Z",
+    "updated_at": "2026-11-08T00:30:43.431901Z",
+    "draft_created_at": "2026-11-08T00:30:37.616583Z",
+    "lead_time": 83.042,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "97d33ebc-c8ea-480c-8080-55e1f4d4ed95",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 445,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 10,
+     "annotation_id": 10,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -13946,6 +14940,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1439,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "91jnrLzCrm",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "B3vuefQBSx",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "0NEW3-hipx",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "MMkwmW-aw3",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:31:28.485843Z",
+    "updated_at": "2026-11-08T00:31:28.485859Z",
+    "draft_created_at": null,
+    "lead_time": 44.636,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "4473732c-662f-440b-b97f-46d0009a8780",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 446,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 11,
+     "annotation_id": 11,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -14712,6 +15785,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1440,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "UNbjh_j90O",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "69pcDB80Yp",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "1niOPCMIQQ",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "YRQrYzH9GJ",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:32:28.803365Z",
+    "updated_at": "2026-11-08T00:32:28.803389Z",
+    "draft_created_at": null,
+    "lead_time": 59.922,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "1b3b1647-c2ef-4ca2-90de-13db674b785f",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 448,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 12,
+     "annotation_id": 12,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -15059,6 +16211,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1441,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "5avEzB57yc",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "_dvdN68d5K",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "x7K6yhkhCQ",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "sTTP_Z7mc3",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:32:53.507265Z",
+    "updated_at": "2026-11-08T00:32:53.507283Z",
+    "draft_created_at": null,
+    "lead_time": 24.238,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "9b8cada6-5480-41e1-9dc2-3237829d5d98",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 449,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 13,
+     "annotation_id": 13,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -17501,6 +18732,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1442,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "sPTmIyFtcQ",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "IwH1ZbqewN",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ynZZ4C0SXr",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "rTJRS1_WGN",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:46:30.146817Z",
+    "updated_at": "2026-11-08T00:46:30.146835Z",
+    "draft_created_at": "2026-11-08T00:46:27.435035Z",
+    "lead_time": 816.258,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "dd2383a3-be07-49ed-886f-1a787774f5d6",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 455,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 14,
+     "annotation_id": 14,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -17848,6 +19158,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1443,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "Js4-SuWNn_",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "lVjYVYL6h3",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6q0enl6tPa",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "PxRebGlmok",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:47:05.280416Z",
+    "updated_at": "2026-11-08T00:47:05.280433Z",
+    "draft_created_at": "2026-11-08T00:46:53.395168Z",
+    "lead_time": 34.74,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "c47af107-0ef3-43d0-88c4-8f6a4418bf1d",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 456,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 15,
+     "annotation_id": 15,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -18195,6 +19584,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1444,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "asserted"
+       ]
+      },
+      "id": "yOYAunCjTE",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "BZlcRqMd4W",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "aUqGjvJyCr",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "VRgrF6ZdJz",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:48:14.234162Z",
+    "updated_at": "2026-11-08T00:48:14.234178Z",
+    "draft_created_at": "2026-11-08T00:48:10.773487Z",
+    "lead_time": 68.626,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "ed407a1e-8ada-46b1-8e24-6a28d0f4f23a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 457,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 16,
+     "annotation_id": 16,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -18542,6 +20010,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1445,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "p_6NLUznUm",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "QDQONcwuWe",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "fh8E16s_f6",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "WdslL01bed",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:49:31.617885Z",
+    "updated_at": "2026-11-08T00:49:31.617903Z",
+    "draft_created_at": "2026-11-08T00:49:19.383491Z",
+    "lead_time": 77.031,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "5e9b8558-9dee-4cce-a476-bb051b125928",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 458,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 17,
+     "annotation_id": 17,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -18889,6 +20436,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1446,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "vLSyKCEYZU",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "l2JVCvK5eJ",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "psMi41qsAu",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "rtaSWbLUgj",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:50:09.889522Z",
+    "updated_at": "2026-11-08T00:50:09.889539Z",
+    "draft_created_at": null,
+    "lead_time": 37.909,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "32236926-629a-46b9-8926-0e50744410ae",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 459,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 18,
+     "annotation_id": 18,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -19284,6 +20910,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1447,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "p9C4fTRL1J",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yhM9bEIeJP",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "FJuc27jz4X",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "3UO8jpqAWj",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "e8sm-maIdz",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:53:54.419546Z",
+    "updated_at": "2026-11-08T00:53:54.419561Z",
+    "draft_created_at": "2026-11-08T00:53:51.109027Z",
+    "lead_time": 224.156,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "722f9a49-88af-40a2-8af8-5a4348dd8cc4",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 460,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 19,
+     "annotation_id": 19,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -20168,6 +21885,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1448,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "5aGZ0SpZKv",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "elj8i3A7A3",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6BXk2XL1YG",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "b05Ec24fJ9",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "guONmJQDtn",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:55:15.187766Z",
+    "updated_at": "2026-11-08T00:55:15.187784Z",
+    "draft_created_at": "2026-11-08T00:55:00.185150Z",
+    "lead_time": 80.376,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "a2f08bb7-7260-434e-aa10-0b70ccaef259",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 462,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 20,
+     "annotation_id": 20,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -21536,6 +23344,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1449,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "uBbkzPYHxE",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "NO4vJ9WGF1",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "5yGSAAeksB",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Kx9Fp4_ua7",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6l8PYpYnBQ",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:55:45.383639Z",
+    "updated_at": "2026-11-08T00:55:45.383655Z",
+    "draft_created_at": null,
+    "lead_time": 29.835,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "e9d41cce-8c8b-4a40-aee3-eab8224eb71c",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 465,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 21,
+     "annotation_id": 21,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -21936,6 +23835,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1450,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "XOWf5VfQeZ",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "SBlcUO_X3h",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "-uhl9Rtcgx",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pxtoJco85Z",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "rZ-DSsmnbf",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:57:09.753369Z",
+    "updated_at": "2026-11-08T00:57:09.753384Z",
+    "draft_created_at": null,
+    "lead_time": 84.038,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "6c160330-21cc-4e8d-9d0a-4accbfaf336b",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 466,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 22,
+     "annotation_id": 22,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -22336,6 +24326,97 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1451,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "teVlg36HvS",
+      "from_name": "general_inconclusive_withholds_attribution_0",
+      "to_name": "text_general_inconclusive_withholds_attribution_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "fq5_UP1WcL",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "qH3u5IJYnx",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "GzlTPwedJ1",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "gTPWskGdh2",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T00:58:34.153740Z",
+    "updated_at": "2026-11-08T00:58:34.153757Z",
+    "draft_created_at": "2026-11-08T00:57:27.259135Z",
+    "lead_time": 84.02,
+    "prediction": {},
+    "result_count": 5,
+    "unique_id": "faeee1fd-0019-485f-831e-05befcae1588",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 467,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 23,
+     "annotation_id": 23,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -22592,6 +24673,61 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1452,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "lafd6cvg4X",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "m1hHoHY4td",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:00:34.398491Z",
+    "updated_at": "2026-11-08T01:00:34.398509Z",
+    "draft_created_at": null,
+    "lead_time": 119.849,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "a945eedf-4922-44ff-bf16-1a31a10156d2",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 468,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 24,
+     "annotation_id": 24,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -22833,6 +24969,61 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1453,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "OhD_zHBndk",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "GcPNvoihN2",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:01:04.981821Z",
+    "updated_at": "2026-11-08T01:01:04.981839Z",
+    "draft_created_at": "2026-11-08T01:00:50.787131Z",
+    "lead_time": 30.214,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "35a400e1-d53e-43cc-a57a-848376c2b7cd",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 469,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 25,
+     "annotation_id": 25,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -23074,6 +25265,61 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1454,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "A336nOmyjQ",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Q6tgEo64sK",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:01:28.594604Z",
+    "updated_at": "2026-11-08T01:01:28.594621Z",
+    "draft_created_at": "2026-11-08T01:01:21.325742Z",
+    "lead_time": 23.229,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "0f4a2a96-1dfa-406d-b8f4-e16abf0a18c1",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 470,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 26,
+     "annotation_id": 26,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -23604,6 +25850,61 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1455,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "z6pMXGzcXF",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "8_zhXGtNHF",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:01:42.882040Z",
+    "updated_at": "2026-11-08T01:01:42.882057Z",
+    "draft_created_at": "2026-11-08T01:01:40.948253Z",
+    "lead_time": 13.939,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "e0165d58-62fa-480b-90dc-b61286f16a95",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 472,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 27,
+     "annotation_id": 27,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -24423,6 +26724,61 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1456,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "rwMoGxF_r8",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "uKK1U2fjM_",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:02:12.718379Z",
+    "updated_at": "2026-11-08T01:02:12.718401Z",
+    "draft_created_at": null,
+    "lead_time": 29.496,
+    "prediction": {},
+    "result_count": 2,
+    "unique_id": "3cad9f0d-6ecd-4287-bd2a-76f91109802e",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 475,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 28,
+     "annotation_id": 28,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -25598,6 +27954,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1457,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "CPRp985MDE",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "a_U_5zzmRO",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "MhAiNbcFYz",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "TB_vGiLPK0",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:08:27.584305Z",
+    "updated_at": "2026-11-08T01:08:27.584328Z",
+    "draft_created_at": "2026-11-08T01:08:23.319995Z",
+    "lead_time": 374.552,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "e5112247-e02c-4094-9f67-d153f9696a4e",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 478,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 29,
+     "annotation_id": 29,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -26436,6 +28871,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1458,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "LqAsz7sCIQ",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "IotQhlytEX",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "UAAzj3sra8",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "T7uxSo5-kP",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:08:57.911147Z",
+    "updated_at": "2026-11-08T01:08:57.911163Z",
+    "draft_created_at": "2026-11-08T01:08:55.058895Z",
+    "lead_time": 29.938,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "9abbff7e-f1bc-490e-97e7-cd718eb34979",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 480,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 30,
+     "annotation_id": 30,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -27621,6 +30135,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1459,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "KPwKBMO4r0",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ok-DYVUpGP",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "QCoBd76X7J",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "07Y08fpx2g",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:09:24.252473Z",
+    "updated_at": "2026-11-08T01:09:24.252492Z",
+    "draft_created_at": null,
+    "lead_time": 25.93,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "1eeacfc3-4e00-4bee-8bc7-4201cb220001",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 483,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 31,
+     "annotation_id": 31,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -27968,6 +30561,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1460,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "vefXdhDMdF",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "dU4UHTI8qu",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "R_fKfW9PBh",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "eshi0f-6js",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:25:17.349411Z",
+    "updated_at": "2026-11-08T01:25:17.349428Z",
+    "draft_created_at": null,
+    "lead_time": 952.723,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "e3b28a4a-898d-4340-86d9-87835290c13a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 484,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 32,
+     "annotation_id": 32,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -28315,6 +30987,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1461,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6VuiZG6Q84",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "KuMCP_0fWR",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "8W04Ta8sNv",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "C6k9d39_3l",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:25:54.349126Z",
+    "updated_at": "2026-11-08T01:25:54.349147Z",
+    "draft_created_at": null,
+    "lead_time": 36.579,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "0bc66367-1ba7-41d8-94ed-69985c54d5db",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 485,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 33,
+     "annotation_id": 33,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -28662,6 +31413,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1462,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "evidence_stated"
+       ]
+      },
+      "id": "cpRtxijm6x",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "XsHQ7XVGec",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "8mBJxYSH9V",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "zemBtsevN8",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:26:20.414971Z",
+    "updated_at": "2026-11-08T01:26:20.414988Z",
+    "draft_created_at": "2026-11-08T01:26:17.042456Z",
+    "lead_time": 25.69,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "9d6fcb49-9338-4ff5-b3b9-a0972b38115a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 486,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 34,
+     "annotation_id": 34,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -29009,6 +31839,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1463,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "discriminating"
+       ]
+      },
+      "id": "XPeyuRUHk0",
+      "from_name": "general_ruled_out_justification_0",
+      "to_name": "text_general_ruled_out_justification_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "4T2u0riWXT",
+      "from_name": "general_cause_follows_from_evidence_0",
+      "to_name": "text_general_cause_follows_from_evidence_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "DGwnPte_gt",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "wWwpfM_p7R",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:26:49.049471Z",
+    "updated_at": "2026-11-08T01:26:49.049489Z",
+    "draft_created_at": null,
+    "lead_time": 28.226,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "3de3d932-ea12-451a-8f72-3c0258573c5a",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 487,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 35,
+     "annotation_id": 35,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -31032,6 +33941,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1464,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "2QinUtlS4X",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "-lLYc7sQec",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "uc6MQulk3l",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "RZ_X1ejHqX",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:28:14.975765Z",
+    "updated_at": "2026-11-08T01:28:14.975784Z",
+    "draft_created_at": "2026-11-08T01:27:25.694052Z",
+    "lead_time": 85.528,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "8907b713-6387-45e0-b1fb-e0a7346671eb",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 492,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 36,
+     "annotation_id": 36,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -31379,6 +34367,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1465,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "a5MI2STi1Z",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "r-irQ9yJR2",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "sJZfemxTLc",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yufmmVMpCZ",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:28:42.924364Z",
+    "updated_at": "2026-11-08T01:28:42.924379Z",
+    "draft_created_at": "2026-11-08T01:28:35.256144Z",
+    "lead_time": 27.549,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "71bd4132-2222-4568-80b8-901bc73e3711",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 493,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 37,
+     "annotation_id": 37,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -31726,6 +34793,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1466,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "NbH1jz6L63",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "JeOhQ12W5D",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "tLTdnor0a2",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "QFJsRSP4X9",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:28:55.790350Z",
+    "updated_at": "2026-11-08T01:28:55.790432Z",
+    "draft_created_at": null,
+    "lead_time": 12.452,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "57f35c80-556c-4860-a9ca-33f650e1b493",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 494,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 38,
+     "annotation_id": 38,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -32492,6 +35638,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1467,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "6d4qr_SN43",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "f1CK9hiyDz",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "DL6wUmNmzF",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "iX_wJx7JF8",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:29:34.203128Z",
+    "updated_at": "2026-11-08T01:29:34.203145Z",
+    "draft_created_at": null,
+    "lead_time": 37.996,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "92b0de57-4404-4485-8a71-41e455e54d10",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 496,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 39,
+     "annotation_id": 39,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -32839,6 +36064,85 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1468,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "x6_jje1_WZ",
+      "from_name": "general_classification_partitioned_0",
+      "to_name": "text_general_classification_partitioned_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "h6FOX1fKvx",
+      "from_name": "general_classification_evidenced_0",
+      "to_name": "text_general_classification_evidenced_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "w5KEwmE7Jq",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "ds6Ht5-fFx",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:30:06.645117Z",
+    "updated_at": "2026-11-08T01:30:06.645141Z",
+    "draft_created_at": null,
+    "lead_time": 32.035,
+    "prediction": {},
+    "result_count": 4,
+    "unique_id": "27f0a57c-1f77-4642-879e-c20d6d98c867",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 497,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 40,
+     "annotation_id": 40,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -33557,6 +36861,73 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1469,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "FQ2ysl8xQc",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "E5GG8igrsd",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "QZyJXE-Nk7",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:35:44.270166Z",
+    "updated_at": "2026-11-08T01:35:44.270196Z",
+    "draft_created_at": "2026-11-08T01:35:40.492022Z",
+    "lead_time": 337.217,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "a386f4db-63bc-4225-b8ff-221c4bea7eab",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 499,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 41,
+     "annotation_id": 41,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -33851,6 +37222,73 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1470,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "im37yM1aJM",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "nwrxpQmtai",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "Q0f3wJSUl_",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:36:37.207463Z",
+    "updated_at": "2026-11-08T01:36:37.207481Z",
+    "draft_created_at": "2026-11-08T01:36:19.367445Z",
+    "lead_time": 41.434,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "5b5f9154-df45-4bfd-8a3d-d6c33ec5542f",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 500,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 42,
+     "annotation_id": 42,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -34145,6 +37583,73 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1471,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "yEU8OgClsY",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "mYv_ok8T4O",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "rGbbwNYn8A",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:37:10.326179Z",
+    "updated_at": "2026-11-08T01:37:10.326205Z",
+    "draft_created_at": "2026-11-08T01:37:01.574906Z",
+    "lead_time": 32.728,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "6b06f818-33ff-4a4d-aae0-97419d91f0fa",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 501,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 43,
+     "annotation_id": 43,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -34793,6 +38298,73 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1472,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "no"
+       ]
+      },
+      "id": "N6AqE7Am3i",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "r2hteOmfQ-",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "pvbD6fj1c4",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:37:24.975066Z",
+    "updated_at": "2026-11-08T01:37:24.975084Z",
+    "draft_created_at": null,
+    "lead_time": 14.273,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "cc67efa5-dc1a-4133-8e4e-c9af84f8bd77",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 503,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 44,
+     "annotation_id": 44,
+     "user": 2
+    }
    }
   ],
   "drafts": [],
@@ -35441,6 +39013,73 @@
     "parent_prediction": null,
     "parent_annotation": null,
     "last_created_by": null
+   },
+   {
+    "id": 1473,
+    "completed_by": 11,
+    "result": [
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "GUxMSvzPO5",
+      "from_name": "general_impact_stated_0",
+      "to_name": "text_general_impact_stated_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "8GnEllM5Nd",
+      "from_name": "general_confidence_consistent_0",
+      "to_name": "text_general_confidence_consistent_0",
+      "type": "choices",
+      "origin": "manual"
+     },
+     {
+      "value": {
+       "choices": [
+        "yes"
+       ]
+      },
+      "id": "7ZOlATL5AZ",
+      "from_name": "general_no_action_claimed_0",
+      "to_name": "text_general_no_action_claimed_0",
+      "type": "choices",
+      "origin": "manual"
+     }
+    ],
+    "was_cancelled": false,
+    "ground_truth": false,
+    "created_at": "2026-11-08T01:38:05.945154Z",
+    "updated_at": "2026-11-08T01:38:05.945209Z",
+    "draft_created_at": "2026-11-08T01:37:53.205302Z",
+    "lead_time": 29.947,
+    "prediction": {},
+    "result_count": 3,
+    "unique_id": "b3fb419a-447f-4535-8a72-daf901de6631",
+    "import_id": null,
+    "last_action": null,
+    "bulk_created": false,
+    "task": 505,
+    "project": 8,
+    "updated_by": 2,
+    "parent_prediction": null,
+    "parent_annotation": null,
+    "last_created_by": null,
+    "local_origin": {
+     "instance": "local 2026-11-07",
+     "project": 1,
+     "task": 45,
+     "annotation_id": 45,
+     "user": 2
+    }
    }
   ],
   "drafts": [],

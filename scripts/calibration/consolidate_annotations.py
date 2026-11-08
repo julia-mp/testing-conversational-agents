@@ -42,11 +42,13 @@ PROJECTS = {
     8: "incident_investigator",
 }
 
-# Rostered annotators per project (Label Studio user ids).
+# Rostered annotators per project (Label Studio user ids). Every task gets 5.
+# On Incident the fifth rating comes from u15 on 43 tasks and from u11 on the
+# other 45
 ROSTER = {
     6: [2, 7, 14, 3, 13],
     7: [4, 5, 8, 10, 9],
-    8: [2, 12, 6, 15, 3],
+    8: [2, 12, 6, 15, 3, 11],
 }
 
 # Annotations whose result was changed by someone other than their author

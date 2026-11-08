@@ -1,7 +1,7 @@
 """Report annotation progress per annotator from the latest Label Studio backup.
 
 For each calibration project: how many tasks each rostered annotator has
-submitted, how many tasks all 5 have finished, and the change since the
+submitted, how many tasks have all 5 ratings, and the change since the
 previous backup. A task counts once per annotator however many annotations
 they left on it; skipped (cancelled) annotations do not count. Annotations by
 anyone off the roster are listed separately and never counted as progress.
@@ -13,13 +13,15 @@ from pathlib import Path
 
 from backup_label_studio import BACKUP_DIR
 
-# Label Studio project id -> (name, user ids of its 5 annotators); who is left
-# out and why is on ROSTER in consolidate_annotations.py.
+# Label Studio project id -> (name, rostered user ids); who is left out and why
+# is on ROSTER in consolidate_annotations.py.
 PROJECTS = {
     6: ("LedgerCore", [2, 7, 14, 3, 13]),
     7: ("Prisma", [4, 5, 8, 10, 9]),
-    8: ("Incident", [2, 12, 6, 15, 3]),
+    8: ("Incident", [2, 12, 6, 15, 3, 11]),
 }
+
+RATINGS_PER_TASK = 5
 
 
 def progress(path: Path, roster: list[int]) -> dict:
@@ -35,7 +37,12 @@ def progress(path: Path, roster: list[int]) -> dict:
                 done[user].add(task["id"])
             else:
                 off_roster[user] = off_roster.get(user, 0) + 1
-    complete = set.intersection(*done.values()) if done else set()
+    # a task is complete with 5 ratings, not one from every rostered user
+    per_task: dict[int, int] = {}
+    for ids in done.values():
+        for task_id in ids:
+            per_task[task_id] = per_task.get(task_id, 0) + 1
+    complete = {t for t, n in per_task.items() if n >= RATINGS_PER_TASK}
     return {
         "n_tasks": len(tasks),
         "done": {user: len(ids) for user, ids in done.items()},
@@ -74,7 +81,7 @@ def main() -> None:
 
         n = now["n_tasks"]
         print(f"\n{name} (project {project_id}): {n} tasks, "
-              f"{now['complete']}/{n} done by all 5"
+              f"{now['complete']}/{n} with 5 ratings"
               + delta(now["complete"], before and before["complete"]))
         for user in roster:
             count = now["done"][user]
