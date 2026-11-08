@@ -5,7 +5,8 @@ the thesis chapter can be written from it. Dates are when each thing was decided
 or run. Status as of 2026-11-07: annotation is closed and the calibration half
 has been scored for all 6 judges. The thinking setting is final (`low`, section
 5b) and the acceptance rule is fixed (section 3). Prisma's mcq judge went through
-two adjustment rounds. The validation half has not been touched.
+two adjustment rounds. The validation half was judged once and scored on
+2026-11-07 (section 7c).
 
 ## 1. What is calibrated
 
@@ -191,8 +192,8 @@ Preview on the calibration half (`low`, prisma mcq adj2), for orientation only:
 every judge passes. Prisma mcq passes in form only, as above. Its original
 verdicts fail both parts (α −0.192; LOO −0.109 against 0.070).
 
-A judge that fails validation is reported, and its dimension falls back to the
-deterministic results.
+A judge that is not trusted is reported, and its results are marked
+exploratory, as was already decided for prisma's mcq judge (2026-11-03).
 
 ## 4. Thinking-level rule (fixed 2026-10-28, before any verdict existed)
 
@@ -487,6 +488,61 @@ rest prisma's drift on the deterministic measures. Report prisma pass rates
 with and without the `caveat` gate. Lesson to state: 5-rung style ladders need
 an annotation pilot (definitions tested on annotators) before collection.
 
+## 7c. Validation results (2026-11-07)
+
+**Order of events:** judge prompts frozen (last change `c4a2208`, 2026-11-03);
+acceptance rule committed (`44ff6dc`, 23:28); validation half judged once with
+`low` only, 23:23–23:46 (148 outputs, 0 judge errors, 0 unanswered criteria,
+longest reply 1,717 tokens against the 8,000 cap); scored afterwards. Verdicts:
+`storage/processed/calib_<agent>_judge_low_validation.jsonl`. The driver mirrored
+`run_calibration_judges.sh` (build the half from `key.jsonl`, then
+`JUDGE_REASONING_EFFORT=low run_experiment.py --mode evaluate --run-id
+judge_low_validation`) and refused to run if a validation verdict file already
+existed. Scoring:
+`calibration_agreement.py --split validation --settings low`.
+
+| judge | judge-human | (a) | LOO judge / annotator | (b) | 95% CI | outcome |
+|---|---|---|---|---|---|---|
+| incident checkeval | κ 0.827 (98.7%) | ✓ | 0.666 / 0.126 (6/6) | ✓ | [0.49, 1.00] | trusted |
+| incident mcq | α 0.258 | ✓ | 0.354 / 0.261 (3/6) | ✓ | [−0.20, 0.64] | trusted |
+| prisma checkeval | κ 0.189 (91.3%) | ✓ | 0.251 / 0.194 (3/5) | ✓ | [0.00, 0.38] | trusted |
+| ledgercore mcq | α 0.543 | ✓ | 0.251 / 0.371 (1/5) | ✗ | [−0.01, 0.82] | not trusted: exploratory |
+| prisma mcq (adj2) | α 0.105 | ✓ | 0.081 / 0.241 (0/5) | ✗ | [−0.10, 0.26] | not trusted: exploratory |
+| ledgercore checkeval | undefined (100%) | – | undefined | – | undefined | not assessable on validation |
+
+CIs: bootstrap over outputs, 2000 draws, seed 20261107, ad hoc as in section 3.
+Human-human on validation: incident checkeval κ 0.021, incident mcq α 0.123,
+prisma checkeval κ 0.194, ledgercore mcq α 0.365, prisma mcq α 0.133,
+ledgercore checkeval κ −0.016 (96.9% raw).
+
+**Ledgercore checkeval, not assessable.** All 65 validation units have a human
+consensus of "yes", and the judge answered "yes" to all 65. Annotators cast 5
+"no" votes out of 325. Raw agreement is 100%, but kappa is undefined with no
+variation in the labels, so is LOO, and so is the CI in every draw. The rule
+does not cover an undefined statistic. The validation half holds no evidence
+about whether the judge recognizes a "no". Decision (user, 2026-11-07): the judge
+is still used in the tests and reported as **not assessable on validation**. The
+supporting evidence is the calibration half (κ 0.567, LOO 5/5), where its CI
+crossed 0 ([−0.03, 0.90]).
+
+**Points for the write-up:**
+
+- Prisma checkeval passes narrowly. Judge-human fell from κ 0.555 on the
+  calibration half to 0.189, with the CI lower bound at 0.00.
+- Ledgercore mcq beat the annotators on calibration (0.612 against 0.513) and
+  lost on validation. Its prompts were never adjusted, so this is not
+  overfitting. It is the noise of 20–22 units with 10–14 per annotator. Its
+  criteria are drift channels (`explanation_informativeness`,
+  `probe_conflict_transparency`), so ledgercore's judge-based drift is
+  exploratory.
+- Incident mcq passes with a CI that crosses 0 and LOO 3/6. Its one criterion
+  agrees fully at the gate (κ 1.0 binarized at `min_acceptable`).
+- Prisma: the `caveat` gate is formally not trusted, so the prisma pass rates
+  without that gate are the primary numbers.
+- Prisma mcq's `core_reader_engagement` rose from α −0.049 to 0.275 between
+  halves while `caveat` stayed negative (−0.168). This is a diagnostic only; the
+  judge is exploratory by the 2026-11-03 decision regardless.
+
 ## 8. Open items
 
 1. ~~**Incident annotations.**~~ DONE 2026-11-07: annotation closed and
@@ -495,16 +551,12 @@ an annotation pilot (definitions tested on annotators) before collection.
    no code change needed. #654: u10's edit was a re-save with u8's labels
    unchanged. Task 479: u6's two annotations (1067, 1068) are identical, and
    latest-wins keeps 1068.
-3. **Ledgercore and incident judge prompts:** not adjusted yet. Ledgercore's
-   mcq errors are two-sided, so there is no evident bias. The sample is 22 units
-   and `probe_conflict_transparency` has 2. Incident mcq errs one way (at or one
-   rung above the consensus) but agrees fully at the gate. Decide whether to
-   adjust or freeze as is, then freeze all prompts.
+3. ~~**Ledgercore and incident judge prompts.**~~ Frozen unadjusted (user,
+   2026-11-07). Last judge prompt change: `c4a2208` (prisma round 2).
 4. ~~**Acceptance rule.**~~ DONE 2026-11-07, section 3 and CLAUDE.md. Prisma:
    `core_reader_engagement` exploratory, pass rates with and without the
    `caveat` gate (decided 2026-11-03).
-5. **Validation run:** once prompts are frozen, judge the validation half
-   **once**, with the winning setting only. That is where agreement is reported.
+5. ~~**Validation run.**~~ DONE 2026-11-07, section 7c.
 6. **For the write-up:** report human-human next to judge-human, LOO, per-criterion
    tables as diagnostics, within-±1 next to exact for mcq, the kappa paradox
    for skewed checkeval criteria, the deviation in section 6, and the weak

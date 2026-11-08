@@ -292,11 +292,19 @@ The rule asks whether a judge is at least as good as a typical annotator, which
 is the job it replaces. A rule on the bootstrap CI lower bound was considered
 and not adopted: with 44-57 outputs per half it would reject judges on sample
 size alone. Bootstrap 95% CIs (resampling outputs, 2000 draws) are reported
-next to the result as descriptive numbers, not as a criterion. A judge that
-fails is reported, and its dimension falls back to the deterministic results.
-Prisma's mcq judge stays exploratory whatever validation shows (decided
-2026-11-03): its human reference is near chance, so passing (b) would mean
-little.
+next to the result as descriptive numbers, not as a criterion. A judge that is
+not trusted is reported, and its results are marked exploratory, as was already
+decided for prisma's mcq judge (2026-11-03). Prisma's mcq judge stays
+exploratory whatever validation shows: its human reference is near chance, so
+passing (b) would mean little.
+
+Validation result (2026-11-07, `low`, scored after the rule was committed):
+trusted - incident checkeval, incident mcq, prisma checkeval; not trusted,
+exploratory - ledgercore mcq, prisma mcq. Ledgercore checkeval is not
+assessable on validation: every unit's human consensus and judge verdict was
+"yes", so kappa is undefined and the rule cannot decide. It is still used in the
+tests and reported as not assessable on validation (user, 2026-11-07). Details:
+`docs/judge_calibration.md` section 7c.
 
 The judge is `gemini-3.8-flash`, frozen across every version and model it
 scores. It sends no temperature (provider-default sampling, as for the agents);
