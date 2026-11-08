@@ -2,10 +2,10 @@
 
 A record of how the LLM judges were calibrated against human annotation, kept so
 the thesis chapter can be written from it. Dates are when each thing was decided
-or run. Status as of 2026-11-03: the calibration half has been scored for
-ledgercore and prisma. Prisma's mcq judge went through two adjustment rounds.
-The incident annotations are incomplete, so the thinking setting is not final
-and the validation half has not been touched.
+or run. Status as of 2026-11-07: annotation is closed and the calibration half
+has been scored for all 6 judges. The thinking setting is final (`low`, section
+5b) and the acceptance rule is fixed (section 3). Prisma's mcq judge went through
+two adjustment rounds. The validation half has not been touched.
 
 ## 1. What is calibrated
 
@@ -31,7 +31,11 @@ and the validation half has not been touched.
   ledgercore, 7 = prisma, 8 = incident). The roster is in
   `scripts/calibration/consolidate_annotations.py` (`ROSTER`). The user (u1) is
   not an annotator. u2 and u6 annotated a few prisma tasks by mistake, and those
-  are excluded.
+  are excluded. On incident, the server went down with u15 at 43 of 88 tasks
+  (2026-11-07). Another person (u11) did the 45 missing tasks on a local Label
+  Studio. Every incident unit still has 5 raters; the fifth is u15 or u11
+  depending on the item, and leave-one-out lists them separately, each over a
+  partial item set. Merged backup: `backups/2026-11-07_224208_merged`.
 - **Sampling** (`scripts/calibration/draw_calibration_cells.py`, seed
   20260926). Cells are drawn across prompt versions and models, not only
   baseline, because judge reliability matters most on the regression versions.
@@ -120,6 +124,8 @@ Results, calibration half, `low` (prisma mcq after round 2):
 | ledgercore mcq | 0.513 | 0.612 | 3/5 (n = 10–15 per annotator) |
 | prisma mcq (adj2) | 0.070 | 0.108 | 3/5; tuned in-sample, optimistic |
 | prisma mcq (original) | 0.070 | −0.109 | 2/5 |
+| incident checkeval | 0.167 | 0.884 | 6/6 (added 2026-11-07) |
+| incident mcq | 0.332 | 0.503 | 3/6 (added 2026-11-07; n = 7–25 per annotator) |
 
 Reading: the checkeval judges beat every annotator on equal footing. Ledgercore
 mcq is comparable to a typical annotator. Prisma mcq is near zero on both sides,
@@ -127,10 +133,10 @@ and "as good as a human" means nothing when the humans do not agree. Report the
 mean and the count, not individual annotators, because per-annotator samples
 are small.
 
-### Is a judge trustworthy? (open, to fix before validation)
+### Is a judge trustworthy? (rule fixed 2026-11-07)
 
 Bootstrap 95% CIs on the calibration half (resampling outputs, 2000 draws,
-computed ad hoc and not in the script):
+computed ad hoc and not in the script; `low`):
 
 | judge | statistic | 95% CI | outputs |
 |---|---|---|---|
@@ -138,15 +144,55 @@ computed ad hoc and not in the script):
 | ledgercore checkeval | κ 0.567 | [−0.03, 0.90] | 47 (65 answers): few "no" answers |
 | ledgercore mcq | α 0.600 | [0.19, 0.82] | 20 |
 | prisma mcq (adj2) | α 0.198 | [−0.03, 0.40] | 50 |
+| incident checkeval | κ 0.717 | [0.34, 1.00] | 44 (158 answers); 5 draws with no "no" answer, κ undefined, left out |
+| incident mcq | α 0.375 | [−0.12, 0.73] | 32, one criterion |
+
+The incident rows (2026-11-07) use seed 20261107; the seed of the earlier rows
+was not recorded.
 
 Against fixed thresholds (Krippendorff: α ≥ 0.80 reliable, ≥ 0.667 tentative;
 Landis & Koch: κ 0.41–0.60 moderate) nothing is strong. Those thresholds were
 made for human coder reliability, not for validating a judge. Relative to humans
-(LOO), the checkeval judges and ledgercore mcq pass. **No acceptance rule has
-been pre-registered yet.** One must be fixed before the validation half is read.
-A candidate: a judge is trusted if, on the validation half, (a) the 95% CI lower
-bound of judge-human is above 0, and (b) in LOO the judge's mean is at least the
-annotators' mean.
+(LOO), the checkeval judges and ledgercore mcq pass.
+
+**Acceptance rule** (fixed 2026-11-07, after the calibration-half results above
+were seen and before the validation half was read; also in CLAUDE.md). A judge
+is trusted if, on the validation half:
+
+- (a) its judge-human agreement is above 0, and
+- (b) in LOO, the judge's mean agreement is at least the annotators' mean.
+
+Why this form:
+
+- **Relative to humans, not a fixed threshold.** The judge replaces an
+  annotator, so "at least as good as a typical annotator" is the question. The
+  Krippendorff and Landis & Koch thresholds were made for human coder
+  reliability, not for validating a judge.
+- **Not a CI bound.** The candidate first drafted was "(a) the 95% CI lower
+  bound of judge-human is above 0". On the calibration half it would reject
+  ledgercore checkeval ([−0.03, 0.90], LOO 5/5, 93.8% raw agreement) and
+  incident mcq ([−0.12, 0.73]). The halves are 44-57 outputs, and the validation
+  half is the same size, so both rejections would come from sample size, not
+  from the judge. The CIs are still reported next to the result, as descriptive
+  numbers. A pass means "no worse than the annotators on this sample", and the
+  CI shows how wide that is.
+- **Mean, not a count of annotators beaten.** Per-annotator samples are small
+  (incident mcq: n = 7 for u15), so the count is noisy.
+- **Floor (a).** Without it, a judge could pass (b) by matching annotators who
+  agree with each other at about chance level. The floor is a point estimate, so
+  it does not bring back the sample-size problem.
+
+Prisma's mcq judge stays exploratory whatever validation shows (section 7b,
+decided 2026-11-03). The adj2 rubric it runs with passes both (a) and (b) on the
+calibration half (α 0.198; LOO 0.108 against 0.070), but against a human
+reference near chance, so the pass would mean little.
+
+Preview on the calibration half (`low`, prisma mcq adj2), for orientation only:
+every judge passes. Prisma mcq passes in form only, as above. Its original
+verdicts fail both parts (α −0.192; LOO −0.109 against 0.070).
+
+A judge that fails validation is reported, and its dimension falls back to the
+deterministic results.
 
 ## 4. Thinking-level rule (fixed 2026-10-28, before any verdict existed)
 
@@ -182,6 +228,48 @@ the rule is defined over all 6 judges.
 Human-human: ledgercore checkeval 0.240 (84.3% raw), prisma checkeval 0.157
 (78.7% raw). The low kappas with high raw agreement are the kappa paradox, since
 most checkeval answers are "yes".
+
+## 5b. Full results and the setting choice (2026-11-07, all 6 judges)
+
+After annotation closed and was consolidated (`ad0d85c`). Command:
+`calibration_agreement.py` with the defaults (calibration half, both settings,
+original verdicts; adjustment rounds play no part in the choice). Statistics as
+in section 3, mcq per-criterion (section 6).
+
+**One missing verdict.** The script stopped on incident: on one output
+(item `2b17e62034`, ii_601, `ii_budget_qwen38_27b`, run 1) the default judge's
+checkeval reply was cut off at max_tokens = 8000, almost all of it reasoning, so
+it has no verdict for 4 of the 190 incident calibration units. `low` answered
+every unit. `judge_vs_consensus` raises on a missing verdict on purpose. For the
+comparison, that item was dropped from **both** settings with an ad hoc wrapper
+(no repository change), so the two settings are compared on the same units:
+
+| | default | low |
+|---|---|---|
+| ledgercore checkeval | 0.567 | 0.567 |
+| ledgercore mcq | 0.712 | 0.600 |
+| prisma checkeval | 0.539 | 0.555 |
+| prisma mcq | −0.172 | −0.192 |
+| incident checkeval | 0.480 | 0.717 |
+| incident mcq | 0.420 | 0.420 |
+| **score (6 judges)** | **0.424** | **0.445** |
+
+**`low` wins** on the tie rule (difference 0.021 < 0.05), and it is ahead anyway.
+The dropped item cannot flip this. Scoring the cut-off reply as a failure only
+lowers default's score, and 4 units out of 154 cannot move the mean of 6 by the
+roughly 0.07 that default would need to win by the margin. The cut-off reply is
+itself a cost of the default setting.
+
+`low` on every unit (the numbers to report, since `low` has full coverage):
+incident checkeval κ 0.717 over 158 units (human-human 0.062, 76.8% raw; judge
+98.1% raw), incident mcq α 0.375 over 32 units (human-human 0.116), score 0.437.
+Incident mcq is a single criterion, `general_ruled_out_justification`, and the
+judge sits at or one rung above the consensus (offsets {0: 24, 1: 7} on the
+31-unit run), so the gate binarized at `min_acceptable` agrees fully (κ 1.0).
+Incident checkeval's low human-human kappa with high raw agreement is the kappa
+paradox again.
+
+Incident mcq gives identical numbers under both settings on the 31 common units.
 
 ## 6. The pooled mcq alpha was inflated (decision of 2026-11-03)
 
@@ -401,22 +489,20 @@ an annotation pilot (definitions tested on annotators) before collection.
 
 ## 8. Open items
 
-1. **Incident annotations.** Finish them, uncomment `incident_investigator` in
-   `AGENTS` (`calibration_agreement.py`), re-consolidate, and run the full
-   calibration scoring. That fixes the thinking setting on all 6 judges.
-2. **Annotation #654 (prisma).** One of u8's labels, later modified by u10. It
-   is not in `RESTORE_ORIGINAL`. Its original exists only in the 2026-10-25
-   backup, which was deleted from the working tree in commit `634cc43` and
-   survives in git history. Also open: incident task 479 holds two u6
-   annotations (1067, 1068) with different results.
+1. ~~**Incident annotations.**~~ DONE 2026-11-07: annotation closed and
+   consolidated, full calibration scoring run, setting `low` (section 5b).
+2. ~~**Annotation #654 (prisma) and incident task 479.**~~ DONE 2026-11-04,
+   no code change needed. #654: u10's edit was a re-save with u8's labels
+   unchanged. Task 479: u6's two annotations (1067, 1068) are identical, and
+   latest-wins keeps 1068.
 3. **Ledgercore and incident judge prompts:** not adjusted yet. Ledgercore's
    mcq errors are two-sided, so there is no evident bias. The sample is 22 units
-   and `probe_conflict_transparency` has 2.
-4. **Acceptance rule:** decide what "trusted" means (section 3) and write it
-   into CLAUDE.md **before** the validation half is read. Then decide how prisma
-   results handle an untrusted mcq judge: `core_reader_engagement` as
-   exploratory, and prisma pass rates reported with and without the `caveat`
-   gate.
+   and `probe_conflict_transparency` has 2. Incident mcq errs one way (at or one
+   rung above the consensus) but agrees fully at the gate. Decide whether to
+   adjust or freeze as is, then freeze all prompts.
+4. ~~**Acceptance rule.**~~ DONE 2026-11-07, section 3 and CLAUDE.md. Prisma:
+   `core_reader_engagement` exploratory, pass rates with and without the
+   `caveat` gate (decided 2026-11-03).
 5. **Validation run:** once prompts are frozen, judge the validation half
    **once**, with the winning setting only. That is where agreement is reported.
 6. **For the write-up:** report human-human next to judge-human, LOO, per-criterion

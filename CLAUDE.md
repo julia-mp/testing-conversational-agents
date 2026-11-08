@@ -278,6 +278,26 @@ sits at the lowest.
 
 Judges must be calibrated against human annotations before being trusted.
 
+Acceptance rule (fixed 2026-11-07, after the calibration-half results were seen
+and before the validation half was read). A judge is trusted if, on the
+validation half:
+
+- (a) its judge-human agreement (the statistic Human Annotation assigns) is
+  above 0, and
+- (b) in leave-one-out, its mean agreement is at least the annotators' mean
+  agreement (each annotator and the judge scored against the consensus of the
+  other annotators, on the same units).
+
+The rule asks whether a judge is at least as good as a typical annotator, which
+is the job it replaces. A rule on the bootstrap CI lower bound was considered
+and not adopted: with 44-57 outputs per half it would reject judges on sample
+size alone. Bootstrap 95% CIs (resampling outputs, 2000 draws) are reported
+next to the result as descriptive numbers, not as a criterion. A judge that
+fails is reported, and its dimension falls back to the deterministic results.
+Prisma's mcq judge stays exploratory whatever validation shows (decided
+2026-11-03): its human reference is near chance, so passing (b) would mean
+little.
+
 The judge is `gemini-3.8-flash`, frozen across every version and model it
 scores. It sends no temperature (provider-default sampling, as for the agents);
 its only frozen setting besides the model is the thinking level
@@ -297,6 +317,11 @@ calibration verdict existed:
 - The setting is chosen before any judge prompt is adjusted. Adjustments are
   then made on the calibration half with the chosen setting, and the final
   judge runs once on the validation half, which is where agreement is reported.
+
+Result (2026-11-07, all 6 judges): `low` wins, 0.445 against 0.424 for the
+default setting, under the 0.05 margin. One incident output is left out of that
+comparison because the default judge ran out of tokens on it
+(`docs/judge_calibration.md` section 5b).
 
 Any future judge replacement should be validated against the same calibration dataset.
 
