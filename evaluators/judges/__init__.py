@@ -11,6 +11,8 @@ JUDGE_MODEL = "gemini/gemini-3.8-flash"
 JUDGE_MAX_TOKENS = 8000
 
 # Thinking level, frozen like the model: None leaves the provider default.
-JUDGE_REASONING_EFFORT = os.environ.get("JUDGE_REASONING_EFFORT") or None
+JUDGE_REASONING_EFFORT = os.environ.get("JUDGE_REASONING_EFFORT") or "low"
+if JUDGE_REASONING_EFFORT == "default":
+    JUDGE_REASONING_EFFORT = None
 if JUDGE_REASONING_EFFORT not in (None, "minimal", "low", "medium", "high"):
     raise ValueError(f"JUDGE_REASONING_EFFORT={JUDGE_REASONING_EFFORT!r} is not a thinking level")

@@ -4,7 +4,8 @@ from pathlib import Path
 
 from core.loaders import load_experiment_config, load_agent_version
 from core.storage import get_output_path, find_latest_raw_path, derive_run_id_from_raw_path
-from core.runner import run_generation_phase, run_evaluation_phase
+from core.runner import run_generation_phase, run_evaluation_phase, VerdictDonor
+from evaluators import EVALUATORS
 from metrics.config import DEFAULT_CONFIG_PATH as METRICS_CONFIG_PATH, load_metrics_config
 
 CONFIGS_DIR = Path("experiments/configs")
@@ -95,6 +96,16 @@ def resolve_from_metrics_entry(args) -> tuple[str, str, list[str], Path, str]:
 
     return entry.name, entry.agent, [], raw_path, run_id
 
+def resolve_verdict_donor(args) -> VerdictDonor | None:
+    """The experiment a metrics.yaml entry reuses verdicts from, if it names one."""
+    if not args.experiment:
+        return None
+    donor_name = load_metrics_config(args.experiment).reuse_verdicts_from
+    if donor_name is None:
+        return None
+    donor = load_metrics_config(donor_name)
+    return VerdictDonor(donor.name, donor.raw, donor.processed, EVALUATORS)
+
 def resolve_from_config(args) -> tuple[str, str, list[str], Path, str]:
     """Resolve the evaluation target from an experiment config yaml."""
     config = load_experiment_config(args.config or pick_config_interactively())
@@ -170,6 +181,7 @@ def main():
         run_id=run_id,
         case_ids=case_ids,
         overwrite_processed=args.overwrite_processed,
+        donor=resolve_verdict_donor(args),
     )
     print(f"[evaluate] processed_output={processed_path}")
 

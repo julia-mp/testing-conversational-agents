@@ -67,3 +67,5 @@ class EvaluationResult(BaseModel):
     # Merged judge_details from every judge that ran on this execution, keyed by judge style
     judge_details: dict[str, Any] = {}
     error: str | None = None
+    # Experiment whose verdict was copied here (`VerdictDonor`); None when scored in this run
+    reused_from: str | None = None

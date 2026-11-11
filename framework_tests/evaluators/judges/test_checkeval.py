@@ -78,26 +78,36 @@ def test_verdicts_are_matched_by_id_not_position(judge_client) -> None:
     assert result.checks == {"checkeval:hedge": True, "checkeval:attribute": False}
 
 
-def test_an_unanswered_must_criterion_fails_rather_than_passing(judge_client) -> None:
+def test_an_unanswered_must_criterion_leaves_the_run_unscored(judge_client) -> None:
     case = make_case(must=["hedge", "attribute"])
     result = evaluate(judge_client(reply(("hedge", True))), case)
     assert result.passed is False
-    assert result.checks["checkeval:attribute"] is False
+    assert result.checks == {"checkeval:hedge": True}  # no verdict, so no check
+    assert result.error == "judge did not answer: attribute"
     unanswered = result.judge_details["checkeval"]["criteria"][1]
     assert unanswered == {
         "id": "attribute",
         "gating": True,
-        "passed": False,
+        "passed": None,
         "reason": "not answered by judge",
         "answered": False,
     }
 
 
-def test_an_unanswered_should_criterion_only_warns(judge_client) -> None:
+def test_an_unanswered_should_criterion_is_an_error_not_a_warning(judge_client) -> None:
     case = make_case(must=["hedge"], should=["cite"])
     result = evaluate(judge_client(reply(("hedge", True))), case)
-    assert result.passed is True
-    assert result.warnings == ["checkeval:cite"]
+    assert result.warnings == []
+    assert result.error == "judge did not answer: cite"
+
+
+def test_an_answered_failure_still_fails_beside_an_unanswered_one(judge_client) -> None:
+    from core.runner import evaluate_execution
+    from framework_tests.core.test_runner import execution
+
+    case = make_case(must=["hedge", "attribute"])
+    judge = CheckEvalJudge(client=judge_client(reply(("hedge", False))), model=JUDGE_MODEL)
+    assert evaluate_execution(execution(), case, [judge]).status == "fail"
 
 
 def test_unknown_ids_in_the_reply_are_ignored(judge_client) -> None:

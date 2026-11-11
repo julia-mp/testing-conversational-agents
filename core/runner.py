@@ -17,6 +17,7 @@ from models import (
 )
 from evaluators import EVALUATORS
 from evaluators.base import BaseEvaluator
+from evaluators.judges.caller import JudgeCaller
 
 from metrics.console import build_summary
 from core.loaders import load_test_cases, load_prompt
@@ -203,6 +204,81 @@ def no_response_result(execution: ExecutionResult) -> EvaluationResult:
         error=execution.error or "generation produced no response",
     )
 
+RunKey = tuple[str, str, int]
+
+
+def _run_key(row: ExecutionResult | EvaluationResult) -> RunKey:
+    return (row.version, row.case_id, row.run_number)
+
+
+def _generation_fields(execution: ExecutionResult) -> dict:
+    # `experiment` is a label, not part of what was generated: consolidation
+    # keeps the label of the run that produced the row
+    return execution.model_dump(exclude={"experiment"})
+
+
+class VerdictDonor:
+    """Verdicts of an already-scored experiment, offered to another one.
+
+    The model and prompt experiments share their anchor cells: the same
+    executions sit in both raw files. The judge samples at provider default, so
+    scoring them twice would give the two experiments different verdicts on the
+    same output. A donor verdict is copied only onto an execution identical to
+    the donor's in every generated field, and only if it was scored.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        raw_path: Path,
+        processed_path: Path,
+        evaluators: list[BaseEvaluator],
+    ) -> None:
+        if not processed_path.exists():
+            raise FileNotFoundError(
+                f"Verdicts are reused from '{name}', which has not been scored "
+                f"yet ({processed_path} is missing). Evaluate '{name}' first."
+            )
+        self.name = name
+        with open(raw_path, "r", encoding="utf-8") as f:
+            executions = [ExecutionResult.model_validate_json(l) for l in f if l.strip()]
+        with open(processed_path, "r", encoding="utf-8") as f:
+            verdicts = [EvaluationResult.model_validate_json(l) for l in f if l.strip()]
+        self._generated = {_run_key(e): _generation_fields(e) for e in executions}
+        self._verdicts = {_run_key(v): v for v in verdicts}
+        self._check_judge_settings(evaluators)
+
+    def _check_judge_settings(self, evaluators: list[BaseEvaluator]) -> None:
+        """Refuse a donor scored by a different judge model or thinking level."""
+        current = {
+            (e.model, e.reasoning_effort) for e in evaluators if isinstance(e, JudgeCaller)
+        }
+        donor = {
+            (details.get("judge_model"), details.get("reasoning_effort"))
+            for verdict in self._verdicts.values()
+            for details in verdict.judge_details.values()
+            if isinstance(details, dict) and "judge_model" in details
+        }
+        mismatched = donor - current
+        if mismatched:
+            raise ValueError(
+                f"'{self.name}' was judged with (model, thinking) {sorted(mismatched, key=str)}, "
+                f"but this run judges with {sorted(current, key=str)}. "
+                "Re-score the donor, or the two experiments would mix judge settings."
+            )
+
+    def verdict_for(self, execution: ExecutionResult, experiment_name: str) -> EvaluationResult | None:
+        key = _run_key(execution)
+        verdict = self._verdicts.get(key)
+        if verdict is None or verdict.status == "error":
+            return None
+        if self._generated.get(key) != _generation_fields(execution):
+            return None
+        return verdict.model_copy(
+            update={"experiment": experiment_name, "reused_from": self.name}
+        )
+
+
 def run_evaluation_phase(
     experiment_name: str,
     agent_name: str,
@@ -211,6 +287,7 @@ def run_evaluation_phase(
     case_ids: list[str] | None = None,
     overwrite_processed: bool = False,
     evaluators: list[BaseEvaluator] = EVALUATORS,
+    donor: VerdictDonor | None = None,
 ) -> Path:
     evaluation_rows: list[dict] = []
     test_cases = select_cases(agent_name, case_ids)
@@ -231,6 +308,7 @@ def run_evaluation_phase(
     no_response_count = 0
     token_limit_count = 0
     skipped_invalid_case = 0
+    reused_count = 0
 
     with open(raw_path, "r", encoding="utf-8") as f:
         for line in f:
@@ -250,6 +328,9 @@ def run_evaluation_phase(
             elif execution.error or execution.response is None:
                 evaluation_result = no_response_result(execution)
                 no_response_count += 1
+            elif donor and (reused := donor.verdict_for(execution, experiment_name)):
+                evaluation_result = reused
+                reused_count += 1
             else:
                 evaluation_result = evaluate_execution(
                     execution, test_case, evaluators
@@ -285,6 +366,8 @@ def run_evaluation_phase(
         token_limit=token_limit_count,
         skipped_invalid_case=skipped_invalid_case,
     )
+    if donor:
+        print(f"[evaluate] reused_from_{donor.name}={reused_count}")
     report.print_summary(build_summary(evaluation_rows))
 
     return processed_path

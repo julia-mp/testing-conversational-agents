@@ -21,6 +21,10 @@ class MetricsConfig(BaseModel):
     `code_stability` turns on the AST measures, and is declared rather than
     inferred from the agent name so the metrics code carries no list of which
     agents write code.
+
+    `reuse_verdicts_from` names another experiment whose verdicts are copied
+    onto this one's identical executions (the shared anchor cells), so each
+    output is judged once and both experiments carry the same verdict for it.
     """
 
     name: str
@@ -29,6 +33,7 @@ class MetricsConfig(BaseModel):
     processed: Path
     runs_per_cell: int
     code_stability: bool = False
+    reuse_verdicts_from: str | None = None
 
 
 def load_metrics_config(

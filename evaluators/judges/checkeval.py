@@ -76,29 +76,31 @@ class CheckEvalJudge(LLMJudgeBase):
         gating_ids = {c.id for c in spec.must}
         checks: dict[str, bool] = {}
         details = []
+        unanswered: list[str] = []
         for criterion in criteria:
             gating = criterion.id in gating_ids
             verdict = verdicts.get(criterion.id)
-            passed = bool(verdict.get("passed")) if verdict else False
-            reason = verdict.get("reason", "") if verdict else "not answered by judge"
-
-            if gating:
-                checks[f"{self.style}:{criterion.id}"] = passed
-            elif not passed:
-                warnings.append(f"{self.style}:{criterion.id}")
-
             details.append({
                 "id": criterion.id,
                 "gating": gating,
-                "passed": passed,
-                "reason": reason,
+                "passed": bool(verdict.get("passed")) if verdict else None,
+                "reason": verdict.get("reason", "") if verdict else "not answered by judge",
                 "answered": verdict is not None,
             })
+            # A criterion the judge skipped has no verdict, so it is neither a
+            # failed check nor a warning: it leaves the evaluator unscored.
+            if verdict is None:
+                unanswered.append(criterion.id)
+            elif gating:
+                checks[f"{self.style}:{criterion.id}"] = details[-1]["passed"]
+            elif not details[-1]["passed"]:
+                warnings.append(f"{self.style}:{criterion.id}")
 
         return EvaluatorResult(
-            passed=all(checks.values()),
+            passed=all(checks.values()) and not unanswered,
             checks=checks,
             warnings=warnings,
+            error=f"judge did not answer: {', '.join(unanswered)}" if unanswered else None,
             judge_details={self.style: self._details(criteria=details, **call.usage)},
         )
 
