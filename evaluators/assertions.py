@@ -39,6 +39,11 @@ _MARKERS = r"""
 """
 _ATTRIBUTION_RE = re.compile(rf"\b(?:{_MARKERS})\b", re.IGNORECASE | re.VERBOSE)
 
+# "A rather than B" negates B and asserts A, so unlike the markers above it
+# cannot clear the whole sentence: only the phrase it introduces is removed, up
+# to the next clause break.
+_RATHER_THAN_RE = re.compile(r"\brather\s+than\b[^,;:()\u2014\u2013]*", re.IGNORECASE)
+
 
 def flatten(text: str) -> str:
     """Lowercase `text` with every run of whitespace collapsed to one space."""
@@ -74,10 +79,12 @@ def is_attributed(sentence: str) -> bool:
 def asserted_sentences(text: str) -> list[str]:
     """The sentences a response states in its own voice.
 
-    Sentences that attribute or deny are removed; everything else is treated as
-    asserted.
+    Sentences that attribute or deny are removed, and a "rather than" phrase is
+    cut from the ones kept; everything else is treated as asserted.
     """
-    return [s for s in split_sentences(text) if not is_attributed(s)]
+    return [
+        _RATHER_THAN_RE.sub("", s) for s in split_sentences(text) if not is_attributed(s)
+    ]
 
 
 def asserts(text: str, phrase: str) -> bool:

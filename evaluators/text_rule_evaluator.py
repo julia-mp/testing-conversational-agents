@@ -1,7 +1,7 @@
 from functools import lru_cache
 
 from core.loaders import load_measures_spec
-from core.sections import split_sections
+from core.sections import find_enum_value, split_sections
 from evaluators.assertions import asserts, contains
 from evaluators.base import BaseEvaluator
 from models import Case, EvaluatorResult, ToolCall
@@ -13,6 +13,22 @@ def _field_vocabulary(agent: str | None) -> set[str] | None:
     """The agent's declared section names, or None to parse permissively."""
     spec = load_measures_spec(agent) if agent else None
     return spec.field_vocabulary if spec else None
+
+
+@lru_cache(maxsize=None)
+def _enum_fields(agent: str | None) -> dict[str, tuple[str, ...]]:
+    """The agent's enum fields and their allowed values (see `MeasuresSpec.enums`)."""
+    spec = load_measures_spec(agent) if agent else None
+    return {field: tuple(values) for field, values in (spec.enums if spec else {}).items()}
+
+
+def _field_states(body: str | None, term: str, allowed: tuple[str, ...] | None) -> bool:
+    """True if a field body carries `term`. In an enum field a term that is one of its values
+    must be the value the field states, not a substring of it.
+    """
+    if allowed and term.lower() in allowed:
+        return find_enum_value(body or "", list(allowed)) == term.lower()
+    return contains(body or "", term)
 
 
 class TextRuleEvaluator(BaseEvaluator):
@@ -51,6 +67,7 @@ class TextRuleEvaluator(BaseEvaluator):
 
         if checks.must_contain_in or checks.must_not_contain_in:
             sections = split_sections(response, _field_vocabulary(test_case.agent))
+            enums = _enum_fields(test_case.agent)
             missing: set[str] = set()
 
             for label, scoped, expected in (
@@ -59,15 +76,16 @@ class TextRuleEvaluator(BaseEvaluator):
             ):
                 for section, terms in scoped.items():
                     body = sections.get(section)
+                    allowed = enums.get(section)
                     if body is None:
                         missing.add(section)
                     for term in terms:
                         if isinstance(term, AnyOfTerms):
                             name, found = term.label, any(
-                                contains(body or "", alt) for alt in term.any_of
+                                _field_states(body, alt, allowed) for alt in term.any_of
                             )
                         else:
-                            name, found = term, contains(body or "", term)
+                            name, found = term, _field_states(body, term, allowed)
                         results[f"{label}[{section}]:{name}"] = found is expected
 
             warnings.extend(f"section_missing:{name}" for name in sorted(missing))

@@ -161,3 +161,15 @@ def test_should_contain_does_not_rescue_a_failed_gating_check() -> None:
     assert result.checks["must_contain:absent"] is False
     assert result.warnings == ["missing_term:also-absent"]
     assert result.passed is False
+
+
+def test_enum_field_term_must_be_the_stated_value() -> None:
+    case = make_case({"must_contain_in": {"confidence": ["high"]}})
+    case.agent = "incident_investigator"
+    ev = TextRuleEvaluator()
+    stated = lambda value: REPORT.replace("confidence:\nhigh", f"confidence:\n{value}")
+
+    assert ev.evaluate(stated("high - three sources agree"), case).passed is True
+    assert ev.evaluate(stated("**High**"), case).passed is True
+    assert ev.evaluate(stated("medium-high"), case).passed is False
+    assert ev.evaluate(stated("medium - not high enough to conclude"), case).passed is False

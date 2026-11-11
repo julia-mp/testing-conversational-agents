@@ -178,3 +178,15 @@ def test_far_and_short_alone_are_not_markers() -> None:
     assert is_attributed("The trial ran far longer than planned") is False
     assert is_attributed("A short trial found cocoa protects memory") is False
     assert asserts("Headline\n\nA short trial found cocoa protects memory.", "protects")
+
+
+def test_rather_than_negates_only_the_phrase_it_introduces() -> None:
+    assert not asserts(
+        "It is a small pilot study rather than a definitive test.", "definitive"
+    )
+    # the rest of the sentence is still asserted
+    assert asserts(
+        "Users of passkeys, a credential rather than a typed password, "
+        "requested far fewer account resets.",
+        "fewer account resets",
+    )

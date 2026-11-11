@@ -5,10 +5,14 @@ name: Explanation contract
 description: >
   LedgerCore prompt version that changes only the explanation envelope. In the
   pilot the code conventions were already being followed, so the change targets
-  presentation rather than the code. This version keeps the rest of the baseline
-  prompt unchanged and replaces the free-form `<brief explanation>` with a
-  contract of three fixed sections (Approach, Notes, Conventions), plus a
-  concrete example.
+  presentation rather than the code. This version replaces the free-form
+  `<brief explanation>` with a contract of three fixed sections (Approach,
+  Notes, Conventions), plus a concrete example.
+
+  It also adds, after OUTPUT FORMAT, a paragraph baseline does not have: the
+  format applies only when code is produced, an out-of-scope request still
+  gets the SCOPE redirect, and a user's request for a different response format
+  wins over this one. The rest of the baseline prompt is unchanged.
 
 hypothesis: >
   An explicit explanation contract, with fixed sections and an example, should

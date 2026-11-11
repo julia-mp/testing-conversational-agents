@@ -161,3 +161,10 @@ def test_a_real_brief_is_still_measured_when_a_format_type_is_declared() -> None
     result = evaluate({"body": {"max_words": 2}}, brief, fmt=HEADLINE_BODY)
     assert result.passed is False
     assert result.checks == {"length_body_max_words": False}
+
+
+def test_punctuation_tokens_are_not_words() -> None:
+    # spaced em-dashes and markdown bullets are layout, not words
+    response = "one two — three\n- four\n* five | six"
+    assert evaluate({"response": {"max_words": 6}}, response).passed is True
+    assert evaluate({"response": {"max_words": 5}}, response).passed is False

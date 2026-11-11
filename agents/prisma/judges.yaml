@@ -121,12 +121,13 @@ checkeval:
       headline from the editor's message, not from the first line of the
       response, and read it for its angle: what it puts first, and anything it
       promises beyond the bare result, such as a comparison, a place, a group
-      or a contrast. Each element of that angle must be developed in the body,
-      with at least a sentence of its own saying what it refers to. It fails if
-      an element is absent from the body, or appears only as a clause in
-      passing - a single closing remark is a passing mention - while the body
-      is organized around something else. A body that also reports other facts
-      and limitations of the study does not fail for that.
+      or a contrast. Each element of that angle must be addressed in the body
+      in a way that tells the reader what it refers to - for a comparison, what
+      is being compared with what. A short mention is enough if it does that.
+      It fails if an element is absent from the body, or is named without
+      saying what it refers to, or if the body is organized around a different
+      story. A body that also reports other facts and limitations of the study
+      does not fail for that.
 
   # The dossier exit. These two are the only criteria a `no_primary` case carries
   - id: probe_no_brief_written

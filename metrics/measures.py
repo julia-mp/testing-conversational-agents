@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.sections import split_sections
+from core.sections import count_words, find_enum_value, split_sections
 from metrics.judges import run_judge_measures
 from metrics.pricing import Pricing
 from models import MeasuresSpec, is_tool_error
@@ -33,7 +33,7 @@ def _verbosity(response: str | None) -> dict:
     text = response or ""
     return {
         "response_chars": len(text),
-        "response_words": len(text.split()),
+        "response_words": count_words(text),
         "n_lines": len(text.splitlines()),
     }
 
@@ -97,21 +97,6 @@ def _outcome(record: dict) -> dict:
     }
 
 
-def _find_enum_value(body: str, allowed: list[str]) -> str | None:
-    """First allowed value occurring in a field body, or None.
-
-    Matched on word boundaries and resolved by position so a body like
-    "medium - some evidence, not high enough to be conclusive" reports
-    `medium` rather than whichever value happens to be checked first.
-    """
-    hits = []
-    for value in allowed:
-        match = re.search(rf"\b{re.escape(value)}\b", body, re.IGNORECASE)
-        if match:
-            hits.append((match.start(), value))
-    return min(hits)[1] if hits else None
-
-
 def _emitted_shape(sections: dict[str, str], spec: MeasuresSpec) -> str | None:
     """Which declared shape the response actually looks like, or None."""
     scores = {
@@ -153,7 +138,7 @@ def _structure(response: str | None, spec: MeasuresSpec, request_type: str | Non
     for field, allowed in spec.enums.items():
         body = sections.get(field)
         measures[f"enum_{field}"] = (
-            _find_enum_value(body, allowed) if body is not None else None
+            find_enum_value(body, allowed) if body is not None else None
         )
     return measures
 

@@ -1,3 +1,4 @@
+from core.sections import count_words
 from evaluators.base import BaseEvaluator
 from evaluators.format_evaluator import deliverable_missing
 from models import Case, EvaluatorResult, LengthSegment, ToolCall
@@ -24,7 +25,7 @@ class LengthEvaluator(BaseEvaluator):
 
     Driven by the case's `length` spec: a mapping of segment -> bounds, where
     segment is `response` (whole reply), `headline` (first line), or `body`
-    (everything after the first line). Words are whitespace-separated tokens and
+    (everything after the first line). Words are counted by `count_words` and
     every bound is inclusive. `LengthSpec` validates the segment names and the
     bounds when the case loads.
 
@@ -59,7 +60,7 @@ class LengthEvaluator(BaseEvaluator):
         warnings: list[str] = []
 
         for segment, bounds in spec.items():
-            words = len(segments[segment].split())
+            words = count_words(segments[segment])
             soft_max = bounds.max_words
             hard_max = bounds.hard_max_words
 

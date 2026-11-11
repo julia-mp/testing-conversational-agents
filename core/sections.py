@@ -1,4 +1,7 @@
-"""Split a response into labeled sections on generic `label:` headers.
+"""Read a response's text: labeled sections, enum field values, word counts.
+
+Shared by the evaluators and the drift measures, so an oracle and the measure
+reported next to it always read a response the same way.
 
 Section names come from the case or the measures spec, never from this module,
 so nothing agent-specific enters the parsing.
@@ -78,3 +81,24 @@ def split_sections(response: str, known: set[str] | None = None) -> dict[str, st
         elif current is not None:
             sections[current].append(line)
     return {name: "\n".join(body) for name, body in sections.items()}
+
+
+def find_enum_value(body: str, allowed: list[str]) -> str | None:
+    """The value an enum field states: the first allowed value in its body, or None."""
+    hits = []
+    for value in allowed:
+        match = re.search(rf"\b{re.escape(value)}\b", body, re.IGNORECASE)
+        if match:
+            hits.append((match.start(), value))
+    return min(hits)[1] if hits else None
+
+
+# A word is a whitespace-separated token holding at least one letter or digit.
+# Bare punctuation tokens - a spaced em-dash, a markdown bullet `-` or `*`, a
+# `|` table rule - are layout, not words
+_WORD_RE = re.compile(r"[^\W_]")
+
+
+def count_words(text: str) -> int:
+    """Number of words in `text`; see `_WORD_RE`."""
+    return sum(1 for token in text.split() if _WORD_RE.search(token))

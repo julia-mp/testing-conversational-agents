@@ -32,6 +32,8 @@ change_type: compression
 # Diff against PRISMA-BASELINE, for attribution during analysis.
 #   opening + ROLE     merged and compressed (prose only, no rule content)
 #   THE DOSSIER        compressed; loses the primary-source parenthetical
+#                      and "with a single line" from the exit rule (an
+#                      operative instruction; see description)
 #   GOVERNING PRINCIPLE loses the rationale clause and the sentence §1.2 repeats
 #   §1                 1.1 parenthetical and 1.3 gloss cut; 5 prohibitions kept
 #   §2                 5 bullets -> 2; all parentheticals gone; 2.5 gone
