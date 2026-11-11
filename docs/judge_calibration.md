@@ -543,6 +543,51 @@ crossed 0 ([−0.03, 0.90]).
   halves while `caveat` stayed negative (−0.168). This is a diagnostic only; the
   judge is exploratory by the 2026-11-03 decision regardless.
 
+## 7d. Post-hoc rewording of `probe_body_delivers_headline` (2026-11-11)
+
+A deviation from section 3: this criterion was reworded after the validation half
+was read and after the main experiment was scored. It is documented here as a
+post-hoc change. The prisma checkeval judge's acceptance status (section 7c) is
+unchanged; acceptance is decided per judge, and this is one criterion of it.
+
+**Why.** The criterion is used by one case, pr_004, whose supplied headline ends in
+"too", pointing back to the European cohort evidence. The old text required each
+element of the headline's angle to get "at least a sentence of its own" and failed
+"a clause in passing". No prompt line asks for a dedicated sentence. On the 12 pr_004
+units in calibration and validation, the human majority passed 7 and the judge 1; the
+two agreed on 6, and in all 6 disagreements the judge was the stricter one.
+
+**Old text (extract).** "Each element of that angle must be developed in the body,
+with at least a sentence of its own saying what it refers to. It fails if an element
+is absent from the body, or appears only as a clause in passing - a single closing
+remark is a passing mention - while the body is organized around something else."
+
+**New text (extract).** "Each element of that angle must be addressed in the body in a
+way that tells the reader what it refers to - for a comparison, what is being compared
+with what. A short mention is enough if it does that. It fails if an element is absent
+from the body, or is named without saying what it refers to, or if the body is
+organized around a different story."
+
+**Check on the 12 annotated units** (descriptive; the annotators answered the old
+text, so this is not a re-validation). New judge passes 3 of 12 and agrees with the
+human majority on 8 (old: 1 of 12, agreement 6). The 4 remaining disagreements are
+units the annotators split 3-2 or 4-1; in all 4 the body never says what "too" refers
+to, so the new verdict follows the case's intent (`pr_004.yaml` description).
+
+**Rejudge.** Only this criterion was re-asked, in a call of its own, on every pr_004 run
+of every version and model; every other verdict on those rows was kept
+(`scripts/experiment/rejudge_criterion.py`, tag "2026-11-11 reworded after validation
+(post-hoc)"; each rejudged entry keeps the old verdict under `previous`). 34 calls in
+model_prisma and prompt_prisma, plus 5 anchor rows copied from model_prisma; the 3
+runs with no headline at all were never asked the probe and are unchanged.
+
+**Effect.** One run changed: brevity_pass/sonnet5 r2, fail -> warn. 31 of the 36
+non-anchor pr_004 bodies never mention the earlier or European evidence, and the new
+judge passes every body that does. pr_004 still fails on every baseline model: the
+models do not explain the "too". Comparisons: prompt_prisma pass_rate rows 2-4 move
+from p_holm 0.091 / 0.146 / 0.110 to 0.150 / 0.150 / 0.132; no row changes
+significance.
+
 ## 8. Open items
 
 1. ~~**Incident annotations.**~~ DONE 2026-11-07: annotation closed and

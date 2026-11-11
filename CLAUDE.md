@@ -18,8 +18,6 @@ The thesis separates evaluation into two dimensions:
 - Functional regression: the agent no longer performs the task correctly.
 - Behavioral drift: the task is still completed correctly, but the agent behaves differently (style, verbosity, format, tone, stability, etc.).
 
-This functional regression vs. behavioral drift distinction is the main conceptual contribution of the work.
-
 Experimental Design
 
 Independent Variables:
@@ -41,8 +39,6 @@ Controlled Variables:
 - Test cases
 - Available tools
 - Execution conditions
-- Generation configuration (temperature omitted; max_tokens held constant
-  across all versions of a given agent)
 
 Dependent Variables:
 - Functional regression metrics
@@ -66,16 +62,12 @@ The study uses 3 agents, one per directory under `agents/`:
    - A science desk turning a dossier into a reader-facing brief.
    - Evaluated through deterministic assertions and LLM judges.
 
-RAG agents were intentionally excluded because the tool-using agent already covers external information integration while avoiding additional infrastructure complexity.
-
 Models
 
 Target configuration:
 
-- 2 proprietary models from different families (e.g. GPT and Claude)
-- 1 open-source model (e.g. Llama or Mistral)
-
-If open-source hosting becomes impractical, using 3 proprietary models is acceptable.
+- 2 proprietary models from different families (GPT and Claude)
+- 1 open-source model (Qwen)
 
 Prompt Strategy
 
@@ -244,12 +236,6 @@ Their results are reported as exploratory only: prisma's drift rests on the
 deterministic measures, and prisma pass rates are reported with and without the
 `caveat` gate. Details: `docs/judge_calibration.md` section 7b.
 
-A generic tone/formality judge was considered and dropped. The anchored,
-agent-specific rubrics discriminate better, and every extra criterion costs a
-full round of human calibration. Generic drift belongs in the deterministic
-layer, which is also where cross-agent comparability lives: judge-based drift
-dimensions are compared within an agent, never across agents.
-
 Intra-version stability is the mean pairwise cosine similarity of response
 embeddings across repeated executions of one (version, case) cell. Cross-version
 similarity is, per case, the cosine between the centroids of two versions'
@@ -268,8 +254,7 @@ versions.
 
 LLM-as-a-Judge
 
-The thesis uses LLM judges inspired by CheckEval-style approaches. DeepEval was
-considered and not adopted.
+The thesis uses LLM judges inspired by CheckEval-style approaches.
 
 Criteria live in `agents/<agent>/judges.yaml` in two forms: `checkeval` (binary
 questions) and `mcq` (ordinal ladders). An MCQ is a **gate** when
