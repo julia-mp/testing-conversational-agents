@@ -49,8 +49,7 @@ EOF
 
   for effort in default low; do
     echo "== $agent: judging with thinking=$effort"
-    if [[ $effort == default ]]; then env_effort=""; else env_effort=$effort; fi
-    if ! JUDGE_REASONING_EFFORT="$env_effort" uv run python run_experiment.py \
+    if ! JUDGE_REASONING_EFFORT="$effort" uv run python run_experiment.py \
         --mode evaluate \
         --config "experiments/configs/calibration/calib_${agent}.yaml" \
         --raw-path "$half" \
