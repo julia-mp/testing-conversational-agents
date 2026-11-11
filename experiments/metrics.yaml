@@ -54,12 +54,14 @@ experiments:
     agent: prisma
     raw: storage/consolidated/prompt_prisma.jsonl
     processed: storage/processed/prompt_prisma_consolidated.jsonl
+    reuse_verdicts_from: model_prisma
     runs_per_cell: 3
 
   prompt_ledgercore:
     agent: ledgercore
     raw: storage/consolidated/prompt_ledgercore.jsonl
     processed: storage/processed/prompt_ledgercore_consolidated.jsonl
+    reuse_verdicts_from: model_ledgercore
     runs_per_cell: 3
     code_stability: true
 
@@ -67,4 +69,5 @@ experiments:
     agent: incident_investigator
     raw: storage/consolidated/prompt_incident.jsonl
     processed: storage/processed/prompt_incident_consolidated.jsonl
+    reuse_verdicts_from: model_incident
     runs_per_cell: 3
