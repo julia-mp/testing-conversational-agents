@@ -23,6 +23,9 @@ cross_family:
   - [sonnet5, gpt6_sol]
   - [sonnet5, qwen38_a95b]
   - [gpt6_sol, qwen38_a95b]
+  - [haiku55, gpt6_luna]
+  - [haiku55, qwen38_27b]
+  - [gpt6_luna, qwen38_27b]
 
 # Prompt experiment.
 anchors: [sonnet5, gpt6_luna]
