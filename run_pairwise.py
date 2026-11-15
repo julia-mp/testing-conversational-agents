@@ -89,7 +89,7 @@ def stage_padding(question, records, out_dir: Path) -> None:
     print(f"[pairwise] padding: {len(todo)} to write ({len(targets) - len(todo)} on disk)")
     failed = 0
     for index, record in enumerate(todo, 1):
-        text, error, usage = judge.paraphrase(FORMS[question.form].code(record))
+        text, error, details = judge.paraphrase(FORMS[question.form].code(record))
         failed += text is None
         _append(path, {
             "key": list(padding_key(record)),
@@ -97,7 +97,7 @@ def stage_padding(question, records, out_dir: Path) -> None:
             "error": error,
             "judge_model": judge.model,
             "reasoning_effort": judge.reasoning_effort,
-            **usage,
+            **details,
         })
         print(f"  [{index}/{len(todo)}] {record['model']} {record['case_id']} "
               f"run {record['run_number']}" + (f"  [failed: {error}]" if error else ""))

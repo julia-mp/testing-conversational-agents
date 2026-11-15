@@ -68,5 +68,12 @@ def test_paraphrase_returns_text_or_an_error(judge_client) -> None:
                                               json.dumps({"paraphrase": ""})),
                           model=JUDGE_MODEL)
     assert judge.paraphrase("x = 1")[:2] == ("It loops.", None)
-    text, error, _ = judge.paraphrase("x = 1")
+    text, error, details = judge.paraphrase("x = 1")
     assert text is None and error
+    assert details["raw"] == json.dumps({"paraphrase": ""})
+
+
+def test_paraphrase_is_not_framed_as_a_comparison(judge_client) -> None:
+    client = judge_client(json.dumps({"paraphrase": "It loops."}))
+    PairwiseJudge(client=client, model=JUDGE_MODEL).paraphrase("x = 1")
+    assert "comparing" not in client.system_prompts[0]

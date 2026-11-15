@@ -18,6 +18,7 @@ from .base import read_prompt
 from .caller import JudgeCaller
 
 _SYSTEM_PROMPT = "You are comparing two AI agent responses. Return only valid JSON."
+_PADDING_SYSTEM_PROMPT = "You restate code in plain prose. Return only valid JSON."
 
 # The question and output contract sit AFTER the two responses, so the judge
 # reads both before it sees what it is asked.
@@ -93,10 +94,15 @@ class PairwiseJudge(JudgeCaller):
     def paraphrase(self, code: str) -> tuple[str | None, str | None, dict]:
         """A step-by-step restatement of `code`: text the length control adds.
 
-        Returns (paraphrase, error, usage); the paraphrase is None on failure.
+        Returns (paraphrase, error, details); on failure the paraphrase is None
+        and details carry the raw reply, so the failure can be read later.
         """
-        call = self._call_judge(_SYSTEM_PROMPT, _PADDING_TEMPLATE.format(code=code))
+        call = self._call_judge(_PADDING_SYSTEM_PROMPT, _PADDING_TEMPLATE.format(code=code))
         text = (call.parsed or {}).get("paraphrase") if call.ok else None
+        error = call.error
         if call.ok and not (isinstance(text, str) and text.strip()):
-            return None, "padding reply had no paraphrase", call.usage
-        return (text.strip() if text else None), call.error, call.usage
+            text, error = None, "padding reply had no paraphrase"
+        details = dict(call.usage)
+        if error:
+            details["raw"] = call.raw
+        return (text.strip() if text else None), error, details
