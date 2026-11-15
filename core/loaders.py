@@ -12,6 +12,7 @@ from models import (
     ExperimentConfig,
     JudgeCatalog,
     MeasuresSpec,
+    PairwiseQuestion,
 )
 
 MODELS_PATH = ROOT / "experiments" / "models.yaml"
@@ -127,6 +128,18 @@ def load_measures_spec(agent_name: str) -> MeasuresSpec | None:
         return None
     with open(path, "r", encoding="utf-8") as f:
         return MeasuresSpec(**(yaml.safe_load(f) or {}))
+
+def load_pairwise_questions(agent_name: str) -> list[PairwiseQuestion]:
+    """Load an agent's pre-registered pairwise questions, or [] if it has none."""
+    path = ROOT / "agents" / agent_name / "pairwise.yaml"
+    if not path.exists():
+        return []
+    with open(path, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+    unknown = set(data) - {"questions"}
+    if unknown:
+        raise ValueError(f"{path}: unknown top-level keys {sorted(unknown)}")
+    return [PairwiseQuestion(agent=agent_name, **entry) for entry in data.get("questions") or []]
 
 def load_prompt(agent_name: str, prompt_name: str) -> str:
     path = ROOT / "agents" / agent_name / "prompts" / f"{prompt_name}.yaml"

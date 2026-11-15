@@ -91,17 +91,18 @@ def test_holm_keeps_input_order_and_caps_at_one():
     assert holm_adjust([0.9, 0.01, 0.5]) == approx([1.0, 0.03, 1.0])
 
 
-def test_declared_plan_has_32_comparisons_per_metric():
+def test_declared_plan_has_41_comparisons_per_metric():
     plans = experiment_plans(load_plan())
 
     sizes = {plan.experiment: len(plan.comparisons) for plan in plans}
 
     assert sizes == {
-        "model_prisma": 6,
+        # within-family 3 + cross-family strong 3 + cross-family small 3
+        "model_prisma": 9,
         "prompt_prisma": 6,
-        "model_ledgercore": 6,
+        "model_ledgercore": 9,
         "prompt_ledgercore": 4,
-        "model_incident": 6,
+        "model_incident": 9,
         "prompt_incident": 4,
     }
 

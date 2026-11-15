@@ -13,6 +13,7 @@ from .results import (
     Status,
 )
 from .case import Case, ConversationTurn
+from .pairwise import PairwiseQuestion
 from .oracles import (
     CheckEvalSpec,
     TextRuleSpec,

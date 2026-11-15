@@ -1,182 +1,255 @@
-"""Pairwise comparison over a frozen run set, to break MCQ ties.
+"""Pairwise check of one prompt version against baseline, over a frozen run set.
 
-The MCQ judge only separates versions differing by at least one rung; where two
-share a rung the ordinal is silent. This module finds those ties and asks a
-pairwise judge to resolve them, writing rows a Bradley-Terry fit can consume.
+Exploratory and post-hoc: the pairwise judge has no human calibration. A question
+(`agents/<agent>/pairwise.yaml`) fixes everything before any verdict exists - the
+wording, how a response is shown, which cases qualify - and this module turns
+it into pairs, runs them and counts the outcomes. No test is run on the counts.
 
-A tie is scoped to one (case, dimension); versions are grouped by MEDIAN rung across
-the cell's runs, since a mode over a handful of runs is often ambiguous (2-2-1).
+Three kinds of pair, all within one anchor model (anchors are never pooled):
+
+- main: baseline run i vs version run i, for every run of every eligible case.
+  Runs are paired by run number rather than crossed: run_number is just an
+  index into repeated draws, and crossing would triple the cost for pairs that
+  are not independent.
+- null: two runs of the same baseline cell. Shows the judge's answer pattern
+  when there is no version difference to find.
+- padding: a baseline response vs the same response plus a step-by-step
+  restatement of its code (more text, no new information). The padded side's
+  win rate measures length bias directly.
+
+Side "a" is always baseline (or the unpadded copy); side "b" is the version
+(or the padded copy).
 """
 
-import statistics
+from __future__ import annotations
+
 import sys
 from collections import defaultdict
-from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.loaders import load_test_cases
-from evaluators.judges.comparison import ComparisonDimension, ComparisonJudge
+from core.loaders import load_pairwise_questions
+from metrics.pairwise_forms import FORMS
+from models import PairwiseQuestion
+
+# Control runs, fixed with the question. Null uses two baseline runs of one cell;
+# padding uses the third, so no baseline response appears in both controls.
+NULL_RUNS = (1, 2)
+PADDING_RUN = 3
+
+KINDS = ("main", "null", "padding")
 
 
-def mcq_ordinals(records: list[dict]) -> dict[tuple[str, str, str], dict[int, int]]:
-    """Stored MCQ rungs, keyed (case_id, dimension, version) -> {run_number: ordinal}.
+def index_questions(questions: list[PairwiseQuestion]) -> dict[str, PairwiseQuestion]:
+    """Questions by id, with every form resolvable and no id declared twice."""
+    out: dict[str, PairwiseQuestion] = {}
+    for question in questions:
+        if question.form not in FORMS:
+            raise ValueError(f"{question.id}: unknown form {question.form!r}; "
+                             f"known: {', '.join(sorted(FORMS))}")
+        if question.id in out:
+            raise ValueError(f"pairwise question {question.id!r} declared twice "
+                             f"({out[question.id].agent}, {question.agent})")
+        out[question.id] = question
+    return out
 
-    Unanswered questions carry ordinal None and are dropped: kept as 0 they would
-    read as the worst rung rather than as absence of measurement.
-    """
-    out: dict[tuple[str, str, str], dict[int, int]] = defaultdict(dict)
+
+def load_questions() -> dict[str, PairwiseQuestion]:
+    """Every agent's pairwise questions, by id."""
+    agents = sorted(p.parent.name for p in (ROOT / "agents").glob("*/pairwise.yaml"))
+    return index_questions([q for agent in agents for q in load_pairwise_questions(agent)])
+
+
+def _cells(records: list[dict]) -> dict[tuple[str, str, str], dict[int, dict]]:
+    """(model, prompt, case_id) -> {run_number: record}."""
+    out: dict[tuple[str, str, str], dict[int, dict]] = defaultdict(dict)
     for record in records:
-        mcq = (record.get("judge_details") or {}).get("mcq") or {}
-        for question in mcq.get("questions") or []:
-            if question.get("ordinal") is None:
-                continue
-            key = (record["case_id"], question["id"], record["version"])
-            out[key][record["run_number"]] = question["ordinal"]
+        out[(record["model"], record["prompt"], record["case_id"])][record["run_number"]] = record
     return dict(out)
 
 
-def tied_groups(
-    ordinals: dict[tuple[str, str, str], dict[int, int]],
-    min_runs: int = 1,
-) -> dict[tuple[str, str, float], list[str]]:
-    """Group versions that share a median rung, keyed (case_id, dimension, median).
+def eligible_cases(
+    records: list[dict], question: PairwiseQuestion, version: str
+) -> dict[str, list[str]]:
+    """Per anchor model, the cases where every baseline and version run qualifies.
 
-    Groups of one are dropped: nothing is tied with itself. `min_runs` excludes a
-    version whose cell has too few answered runs for its median to mean anything.
+    Cell-level, not run-level: dropping single runs would let a version's
+    failure to produce code shrink its own comparison set.
     """
-    medians: dict[tuple[str, str, float], list[str]] = defaultdict(list)
-    for (case_id, dimension, version), by_run in ordinals.items():
-        if len(by_run) < min_runs:
-            continue
-        median = statistics.median(by_run.values())
-        medians[(case_id, dimension, median)].append(version)
-    return {key: sorted(v) for key, v in medians.items() if len(v) > 1}
-
-
-def _dimensions_by_case(agent: str) -> dict[tuple[str, str], ComparisonDimension]:
-    """Every MCQ question in the agent's suite, as a comparison dimension.
-
-    The dimension text IS the question text, so both judges measure the same
-    construct.
-    """
+    cells = _cells(records)
+    anchors = sorted(
+        {m for (m, p, _) in cells if p == question.baseline_prompt}
+        & {m for (m, p, _) in cells if p == version}
+    )
     out = {}
-    for case in load_test_cases(agent):
-        spec = case.llm_judges.mcq if case.llm_judges else None
-        for question in (spec.questions if spec else []):
-            out[(case.id, question.id)] = ComparisonDimension(
-                name=question.id, description=question.text
-            )
+    for model in anchors:
+        cases = sorted({c for (m, p, c) in cells if m == model and p == version})
+        keep = []
+        for case_id in cases:
+            if case_id in question.exclude_cases:
+                continue
+            base = cells.get((model, question.baseline_prompt, case_id), {})
+            ver = cells.get((model, version, case_id), {})
+            if base and ver and set(base) == set(ver) and all(
+                FORMS[question.form].eligible(r) for r in (*base.values(), *ver.values())
+            ):
+                keep.append(case_id)
+        out[model] = keep
     return out
+
+
+def padding_targets(
+    records: list[dict], question: PairwiseQuestion, version: str
+) -> list[dict]:
+    """The baseline records whose code needs a paraphrase for the padding control."""
+    cells = _cells(records)
+    return [
+        cells[(model, question.baseline_prompt, case_id)][PADDING_RUN]
+        for model, cases in eligible_cases(records, question, version).items()
+        for case_id in cases
+        if PADDING_RUN in cells[(model, question.baseline_prompt, case_id)]
+    ]
+
+
+def padding_key(record: dict) -> tuple[str, str, int]:
+    return (record["model"], record["case_id"], record["run_number"])
+
+
+def _side(question: PairwiseQuestion, record: dict, extra: str | None = None) -> tuple[str, str]:
+    """(text shown to the judge, normalized explanation) for one side."""
+    text = FORMS[question.form].normalize(record)
+    if extra:
+        text = f"{text} {extra}".strip()
+    return FORMS[question.form].render(record, text), text
 
 
 def build_pairs(
     records: list[dict],
-    agent: str,
-    min_runs: int = 1,
-    max_pairs_per_cell: int | None = None,
+    question: PairwiseQuestion,
+    version: str,
+    cases_by_id: dict,
+    padding: dict[tuple[str, str, int], str],
 ) -> list[dict]:
-    """Every comparison to run: one per (case, dimension, version pair, run).
+    """Every comparison of the question for one version, main pairs first.
 
-    Runs are paired by run_number rather than crossed, keeping the count linear
-    instead of quadratic; run_number is just an index into repeated draws.
+    A padding pair whose paraphrase is missing from `padding` is skipped; the
+    caller decides whether that is an error.
     """
-    ordinals = mcq_ordinals(records)
-    dimensions = _dimensions_by_case(agent)
-    responses = {
-        (r["case_id"], r["version"], r["run_number"]): r.get("response") for r in records
-    }
-
+    cells = _cells(records)
     pairs = []
-    for (case_id, dimension, median), versions in sorted(tied_groups(ordinals, min_runs).items()):
-        spec = dimensions.get((case_id, dimension))
-        if spec is None:
-            # stored rows still carry this question but the suite no longer
-            # defines it, so there is no dimension text to compare on
-            continue
-        for version_a, version_b in combinations(versions, 2):
-            shared_runs = sorted(
-                set(ordinals[(case_id, dimension, version_a)])
-                & set(ordinals[(case_id, dimension, version_b)])
-            )
-            if max_pairs_per_cell is not None:
-                shared_runs = shared_runs[:max_pairs_per_cell]
-            for run_number in shared_runs:
-                response_a = responses.get((case_id, version_a, run_number))
-                response_b = responses.get((case_id, version_b, run_number))
-                if not response_a or not response_b:
-                    continue
-                pairs.append({
-                    "case_id": case_id,
-                    "dimension": dimension,
-                    "version_a": version_a,
-                    "version_b": version_b,
-                    "run_number": run_number,
-                    "tied_median_rung": median,
-                    "rung_a": ordinals[(case_id, dimension, version_a)][run_number],
-                    "rung_b": ordinals[(case_id, dimension, version_b)][run_number],
-                    "_spec": spec,
-                    "_response_a": response_a,
-                    "_response_b": response_b,
-                })
+
+    def add(kind, model, case_id, rec_a, rec_b, extra_b=None):
+        shown_a, text_a = _side(question, rec_a)
+        shown_b, text_b = _side(question, rec_b, extra_b)
+        pairs.append({
+            "kind": kind,
+            "question": question.id,
+            "version": version,
+            "model": model,
+            "case_id": case_id,
+            "prompt_a": rec_a["prompt"],
+            "prompt_b": rec_b["prompt"],
+            "run_a": rec_a["run_number"],
+            "run_b": rec_b["run_number"],
+            "words_a": len(text_a.split()),
+            "words_b": len(text_b.split()),
+            "_context": FORMS[question.form].context(cases_by_id[case_id]),
+            "_shown_a": shown_a,
+            "_shown_b": shown_b,
+        })
+
+    eligible = eligible_cases(records, question, version)
+    for model, cases in eligible.items():
+        for case_id in cases:
+            base = cells[(model, question.baseline_prompt, case_id)]
+            ver = cells[(model, version, case_id)]
+            for run in sorted(base):
+                add("main", model, case_id, base[run], ver[run])
+    for model, cases in eligible.items():
+        for case_id in cases:
+            base = cells[(model, question.baseline_prompt, case_id)]
+            if all(r in base for r in NULL_RUNS):
+                add("null", model, case_id, base[NULL_RUNS[0]], base[NULL_RUNS[1]])
+    for model, cases in eligible.items():
+        for case_id in cases:
+            record = cells[(model, question.baseline_prompt, case_id)].get(PADDING_RUN)
+            if record is None or padding_key(record) not in padding:
+                continue
+            add("padding", model, case_id, record, record, padding[padding_key(record)])
     return pairs
 
 
-def run_comparisons(
-    pairs: list[dict],
-    judge: ComparisonJudge,
-    on_progress=None,
-) -> list[dict]:
-    """Judge every pair and return the comparison rows.
-
-    The verdict frame is "version_b relative to version_a" on the dimension.
-    Two judge calls per pair (both orderings).
-    """
-    rows = []
-    for index, pair in enumerate(pairs, 1):
-        result = judge.compare(
-            pair["_spec"], a=pair["_response_a"], b=pair["_response_b"]
-        )
-        row = {k: v for k, v in pair.items() if not k.startswith("_")}
-        row.update({
-            "verdict": result.verdict,
-            "magnitudes": result.magnitudes,
-            "reasonings": result.reasonings,
-            "orderings_failed": result.n_failed,
-            "orderings_disagreed": result.disagreed,
-            "judge_model": judge.model,
-            "reasoning_effort": judge.reasoning_effort,
-            "threshold": judge.threshold,
-        })
-        rows.append(row)
-        if on_progress:
-            on_progress(index, len(pairs), row)
-    return rows
+def pair_key(row: dict) -> tuple:
+    return (row["kind"], row["version"], row["model"], row["case_id"], row["run_a"], row["run_b"])
 
 
-def summarize(rows: list[dict]) -> dict:
-    """Counts worth seeing before trusting any ranking built from these rows.
+def length_matched(row: dict, max_diff: float) -> bool:
+    """Whether the two explanations differ by less than `max_diff` of the longer one."""
+    longer = max(row["words_a"], row["words_b"])
+    return longer > 0 and abs(row["words_a"] - row["words_b"]) / longer < max_diff
 
-    `disagreed` and `failed` are quality signals on the judge, not the versions:
-    a high disagreement rate means it is position-sensitive on this dimension and
-    its verdicts should not be pooled into a ranking.
-    """
-    per_dimension: dict[str, dict] = defaultdict(
-        lambda: {"comparisons": 0, "more": 0, "same": 0, "less": 0,
-                 "disagreed": 0, "failed": 0}
-    )
+
+def _tally(rows: list[dict]) -> dict:
+    counts = {k: 0 for k in ("a", "b", "both", "neither", "inconsistent", "failed")}
     for row in rows:
-        bucket = per_dimension[row["dimension"]]
-        bucket["comparisons"] += 1
-        bucket[row["verdict"]] += 1
-        bucket["disagreed"] += int(row["orderings_disagreed"])
-        bucket["failed"] += int(row["orderings_failed"] > 0)
+        counts[row["outcome"]] += 1
+    n = len(rows)
+    consistent = n - counts["inconsistent"] - counts["failed"]
     return {
-        "comparisons": len(rows),
-        "judge_calls": 2 * len(rows),
-        "versions": len({v for row in rows for v in (row["version_a"], row["version_b"])}),
-        "per_dimension": dict(per_dimension),
+        "pairs": n,
+        "b_wins": counts["b"],
+        "a_wins": counts["a"],
+        "both": counts["both"],
+        "neither": counts["neither"],
+        "inconsistent": counts["inconsistent"],
+        "failed": counts["failed"],
+        "consistent": consistent,
+        # wins minus losses over ALL pairs: inconsistent and failed count as ties
+        "net_b": (counts["b"] - counts["a"]) / n if n else None,
+        "b_win_share_of_consistent": counts["b"] / consistent if consistent else None,
     }
+
+
+def summarize(rows: list[dict], question: PairwiseQuestion) -> dict:
+    """Counts per (version, anchor, kind), plus the question's reading rule applied.
+
+    Side "b" is the version in main pairs, the second run in null pairs and the
+    padded copy in padding pairs, so `net_b` reads the same way in all three.
+    """
+    groups: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
+    for row in rows:
+        groups[(row["version"], row["model"], row["kind"])].append(row)
+
+    out: dict = {}
+    for (version, model, kind), group in sorted(groups.items()):
+        entry = _tally(group)
+        if kind == "padding":
+            share = entry["b_win_share_of_consistent"]
+            entry["length_bias_threshold"] = question.length_bias_threshold
+            entry["length_biased"] = share is not None and share > question.length_bias_threshold
+        if kind == "main":
+            matched = [r for r in group if length_matched(r, question.length_match_max_diff)]
+            entry["length_matched"] = _tally(matched)
+            per_case: dict[str, int] = defaultdict(int)
+            for row in group:
+                per_case[row["case_id"]] += (row["outcome"] == "b") - (row["outcome"] == "a")
+            entry["per_case_net"] = dict(sorted(per_case.items()))
+        out.setdefault(version, {}).setdefault(model, {})[kind] = entry
+
+    # The rule is applied to the padding pairs of both anchors pooled: length bias
+    # is a property of the judge, which is the same for both. Per-anchor shares
+    # stay above as descriptive numbers.
+    for version in out:
+        padding = [r for r in rows if r["version"] == version and r["kind"] == "padding"]
+        if not padding:
+            continue
+        pooled = _tally(padding)
+        share = pooled["b_win_share_of_consistent"]
+        pooled["length_bias_threshold"] = question.length_bias_threshold
+        pooled["length_biased"] = share is not None and share > question.length_bias_threshold
+        out[version]["padding_pooled"] = pooled
+        out[version]["main_interpretable"] = not pooled["length_biased"]
+    return out

@@ -1,0 +1,23 @@
+questions:
+  - id: ledgercore_informativeness
+    experiment: prompt_ledgercore
+    baseline_prompt: baseline
+    versions: [explanation_contract]
+    form: ledgercore_explanation
+    # lc_501 asks for the code block alone, with no explanation
+    exclude_cases: [lc_501]
+    # padded side's win share of consistent padding pairs above which the judge
+    # is called length-biased and the main result is not interpreted
+    length_bias_threshold: 0.20
+    # secondary reading: pairs whose explanations differ by less than this
+    # fraction of the longer one's word count
+    length_match_max_diff: 0.25
+    text: >-
+      A DECISION is a choice the code makes that neither the request nor the
+      project's conventions dictated: how an edge case is handled, an ordering
+      that matters, or an approach chosen over a plausible alternative. Which
+      explanation names at least one such decision and says why it was made,
+      consistently with the code it accompanies, and that the other explanation
+      does not? Restating what the code does, or saying that it follows a
+      project convention, does not count. Answer A, B, both, or neither.
+      Length, wording and layout do not count.

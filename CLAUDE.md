@@ -372,15 +372,23 @@ Statistical Analysis
 Use:
 
 - Wilcoxon signed-rank test instead of t-tests
-- Bradley-Terry model over pairwise comparisons, fit per behavioral dimension
 
-The Bradley-Terry ranking approach is inspired by Chatbot Arena methodology.
+Bradley-Terry was dropped (decided 2026-11-15). It was planned to break ties
+between versions on the same MCQ rung, and the fit was never built; the mcq
+judges it would have relied on are mostly exploratory or not trusted, and the
+tie-breaking run was never used. No ranking of versions or configurations is
+fitted from pairwise comparisons.
 
-Its scope is an open decision. What is built (`run_pairwise.py`) narrows it to
-breaking ties between versions that landed on the same MCQ rung, one fit per
-dimension; the fit itself is not implemented yet. The broader use - ranking all
-configurations from pairwise comparisons - would cost two API calls per
-comparison across the full grid and is not currently planned.
+Pairwise judging survives as an exploratory, post-hoc check of one version
+against baseline on one question (`run_pairwise.py`, questions in
+`agents/<agent>/pairwise.yaml`, response forms in `metrics/pairwise_forms.py`): pairs within one anchor, paired by run number,
+both orderings, a win only when both agree, with a null control (two baseline
+runs) and a padding control (baseline vs itself plus a restatement of its code)
+that measures length bias. Counts are reported descriptively, with no test. The
+pairwise judge has no human calibration. Questions are fixed in the agent's results
+notes before any verdict: ledgercore `explanation_contract` informativeness
+(`docs/results_ledgercore.md` 4.6); prisma `engagement_push` / `house_voice` is
+not fixed yet.
 
 Important Guidance
 

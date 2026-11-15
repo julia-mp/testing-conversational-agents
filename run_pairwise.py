@@ -1,17 +1,20 @@
-"""Pairwise phase: break MCQ ties between versions on a behavioral dimension.
+"""Pairwise phase: one prompt version against baseline, per a pre-registered question.
 
 Runs AFTER generate -> evaluate, over the same frozen (raw, processed) pair the
-metrics phase reads. Finds the (case, dimension) cells where two versions landed
-on the same MCQ rung and asks the pairwise judge which way the pair leans; output
-feeds a Bradley-Terry fit per dimension.
+metrics phase reads. Exploratory: the pairwise judge has no human calibration.
 
-Costs two API calls per comparison, so it prints its planned cost before spending.
+Two stages, both resumable (rows already written are kept, failed ones retried):
+1. padding: the judge model writes a step-by-step paraphrase of each padding
+   response's code -> padding.jsonl. Read it before stage 2: a paraphrase that
+   adds information breaks the length control.
+2. compare: every pair, both orderings -> comparisons.jsonl + summary.json.
 
-    uv run python run_pairwise.py --experiment f1_prisma --dry-run
-    uv run python run_pairwise.py --experiment f1_prisma
+    uv run python run_pairwise.py --question ledgercore_informativeness --stage padding
+    uv run python run_pairwise.py --question ledgercore_informativeness --stage compare
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -20,105 +23,155 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.client import LiteLLMClient
-from evaluators.judges import JUDGE_MAX_TOKENS, JUDGE_MODEL, JUDGE_REASONING_EFFORT
-from evaluators.judges.comparison import ComparisonJudge
+from core.loaders import load_test_cases
+from evaluators.judges import JUDGE_MODEL, JUDGE_REASONING_EFFORT
+from evaluators.judges.pairwise import PairwiseJudge
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
 from metrics.output import write_json, write_jsonl
-from metrics.pairwise import build_pairs, run_comparisons, summarize
+from metrics.pairwise import (build_pairs, load_questions, pair_key, padding_key,
+                              padding_targets, summarize)
+from metrics.pairwise_forms import FORMS
 
 DEFAULT_OUT = ROOT / "storage" / "pairwise"
 
+MAX_TOKENS = 4000
+
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--experiment", required=True,
-                       help="Experiment name declared in the metrics config")
-    parser.add_argument("--config", default=None,
-                       help="Metrics config yaml (default: experiments/metrics.yaml)")
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--question", required=True, choices=sorted(load_questions()))
+    parser.add_argument("--stage", required=True, choices=("padding", "compare"))
     parser.add_argument("--out", default=None,
-                       help=f"Output directory (default: {DEFAULT_OUT}/<experiment>)")
-    parser.add_argument("--threshold", type=int, default=2,
-                       help=(
-                           "Combined two-ordering intensity needed to call drift "
-                           "rather than 'same' (default: 2)"
-                       ))
-    parser.add_argument("--min-runs", type=int, default=1,
-                       help="Skip a version whose cell has fewer answered runs than this")
-    parser.add_argument("--max-pairs-per-cell", type=int, default=None,
-                       help="Cap comparisons per (case, dimension, version pair)")
-    parser.add_argument("--dry-run", action="store_true",
-                       help="Plan the comparisons and print the cost without calling the judge")
-    parser.add_argument("--allow-incomplete", action="store_true",
-                       help="Warn instead of failing when runs are missing")
+                        help=f"Output directory (default: {DEFAULT_OUT}/<question>)")
     return parser.parse_args()
 
 
-def _print_plan(pairs: list[dict]) -> None:
-    by_dimension: dict[str, int] = {}
-    for pair in pairs:
-        by_dimension[pair["dimension"]] = by_dimension.get(pair["dimension"], 0) + 1
-    print(f"[pairwise] planned comparisons: {len(pairs)} ({2 * len(pairs)} judge calls)")
-    for dimension, count in sorted(by_dimension.items()):
-        print(f"[pairwise]   {dimension}: {count}")
+def _read_jsonl(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def _append(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _judge(max_tokens: int = MAX_TOKENS) -> PairwiseJudge:
+    return PairwiseJudge(client=LiteLLMClient(), model=JUDGE_MODEL,
+                         max_tokens=max_tokens, reasoning_effort=JUDGE_REASONING_EFFORT)
+
+
+def _load(question):
+    config = load_metrics_config(question.experiment)
+    if config.agent != question.agent:
+        sys.exit(f"[pairwise] {question.id} is declared for {question.agent}, "
+                 f"but {config.name} runs {config.agent}")
+    print(f"[pairwise] question={question.id} experiment={config.name} agent={config.agent}")
+    records = load_run_records(config)
+    cases_by_id = {case.id: case for case in load_test_cases(config.agent)}
+    return records, cases_by_id
+
+
+def stage_padding(question, records, out_dir: Path) -> None:
+    path = out_dir / "padding.jsonl"
+    done = {tuple(r["key"]) for r in _read_jsonl(path) if r.get("paraphrase")}
+    # failed rows are retried: keep only the good ones on disk
+    write_jsonl(path, [r for r in _read_jsonl(path) if r.get("paraphrase")])
+    judge = _judge()
+    targets = [r for v in question.versions for r in padding_targets(records, question, v)]
+    targets = list({padding_key(r): r for r in targets}.values())
+    todo = [r for r in targets if padding_key(r) not in done]
+    print(f"[pairwise] padding: {len(todo)} to write ({len(targets) - len(todo)} on disk)")
+    failed = 0
+    for index, record in enumerate(todo, 1):
+        text, error, usage = judge.paraphrase(FORMS[question.form].code(record))
+        failed += text is None
+        _append(path, {
+            "key": list(padding_key(record)),
+            "paraphrase": text,
+            "error": error,
+            "judge_model": judge.model,
+            "reasoning_effort": judge.reasoning_effort,
+            **usage,
+        })
+        print(f"  [{index}/{len(todo)}] {record['model']} {record['case_id']} "
+              f"run {record['run_number']}" + (f"  [failed: {error}]" if error else ""))
+    print(f"[pairwise] padding written -> {path} ({failed} failed; rerun to retry)")
+
+
+def stage_compare(question, records, cases_by_id, out_dir: Path) -> None:
+    padding = {tuple(r["key"]): r["paraphrase"]
+               for r in _read_jsonl(out_dir / "padding.jsonl") if r.get("paraphrase")}
+    pairs = []
+    for version in question.versions:
+        targets = padding_targets(records, question, version)
+        missing = [padding_key(r) for r in targets if padding_key(r) not in padding]
+        if missing:
+            sys.exit(f"[pairwise] {len(missing)} padding paraphrases missing for {version}; "
+                     "run --stage padding first")
+        pairs += build_pairs(records, question, version, cases_by_id, padding)
+
+    path = out_dir / "comparisons.jsonl"
+    kept = {pair_key(r): r for r in _read_jsonl(path) if r["outcome"] != "failed"}
+    write_jsonl(path, list(kept.values()))
+    todo = [p for p in pairs if pair_key(p) not in kept]
+    print(f"[pairwise] compare: {len(todo)} pairs to run ({len(kept)} on disk), "
+          f"{2 * len(todo)} judge calls")
+
+    judge = _judge()
+    for index, pair in enumerate(todo, 1):
+        result = judge.compare(pair["_context"], question.text,
+                               pair["_shown_a"], pair["_shown_b"])
+        row = {k: v for k, v in pair.items() if not k.startswith("_")}
+        row.update({
+            "outcome": result.outcome,
+            "answers": result.answers,
+            "reasonings": result.reasonings,
+            "errors": result.errors,
+            "input_tokens": result.input_tokens,
+            "output_tokens": result.output_tokens,
+            "judge_model": judge.model,
+            "reasoning_effort": judge.reasoning_effort,
+        })
+        _append(path, row)
+        kept[pair_key(row)] = row
+        print(f"  [{index}/{len(todo)}] {row['kind']:7s} {row['model']} {row['case_id']} "
+              f"runs {row['run_a']}/{row['run_b']} -> {row['outcome']}")
+
+    rows = [kept[pair_key(p)] for p in pairs if pair_key(p) in kept]
+    write_jsonl(path, rows)
+    stats = summarize(rows, question)
+    write_json(out_dir / "summary.json", stats)
+    for version, by_model in stats.items():
+        print(f"\n[pairwise] version={version} "
+              f"main_interpretable={by_model.get('main_interpretable')}")
+        for model, kinds in by_model.items():
+            if not isinstance(kinds, dict) or model == "padding_pooled":
+                continue
+            for kind in ("main", "null", "padding"):
+                e = kinds.get(kind)
+                if e:
+                    print(f"[pairwise]   {model:16s} {kind:7s} n={e['pairs']:3d} "
+                          f"b={e['b_wins']} a={e['a_wins']} both={e['both']} "
+                          f"neither={e['neither']} inconsistent={e['inconsistent']} "
+                          f"failed={e['failed']} net_b={e['net_b']:+.3f}")
+    print(f"[pairwise] wrote -> {out_dir}")
 
 
 def main() -> None:
     args = parse_args()
-    config = load_metrics_config(args.experiment, args.config)
-
-    print(f"[pairwise] experiment={config.name} agent={config.agent}")
-    records = load_run_records(config, allow_incomplete=args.allow_incomplete)
-
-    pairs = build_pairs(
-        records,
-        agent=config.agent,
-        min_runs=args.min_runs,
-        max_pairs_per_cell=args.max_pairs_per_cell,
-    )
-    _print_plan(pairs)
-
-    if not pairs:
-        print("[pairwise] nothing tied - no case/dimension had two versions on the "
-              "same MCQ rung, so there is nothing for the pairwise judge to resolve")
-        return
-
-    if args.dry_run:
-        print("[pairwise] dry run: no judge calls made")
-        return
-
-    judge = ComparisonJudge(
-        client=LiteLLMClient(),
-        model=JUDGE_MODEL,
-        max_tokens=JUDGE_MAX_TOKENS,
-        reasoning_effort=JUDGE_REASONING_EFFORT,
-        threshold=args.threshold,
-    )
-    print(f"[pairwise] judge={judge.model} threshold={judge.threshold}")
-
-    def progress(index: int, total: int, row: dict) -> None:
-        flag = ""
-        if row["orderings_failed"]:
-            flag = "  [judge call failed]"
-        elif row["orderings_disagreed"]:
-            flag = "  [orderings disagreed]"
-        print(f"  [{index}/{total}] {row['case_id']}/{row['dimension']}  "
-              f"{row['version_b']} vs {row['version_a']} -> {row['verdict']}{flag}")
-
-    rows = run_comparisons(pairs, judge, on_progress=progress)
-    stats = summarize(rows)
-
-    out_dir = Path(args.out) if args.out else DEFAULT_OUT / config.name
-    write_jsonl(out_dir / "comparisons.jsonl", rows)
-    write_json(out_dir / "summary.json", stats)
-
-    print(f"\n[pairwise] {stats['comparisons']} comparisons over "
-          f"{stats['versions']} versions")
-    for dimension, bucket in sorted(stats["per_dimension"].items()):
-        print(f"[pairwise]   {dimension}: more={bucket['more']} same={bucket['same']} "
-              f"less={bucket['less']} disagreed={bucket['disagreed']} "
-              f"failed={bucket['failed']}")
-    print(f"[pairwise] wrote -> {out_dir}")
+    question = load_questions()[args.question]
+    out_dir = Path(args.out) if args.out else DEFAULT_OUT / question.id
+    records, cases_by_id = _load(question)
+    if args.stage == "padding":
+        stage_padding(question, records, out_dir)
+    else:
+        stage_compare(question, records, cases_by_id, out_dir)
 
 
 if __name__ == "__main__":

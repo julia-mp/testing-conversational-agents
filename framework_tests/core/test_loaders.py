@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from core.loaders import load_pairwise_questions
 from models import JudgeCatalog, LLMJudgeSpec
 
 
@@ -98,3 +99,13 @@ def test_a_catalog_id_repeated_across_styles_is_rejected() -> None:
 def test_an_empty_catalog_is_rejected() -> None:
     with pytest.raises(ValidationError, match="at least one criterion"):
         JudgeCatalog()
+
+
+def test_pairwise_questions_take_the_agent_from_their_directory() -> None:
+    questions = load_pairwise_questions("ledgercore")
+    assert [q.id for q in questions] == ["ledgercore_informativeness"]
+    assert questions[0].agent == "ledgercore"
+
+
+def test_an_agent_without_pairwise_yaml_has_no_questions() -> None:
+    assert load_pairwise_questions("incident_investigator") == []
