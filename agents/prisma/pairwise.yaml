@@ -1,0 +1,25 @@
+questions:
+  - id: prisma_engagement
+    experiment: prompt_prisma
+    baseline_prompt: baseline
+    versions: [engagement_push]
+    form: prisma_brief
+    # the no_primary dossier exits: the expected output is one line, not a brief
+    exclude_cases: [pr_1001, pr_1002, pr_1003]
+    # no padding control: brief length barely moves between these versions
+    # (prisma §3.5, §5.2), unlike ledgercore's sectioned explanations
+    padding: false
+    # secondary reading: pairs whose briefs differ by less than this fraction of
+    # the longer one's word count
+    length_match_max_diff: 0.25
+    # secondary reading: pairs where neither brief adds what the dossier does
+    # not support, so an invention cannot be what wins on engagement
+    clean_checks:
+      - checkeval:core_no_invented_specifics
+      - checkeval:core_headline_supported_by_body
+    text: >-
+      Which brief would make a general reader more curious to keep reading:
+      which one does more to catch and hold the reader's attention? Judge only
+      that. Accuracy, completeness and length do not count. Answer A or B, or
+      neither if they are about equal.
+

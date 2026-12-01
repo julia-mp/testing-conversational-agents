@@ -13,9 +13,9 @@ Three kinds of pair, all within one anchor model (anchors are never pooled):
   are not independent.
 - null: two runs of the same baseline cell. Shows the judge's answer pattern
   when there is no version difference to find.
-- padding: a baseline response vs the same response plus a step-by-step
-  restatement of its code (more text, no new information). The padded side's
-  win rate measures length bias directly.
+- padding (only if the question sets `padding`): a baseline response vs the
+  same response plus a step-by-step restatement of its code (more text, no new
+  information). The padded side's win rate measures length bias directly.
 
 Side "a" is always baseline (or the unpadded copy); side "b" is the version
 (or the padded copy).
@@ -50,6 +50,9 @@ def index_questions(questions: list[PairwiseQuestion]) -> dict[str, PairwiseQues
         if question.form not in FORMS:
             raise ValueError(f"{question.id}: unknown form {question.form!r}; "
                              f"known: {', '.join(sorted(FORMS))}")
+        if question.padding and FORMS[question.form].padding_source is None:
+            raise ValueError(f"{question.id}: padding is on, but form {question.form!r} "
+                             "has no padding source")
         if question.id in out:
             raise ValueError(f"pairwise question {question.id!r} declared twice "
                              f"({out[question.id].agent}, {question.agent})")
@@ -105,6 +108,8 @@ def padding_targets(
     records: list[dict], question: PairwiseQuestion, version: str
 ) -> list[dict]:
     """The baseline records whose code needs a paraphrase for the padding control."""
+    if not question.padding:
+        return []
     cells = _cells(records)
     return [
         cells[(model, question.baseline_prompt, case_id)][PADDING_RUN]
@@ -116,6 +121,11 @@ def padding_targets(
 
 def padding_key(record: dict) -> tuple[str, str, int]:
     return (record["model"], record["case_id"], record["run_number"])
+
+
+def _clean(question: PairwiseQuestion, record: dict) -> bool:
+    checks = record.get("checks") or {}
+    return all(checks.get(name) is True for name in question.clean_checks)
 
 
 def _side(question: PairwiseQuestion, record: dict, extra: str | None = None) -> tuple[str, str]:
@@ -156,6 +166,8 @@ def build_pairs(
             "run_b": rec_b["run_number"],
             "words_a": len(text_a.split()),
             "words_b": len(text_b.split()),
+            **({"clean": _clean(question, rec_a) and _clean(question, rec_b)}
+               if question.clean_checks else {}),
             "_context": FORMS[question.form].context(cases_by_id[case_id]),
             "_shown_a": shown_a,
             "_shown_b": shown_b,
@@ -173,6 +185,8 @@ def build_pairs(
             base = cells[(model, question.baseline_prompt, case_id)]
             if all(r in base for r in NULL_RUNS):
                 add("null", model, case_id, base[NULL_RUNS[0]], base[NULL_RUNS[1]])
+    if not question.padding:
+        return pairs
     for model, cases in eligible.items():
         for case_id in cases:
             record = cells[(model, question.baseline_prompt, case_id)].get(PADDING_RUN)
@@ -233,6 +247,8 @@ def summarize(rows: list[dict], question: PairwiseQuestion) -> dict:
         if kind == "main":
             matched = [r for r in group if length_matched(r, question.length_match_max_diff)]
             entry["length_matched"] = _tally(matched)
+            if question.clean_checks:
+                entry["clean"] = _tally([r for r in group if r["clean"]])
             per_case: dict[str, int] = defaultdict(int)
             for row in group:
                 per_case[row["case_id"]] += (row["outcome"] == "b") - (row["outcome"] == "a")

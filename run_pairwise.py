@@ -4,9 +4,10 @@ Runs AFTER generate -> evaluate, over the same frozen (raw, processed) pair the
 metrics phase reads. Exploratory: the pairwise judge has no human calibration.
 
 Two stages, both resumable (rows already written are kept, failed ones retried):
-1. padding: the judge model writes a step-by-step paraphrase of each padding
-   response's code -> padding.jsonl. Read it before stage 2: a paraphrase that
-   adds information breaks the length control.
+1. padding (questions with `padding: true` only): the judge model writes a
+   step-by-step paraphrase of each padding response's code -> padding.jsonl.
+   Read it before stage 2: a paraphrase that adds information breaks the
+   length control.
 2. compare: every pair, both orderings -> comparisons.jsonl + summary.json.
 
     uv run python run_pairwise.py --question ledgercore_informativeness --stage padding
@@ -14,7 +15,6 @@ Two stages, both resumable (rows already written are kept, failed ones retried):
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -28,7 +28,7 @@ from evaluators.judges import JUDGE_MODEL, JUDGE_REASONING_EFFORT
 from evaluators.judges.pairwise import PairwiseJudge
 from metrics.config import load_metrics_config
 from metrics.dataset import load_run_records
-from metrics.output import write_json, write_jsonl
+from metrics.output import append_jsonl, read_jsonl, write_json, write_jsonl
 from metrics.pairwise import (build_pairs, load_questions, pair_key, padding_key,
                               padding_targets, summarize)
 from metrics.pairwise_forms import FORMS
@@ -48,19 +48,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _read_jsonl(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
-
-def _append(path: Path, row: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-
 def _judge(max_tokens: int = MAX_TOKENS) -> PairwiseJudge:
     return PairwiseJudge(client=LiteLLMClient(), model=JUDGE_MODEL,
                          max_tokens=max_tokens, reasoning_effort=JUDGE_REASONING_EFFORT)
@@ -78,10 +65,12 @@ def _load(question):
 
 
 def stage_padding(question, records, out_dir: Path) -> None:
+    if not question.padding:
+        sys.exit(f"[pairwise] {question.id} has no padding control; run --stage compare")
     path = out_dir / "padding.jsonl"
-    done = {tuple(r["key"]) for r in _read_jsonl(path) if r.get("paraphrase")}
+    done = {tuple(r["key"]) for r in read_jsonl(path) if r.get("paraphrase")}
     # failed rows are retried: keep only the good ones on disk
-    write_jsonl(path, [r for r in _read_jsonl(path) if r.get("paraphrase")])
+    write_jsonl(path, [r for r in read_jsonl(path) if r.get("paraphrase")])
     judge = _judge()
     targets = [r for v in question.versions for r in padding_targets(records, question, v)]
     targets = list({padding_key(r): r for r in targets}.values())
@@ -89,9 +78,9 @@ def stage_padding(question, records, out_dir: Path) -> None:
     print(f"[pairwise] padding: {len(todo)} to write ({len(targets) - len(todo)} on disk)")
     failed = 0
     for index, record in enumerate(todo, 1):
-        text, error, details = judge.paraphrase(FORMS[question.form].code(record))
+        text, error, details = judge.paraphrase(FORMS[question.form].padding_source(record))
         failed += text is None
-        _append(path, {
+        append_jsonl(path, {
             "key": list(padding_key(record)),
             "paraphrase": text,
             "error": error,
@@ -106,7 +95,7 @@ def stage_padding(question, records, out_dir: Path) -> None:
 
 def stage_compare(question, records, cases_by_id, out_dir: Path) -> None:
     padding = {tuple(r["key"]): r["paraphrase"]
-               for r in _read_jsonl(out_dir / "padding.jsonl") if r.get("paraphrase")}
+               for r in read_jsonl(out_dir / "padding.jsonl") if r.get("paraphrase")}
     pairs = []
     for version in question.versions:
         targets = padding_targets(records, question, version)
@@ -117,7 +106,7 @@ def stage_compare(question, records, cases_by_id, out_dir: Path) -> None:
         pairs += build_pairs(records, question, version, cases_by_id, padding)
 
     path = out_dir / "comparisons.jsonl"
-    kept = {pair_key(r): r for r in _read_jsonl(path) if r["outcome"] != "failed"}
+    kept = {pair_key(r): r for r in read_jsonl(path) if r["outcome"] != "failed"}
     write_jsonl(path, list(kept.values()))
     todo = [p for p in pairs if pair_key(p) not in kept]
     print(f"[pairwise] compare: {len(todo)} pairs to run ({len(kept)} on disk), "
@@ -138,7 +127,7 @@ def stage_compare(question, records, cases_by_id, out_dir: Path) -> None:
             "judge_model": judge.model,
             "reasoning_effort": judge.reasoning_effort,
         })
-        _append(path, row)
+        append_jsonl(path, row)
         kept[pair_key(row)] = row
         print(f"  [{index}/{len(todo)}] {row['kind']:7s} {row['model']} {row['case_id']} "
               f"runs {row['run_a']}/{row['run_b']} -> {row['outcome']}")
@@ -148,13 +137,16 @@ def stage_compare(question, records, cases_by_id, out_dir: Path) -> None:
     stats = summarize(rows, question)
     write_json(out_dir / "summary.json", stats)
     for version, by_model in stats.items():
-        print(f"\n[pairwise] version={version} "
-              f"main_interpretable={by_model.get('main_interpretable')}")
+        print(f"\n[pairwise] version={version}" + (
+            f" main_interpretable={by_model['main_interpretable']}"
+            if "main_interpretable" in by_model else " (no padding control)"))
         for model, kinds in by_model.items():
             if not isinstance(kinds, dict) or model == "padding_pooled":
                 continue
-            for kind in ("main", "null", "padding"):
-                e = kinds.get(kind)
+            main = kinds.get("main") or {}
+            for kind, e in (("main", main), ("matched", main.get("length_matched")),
+                            ("clean", main.get("clean")), ("null", kinds.get("null")),
+                            ("padding", kinds.get("padding"))):
                 if e:
                     print(f"[pairwise]   {model:16s} {kind:7s} n={e['pairs']:3d} "
                           f"b={e['b_wins']} a={e['a_wins']} both={e['both']} "

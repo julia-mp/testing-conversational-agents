@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from metrics.pairwise import (build_pairs, eligible_cases, index_questions, load_questions,
                               padding_targets, summarize)
-from metrics.pairwise_forms import FORMS, ledgercore_explanation
+from metrics.pairwise_forms import FORMS, ledgercore_explanation, prisma_brief
 from models import PairwiseQuestion
 
 QUESTION = load_questions()["ledgercore_informativeness"]
@@ -112,9 +112,10 @@ def test_the_ledgercore_question_loads_from_its_yaml() -> None:
 
 
 def question(id="q1", agent="a", form="ledgercore_explanation", **extra):
+    fields = {"padding": True, "length_bias_threshold": 0.2, **extra}
     return PairwiseQuestion(id=id, agent=agent, experiment="e", baseline_prompt="baseline",
-                            versions=("v",), form=form, length_bias_threshold=0.2,
-                            length_match_max_diff=0.25, text="Which?", **extra)
+                            versions=("v",), form=form, length_match_max_diff=0.25,
+                            text="Which?", **fields)
 
 
 def test_an_unknown_form_is_rejected() -> None:
@@ -135,3 +136,48 @@ def test_an_undeclared_field_is_rejected() -> None:
 def test_a_question_needs_a_version() -> None:
     with pytest.raises(ValidationError, match="at least one version"):
         PairwiseQuestion(**{**question().model_dump(), "versions": ()})
+
+
+def test_the_bias_threshold_is_set_exactly_when_padding_is_on() -> None:
+    with pytest.raises(ValidationError, match="exactly when padding"):
+        question(padding=False)
+    with pytest.raises(ValidationError, match="exactly when padding"):
+        question(padding=True, length_bias_threshold=None)
+
+
+def test_padding_needs_a_form_with_a_padding_source() -> None:
+    with pytest.raises(ValueError, match="no padding source"):
+        index_questions([question(form="prisma_brief")])
+
+
+BRIEF = "Headline here\nBody sentence one. Body sentence two."
+
+
+def test_without_padding_there_are_no_padding_targets_or_pairs() -> None:
+    q = question(form="prisma_brief", padding=False, length_bias_threshold=None)
+    records = grid()
+    for r in records:
+        r["response"] = BRIEF
+    assert padding_targets(records, q, "explanation_contract") == []
+    kinds = {p["kind"] for p in build_pairs(records, q, "explanation_contract", CASES, {})}
+    assert kinds == {"main", "null"}
+
+
+def test_a_dossier_exit_is_not_a_brief() -> None:
+    assert not FORMS["prisma_brief"].eligible({"response": "Missing the primary source."})
+    assert FORMS["prisma_brief"].eligible({"response": "\n" + BRIEF + "\n\n"})
+    assert prisma_brief({"response": "H\n\n  B one.\n"}) == "H\nB one."
+
+
+def test_a_pair_is_clean_only_when_both_sides_pass_every_check() -> None:
+    q = question(form="prisma_brief", padding=False, length_bias_threshold=None,
+                 clean_checks=("x",))
+    records = grid(cases=("c1",), models=("m1",))
+    for r in records:
+        r["response"] = BRIEF
+        r["checks"] = {"x": True}
+    version_run_1 = next(r for r in records if r["prompt"] == "explanation_contract" and r["run_number"] == 1)
+    version_run_1["checks"] = {}
+    main = {p["run_b"]: p["clean"] for p in build_pairs(records, q, "explanation_contract", CASES, {})
+            if p["kind"] == "main"}
+    assert main[1] is False and all(main[run] for run in main if run != 1)

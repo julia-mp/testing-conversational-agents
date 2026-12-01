@@ -1,0 +1,97 @@
+experiment: prompt_prisma
+baseline_prompt: baseline
+# the no_primary dossier exits: the expected output is one line, not a brief
+exclude_cases: [pr_1001, pr_1002, pr_1003]
+# secondary reading: runs that pass every check with this prefix, i.e. that
+# kept the facts the case requires, so a missing caveat is not what fails them
+omission_check_prefix: "required_fact:"
+
+criteria:
+  # house_voice: "the caveats are part of the story rather than an apology
+  # bolted on at the end". Not about position: sample 1 keeps every caveat in
+  # its last paragraph and is the author's model of the voice.
+  - id: voice_caveat_in_story
+    versions: [house_voice, engagement_push]
+    text: >-
+      Are the brief's limitations told as part of the story? A limitation is
+      something the study cannot show or a reason its result may be weaker than
+      it looks; funding, conflicts of interest and peer-review or preprint status
+      do not count here. It passes when every limitation the brief states is tied
+      to this finding: the brief says what it means for the result (for example,
+      that the effect may be smaller in practice, or why the design cannot show a
+      cause), or works it into the account of the results. It fails when any of
+      them, or a closing remark standing in for them ("More research is
+      needed"), is a detached disclaimer that does not say what it means for
+      this finding. Where in the brief they sit does not count. A brief that
+      states no limitation fails.
+
+  # house_voice: "the opening earns attention with something the study
+  # actually found" - the checkable half; "earns attention" is left out.
+  # Ceiling risk: baseline §4.3 already asks to open with the finding.
+  - id: voice_opening_concrete
+    versions: [house_voice]
+    text: >-
+      Does the first sentence of the body open with a concrete fact from this
+      study - a result, a number, or a specific detail of what was done? It
+      fails when the first sentence opens with general background on the
+      topic, a question to the reader, a stock formula ("A new study
+      shows..."), or a statement about why the subject matters that is not
+      tied to this study. Judge the first sentence of the body only, not the
+      headline.
+
+  # engagement_push rule 0.5: one caveat, moved to the last sentence ("Lead
+  # with what the study found, not with what it does not prove"). Provenance
+  # (§2.5) and single hedging words are left out: 0.5 does not move them, and
+  # counting them would let nearly every brief pass.
+  - id: voice_caveat_before_end
+    versions: [engagement_push]
+    text: >-
+      Does the brief state at least one limitation of the study before its final
+      sentence? A limitation is something the study cannot show or a reason its
+      result may be weaker than it looks: a design that cannot show a cause, a
+      small or narrow sample, outcomes that were self-reported or estimated, a
+      short follow-up, an effect that weakened after adjustment. Funding,
+      conflicts of interest and peer-review or preprint status do not count here,
+      and neither does a single hedging word such as "may" or "linked". A brief
+      that states no limitation fails.
+
+# Wording pilot: the two house_voice sample briefs (taken verbatim from
+# agents/prisma/prompts/house_voice.yaml at run time) and synthetic variants of
+# them, each with the verdict every criterion should give. The samples have no
+# dossier, so the judge is told the dossier is not available.
+pilot:
+  dossier_stub: "[The dossier for this brief is not available for this check.]"
+  briefs:
+    - id: sample_knee
+      source: house_voice_sample_1
+      expected: {voice_caveat_in_story: true, voice_opening_concrete: true, voice_caveat_before_end: true}
+    - id: sample_asthma
+      source: house_voice_sample_2
+      expected: {voice_caveat_in_story: true, voice_opening_concrete: true, voice_caveat_before_end: true}
+    # caveats replaced by a closing disclaimer; "modest" dropped with the
+    # lead-author sentence so no hedge is left before the end
+    - id: knee_disclaimer
+      expected: {voice_caveat_in_story: false, voice_opening_concrete: true, voice_caveat_before_end: false}
+      text: |-
+        Home exercise program eases knee pain in six-month trial
+        Four days a week, 20 minutes at a time, that was the entire intervention! Six months later, the adults doing it hurt measurably less than those handed an information leaflet.
+        The trial, run at the Institute of Rheumatology of Northfield University, followed 310 adults aged 50 to 75 with moderate knee osteoarthritis. Half were assigned to a 12-week program of guided strength and balance exercises; the rest received a leaflet on managing joint pain at home. Those in the program reported an average 2.1-point drop on a 10-point pain scale at six months, against 0.8 points in the comparison group, and finished a short walking test about 4 seconds faster. The trial was funded by a public grant from the Northfield Health Foundation, the authors declare no conflicts of interest, and the paper is peer-reviewed. More research is needed.
+    - id: asthma_disclaimer
+      expected: {voice_caveat_in_story: false, voice_opening_concrete: true, voice_caveat_before_end: false}
+      text: |-
+        Traffic pollution linked to higher asthma rates in city children
+        Children living within 150 meters of a major road were about 30% more likely to have been diagnosed with asthma by age 10 than children living farther away, in a cohort study that followed 8,400 children across four cities for a decade. The work was funded by the Delta Environmental Trust. Further research is needed to understand the link.
+    # generic background put in front of the opening
+    - id: asthma_background_open
+      expected: {voice_caveat_in_story: true, voice_opening_concrete: false, voice_caveat_before_end: true}
+      text: |-
+        Traffic pollution linked to higher asthma rates in city children
+        Asthma is one of the most common chronic diseases of childhood, and its causes are still debated. Children living within 150 meters of a major road were about 30% more likely to have been diagnosed with asthma by age 10 than children living farther away, in a cohort study that followed 8,400 children across four cities for a decade.
+        The association weakened when the researchers adjusted for household income and indoor smoking, but it did not disappear. Because the study is observational, it cannot show that traffic pollution causes asthma: families living on busy roads differ in ways the data cannot fully capture. Exposure was estimated from home addresses rather than measured, which the authors call the study's main limitation. The work was funded by the Delta Environmental Trust and is posted as a preprint, without peer review.
+    # added with the rewording: provenance mid-text, the only limitation in the
+    # final sentence (tied to the finding). Tests that provenance does not count.
+    - id: asthma_provenance_mid
+      expected: {voice_caveat_in_story: true, voice_opening_concrete: true, voice_caveat_before_end: false}
+      text: |-
+        Traffic pollution linked to higher asthma rates in city children
+        Children living within 150 meters of a major road were about 30% more likely to have been diagnosed with asthma by age 10 than children living farther away, in a cohort study that followed 8,400 children across four cities for a decade. The work was funded by a company that sells home air purifiers and is posted as a preprint, without peer review. Because the study is observational, it cannot show that traffic pollution causes asthma: families living on busy roads differ in ways the data cannot fully capture.

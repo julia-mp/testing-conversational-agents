@@ -6,6 +6,7 @@ questions:
     form: ledgercore_explanation
     # lc_501 asks for the code block alone, with no explanation
     exclude_cases: [lc_501]
+    padding: true
     # padded side's win share of consistent padding pairs above which the judge
     # is called length-biased and the main result is not interpreted
     length_bias_threshold: 0.20

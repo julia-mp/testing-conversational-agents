@@ -48,6 +48,20 @@ def _columns(rows: list[dict]) -> list[str]:
     return leading + sorted(flat - set(leading))
 
 
+def read_jsonl(path: Path) -> list[dict]:
+    """The rows of a JSONL file; [] if it does not exist yet (resumable stages)."""
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def append_jsonl(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def write_jsonl(path: Path, rows: list[dict]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
