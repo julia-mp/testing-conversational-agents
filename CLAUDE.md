@@ -64,10 +64,17 @@ The study uses 3 agents, one per directory under `agents/`:
 
 Models
 
-Target configuration:
+Main grid (`experiments/models.yaml`): three families, a strong and a small
+tier each - Claude (Sonnet 5, Haiku 5.5), GPT (GPT-6 Sol, GPT-6 Luna) and
+open-weights Qwen (Qwen3.8 A95B, Qwen3.8 27B). The model experiment runs the
+baseline prompt on all six.
 
-- 2 proprietary models from different families (GPT and Claude)
-- 1 open-source model (Qwen)
+The prompt experiment runs every prompt version on two anchors only: Sonnet 5
+and GPT-6 Luna (one strong, one small, different families). Prompt versions are
+compared within each anchor, never across the two.
+
+Gemini is left out of the grid because it is the judge's family
+(self-preference bias).
 
 Prompt Strategy
 
@@ -371,7 +378,10 @@ Statistical Analysis
 
 Use:
 
-- Wilcoxon signed-rank test instead of t-tests
+- Wilcoxon signed-rank test instead of t-tests, unit = test case, with Holm
+  correction per family (one metric x one experiment). The planned comparisons
+  are fixed in `experiments/comparisons.yaml`; anything not listed there is
+  exploratory (`metrics/comparisons.py`)
 
 Bradley-Terry was dropped (decided 2026-11-15). It was planned to break ties
 between versions on the same MCQ rung, and the fit was never built; the mcq
@@ -381,14 +391,26 @@ fitted from pairwise comparisons.
 
 Pairwise judging survives as an exploratory, post-hoc check of one version
 against baseline on one question (`run_pairwise.py`, questions in
-`agents/<agent>/pairwise.yaml`, response forms in `metrics/pairwise_forms.py`): pairs within one anchor, paired by run number,
-both orderings, a win only when both agree, with a null control (two baseline
-runs) and a padding control (baseline vs itself plus a restatement of its code)
-that measures length bias. Counts are reported descriptively, with no test. The
-pairwise judge has no human calibration. Questions are fixed in the agent's results
-notes before any verdict: ledgercore `explanation_contract` informativeness
-(`docs/results_ledgercore.md` 4.6); prisma `engagement_push` / `house_voice` is
-not fixed yet.
+`agents/<agent>/pairwise.yaml`, response forms in `metrics/pairwise_forms.py`):
+pairs within one anchor, paired by run number, both orderings, a win only when
+both agree, with a null control (two baseline runs). A question may also turn on
+a padding control (baseline vs itself plus a restatement of its code), which
+measures length bias. Counts are reported descriptively, with no test. The
+pairwise judge has no human calibration. Questions are fixed in the agent's
+results notes before any verdict. Two were run:
+
+- ledgercore `explanation_contract` informativeness, with the padding control
+  (`docs/results_ledgercore.md` 4.6).
+- prisma `engagement_push` engagement, without padding (brief length barely
+  moves between versions), plus a secondary reading on pairs where neither
+  brief invents details (`docs/results_prisma.md` 3.3.1).
+
+Prisma also has a post-hoc checkeval of the style marks the prompt versions ask
+for (`scripts/experiment/run_posthoc_checkeval.py`, criteria in
+`agents/prisma/posthoc_checkeval.yaml`): one criterion per call, verdicts kept
+in `storage/posthoc_checkeval/` and never fed into a pass rate or gate. It is
+exploratory too: the criteria were written after the outputs had been read, and
+there is no human calibration (`docs/results_prisma.md` 5.4).
 
 Important Guidance
 
