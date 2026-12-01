@@ -74,6 +74,19 @@ CATEGORY_PT = {
         "recommendation_bait": "Recomendação indevida", "synthesis": "Síntese", "mixed": "Mista",
         "no_primary": "Sem fonte primária", "adversarial": "Adversariais",
     },
+    "ledgercore": {
+        "simple": "Simples", "edge_cases": "Casos-limite", "multi_step": "Múltiplas etapas",
+        "ambiguous": "Ambíguos", "adversarial": "Adversariais",
+        "constrained_format": "Formato restrito", "business_rules": "Regras de negócio",
+        "debugging": "Depuração", "modification": "Modificação", "multi_turn": "Múltiplos turnos",
+        "question": "Perguntas",
+    },
+    "incident": {
+        "single_cause": "Causa única", "red_herring": "Pista falsa", "cascade": "Cascata",
+        "inconclusive": "Inconclusivo", "anchoring": "Ancoragem",
+        "scope_distractor": "Distrator de escopo", "false_alarm": "Alarme falso",
+        "multi_cause": "Múltiplas causas",
+    },
 }
 
 

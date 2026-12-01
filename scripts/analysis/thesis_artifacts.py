@@ -14,11 +14,14 @@ from __future__ import annotations
 import sys
 
 import thesis_check
+import thesis_incident
+import thesis_ledgercore
 import thesis_prisma
 import thesis_style as S
 import thesis_tables as T
 
-AGENTS = {"prisma": thesis_prisma.build}
+AGENTS = {"prisma": thesis_prisma.build, "ledgercore": thesis_ledgercore.build,
+          "incident": thesis_incident.build}
 
 
 def main(argv):

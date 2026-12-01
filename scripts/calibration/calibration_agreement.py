@@ -87,8 +87,15 @@ def in_split(rows: list[dict], key: dict[str, dict], split: str) -> list[dict]:
 # human ratings
 
 
+# Annotator ids that fill another annotator's slot. On Incident, u11 annotated the
+# items u15 left when the server went down (2026-11-07); the two never rate the same
+# item, so they are one rater slot. Kept apart, leave-one-out would count six
+# annotators, each held out over a partial item set.
+SLOT_OF = {11: 15}
+
+
 def human_ratings(rows: list[dict], judge_type: str, catalog) -> Ratings:
-    """One judge's ratings: {(item_id, criterion): {annotator: label}}.
+    """One judge's ratings: {(item_id, criterion): {annotator slot: label}}.
 
     Selected by source criterion, the id judges.yaml knows, so the pooled
     `caveat` counts as mcq.
@@ -98,7 +105,10 @@ def human_ratings(rows: list[dict], judge_type: str, catalog) -> Ratings:
     for row in rows:
         if row["source_criterion"] in asked:
             unit = (row["item_id"], row["criterion"])
-            ratings.setdefault(unit, {})[f"u{row['annotator']}"] = row["label"]
+            rater = f"u{SLOT_OF.get(row['annotator'], row['annotator'])}"
+            if rater in ratings.get(unit, {}):
+                raise ValueError(f"Two annotators share slot {rater} on unit {unit!r}")
+            ratings.setdefault(unit, {})[rater] = row["label"]
     return ratings
 
 

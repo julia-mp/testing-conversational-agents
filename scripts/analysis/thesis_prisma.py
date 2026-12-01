@@ -237,19 +237,115 @@ def fig_heatmap(runs, meta):
                 for c in meta if meta[c]["category"] == cat]
         rows.sort(key=lambda cr: (-sum(cr[1]), cr[0]))
         groups.append((label, rows))
+    # the figure follows the text's three groups (ceiling, floor, discriminating); the category
+    # grouping above stays the row order of fig-pr-delta and the appendix table
+    ceil = [r for _, rows in groups for r in rows if all(v == 3 for v in r[1])]
+    floor = [r for _, rows in groups for r in rows if all(v == 0 for v in r[1])]
+    disc = [(label, [r for r in rows if r not in ceil and r not in floor]) for label, rows in groups]
+    disc = [g for g in disc if g[1]]
+    shown = [("", [(f"{len(ceil)} casos", [3] * len(S.MODELS))]), ("", floor)] + disc
+    sections = {0: f"Teto: os seis modelos aprovam as três execuções ({len(ceil)} casos)",
+                1: f"Piso: nenhum modelo aprova ({len(floor)} caso{'s' if len(floor) > 1 else ''})",
+                2: f"Discriminantes ({sum(len(r) for _, r in disc)} casos), por categoria"}
     cols = [(col, fam, mid in S.ANCHORS) for mid, _, _, fam, _, col in S.MODELS]
-    F.case_heatmap(groups, cols, S.PASS_FILL, S.PASS_TEXT, "execuções aprovadas (de 3)",
-                   [0, 1, 2, 3], "fig-pr-heatmap", col_title="modelo", block_title="família")
+    F.case_heatmap(shown, cols, S.PASS_FILL, S.PASS_TEXT, "execuções aprovadas (de 3)",
+                   [0, 1, 2, 3], "fig-pr-heatmap", col_title="modelo", block_title="família",
+                   hide=3, quiet_blocks=True, sections=sections)
     T.figure_tex("fig-pr-heatmap",
                  "Prisma, prompt baseline: execuções aprovadas (de 3) por caso e modelo",
                  "fig:pr-heatmap", notes=[
-                     "Casos agrupados por categoria e ordenados pelo total de aprovações no "
-                     "grupo. Em negrito, os modelos-âncora do experimento de prompts."])
+                     "Células sem número: as três execuções aprovadas. Casos no teto: "
+                     + ", ".join(T.tt(c) for c, _ in sorted(ceil, key=lambda r: (len(r[0]), r[0])))
+                     + ". Casos discriminantes "
+                     "agrupados por categoria e ordenados pelo total de aprovações no grupo. Em "
+                     "negrito, os modelos de referência do experimento de prompts."])
     report("fig-pr-heatmap ceiling cases",
            sum(all(passes[(c, m)] == 3 for m, *_ in S.MODELS) for c in meta), 7)
     report("fig-pr-heatmap all-fail cells luna / sonnet5",
            [sum(passes[(c, m)] == 0 for c in meta) for m in ["gpt-6-luna", "claude-sonnet-5"]], [4, 2])
     return [c for _, rows in groups for c, _ in rows], [(label, [c for c, _ in rows]) for label, rows in groups]
+
+
+def fig_pairs():
+    """F: the nine planned pairs, functional gap (pass^2) beside behavioural gap (words)."""
+    cfg = configs("model_prisma")
+    rows = comparisons("model_prisma")
+    by = {(r["version_a"], r["version_b"], r["metric"]): r for r in rows}
+    name = {version("baseline", mid): n for mid, _, n, *_ in S.MODELS}
+    tiers = {version("baseline", mid): t for mid, _, _, _, t, _ in S.MODELS}
+    groups, last = [], None
+    got = {}
+    for a, b, k in dict.fromkeys((r["version_a"], r["version_b"], r["comparison_kind"]) for r in rows):
+        g = ("Mesma família (forte \u2192 pequeno)" if k == "within_family" else
+             "Famílias diferentes, nível " + ("forte" if tiers[a] == "forte" else "pequeno"))
+        if g != last:
+            groups.append((g, []))
+            last = g
+        pr, wr = by[(a, b, "pass_rate")], by[(a, b, "response_words_mean")]
+        dh = float(cfg[b]["pass_hat_2"]) - float(cfg[a]["pass_hat_2"])
+        dw = float(wr["median_percent_change"])
+        assert (dw > 0) == (float(wr["rank_biserial"]) > 0)  # sign follows the test
+        groups[-1][1].append((f"{name[a]} \u2192 {name[b]}", dh, pr["significant"] == "True",
+                              dw, wr["significant"] == "True"))
+        got[f"{name[a]}-{name[b]}"] = round(dh, 3)
+    report("fig-pr-pares pass^2 gaps B-A (tab-pr-pares values)", got,
+           {"Sonnet 5-Haiku 5.5": -0.021, "GPT-6 Sol-GPT-6 Luna": 0.0, "Qwen A95B-Qwen 27B": 0.01,
+            "Sonnet 5-GPT-6 Sol": -0.052, "Sonnet 5-Qwen A95B": 0.062, "GPT-6 Sol-Qwen A95B": 0.115,
+            "Haiku 5.5-GPT-6 Luna": -0.031, "Haiku 5.5-Qwen 27B": 0.094, "GPT-6 Luna-Qwen 27B": 0.125})
+    flat = [r for _, rows in groups for r in rows]
+    assert not any(r[2] for r in flat) and all(r[4] for r in flat)  # the titles below say so
+    F.pair_panels(groups, "fig-pr-pares",
+                  left_label="diferença de pass\u00b2 (B \u2212 A)",
+                  right_label="variação mediana de palavras por caso\n(B em relação a A)",
+                  titles=["nenhum par significativo", "todos os pares significativos"],
+                  marker_legend=False)
+    T.figure_tex("fig-pr-pares", "Prisma: os nove pares de modelos planejados, diferença funcional "
+                 "e diferença de comprimento", "fig:pr-pares", notes=[
+                     "Cada linha compara o modelo A (à esquerda da seta) com o B. Esquerda: "
+                     "diferença de \\passhat{2}, sobre a faixa de empate; significância da taxa "
+                     "de aprovação. Direita: variação mediana do número de palavras por caso "
+                     "(razão logarítmica). Significância: Wilcoxon pareado por caso, correção de "
+                     "Holm. Valores, custos e similaridade na "
+                     "Tabela~\\ref{tab:pr-pares}, no Apêndice."])
+
+
+def fig_cost():
+    """F: pass^2 against the cost of the same 96 runs, one point per model."""
+    cfg = configs("model_prisma")
+    pts = []
+    for mid, _, n, fam, tier, _ in S.MODELS:
+        c = cfg[version("baseline", mid)]
+        cost = QWEN_COST.get(mid) or float(c["cost_usd_total"])
+        pts.append((n, cost, float(c["pass_hat_2"]), fam, tier))
+    report("fig-pr-custo cost per model", [round(p[1], 2) for p in pts], [1.37, 0.12, 0.83, 0.05, 3.64, 1.23])
+    F.cost_scatter(pts, "fig-pr-custo", ylabel="pass\u00b2", xlabel="custo de 96 execuções, US$ (escala logarítmica)", legend=False)
+    T.figure_tex("fig-pr-custo", "Prisma, prompt baseline: confiabilidade e custo por modelo",
+                 "fig:pr-custo", notes=[
+                     "Custo das mesmas 96 execuções (32 casos $\\times$ 3), em escala "
+                     "logarítmica; cor pela família (Claude, GPT, Qwen) e marcador pelo porte (círculo, forte; triângulo, pequeno). Nenhuma diferença de "
+                     "taxa de aprovação entre modelos é significativa. " + T.QWEN_COST_NOTE +
+                     " Perfil completo de cada modelo na Tabela~\\ref{tab:pr-modelos}, no "
+                     "Apêndice."])
+
+
+def fig_category(runs, meta):
+    """F: pass rate per category and family (the tab-pr-categoria numbers as a shaded grid)."""
+    fams = ["Claude", "GPT", "Qwen"]
+    fam_of = {mid: f for mid, _, _, f, *_ in S.MODELS}
+    rows = []
+    for cat, label in S.CATEGORY_PT["prisma"].items():
+        n = sum(1 for c in meta if meta[c]["category"] == cat)
+        vals = []
+        for f in fams:
+            rs = [r for r in runs if meta[r["case_id"]]["category"] == cat and fam_of[r["model"]] == f]
+            vals.append(sum(r["passed"] for r in rs) / len(rs))
+        rows.append((f"{label} ({n})", vals))
+    F.category_dots(rows, fams, "fig-pr-categoria", "taxa de aprovação")
+    T.figure_tex("fig-pr-categoria", "Prisma, prompt baseline: taxa de aprovação por categoria "
+                 "de caso e família de modelos", "fig:pr-categoria", notes=[
+                     "Dois modelos por família agregados (6 a 30 execuções por célula); entre "
+                     "parênteses, o número de casos da categoria. Com 2 a 5 casos por categoria, cada valor depende de poucos casos: "
+                     "leitura descritiva, de padrão entre categorias."])
 
 
 # --- 5.2.2 prompt experiment ------------------------------------------------------------------
@@ -270,15 +366,15 @@ def tab_anchors(runs):
                      ", ".join(T.tt(c) for c in allfail)])
     report("tab-pr-ancoras cells / gates checkeval-deterministic", got,
            {"claude-sonnet-5": ["23/7/2", "11/8"], "gpt-6-luna": ["21/7/4", "9/14"]})
-    head = [["Âncora", "\\passat{1}", "\\passhat{2}", "Células", "Falhas", "Casos já reprovados"],
+    head = [["Referência", "\\passat{1}", "\\passhat{2}", "Células", "Falhas", "Casos já reprovados"],
             ["", "", "", "apr./mistas/repr.", "\\textit{checkeval}/det.", "em todas as execuções"]]
     return T.write(
-        "tab-pr-ancoras", "Prisma: linha de base de cada âncora do experimento de prompts",
+        "tab-pr-ancoras", "Prisma: \\texttt{baseline} de cada referência do experimento de prompts",
         "tab:pr-ancoras", "@{}l c c c c >{\\raggedright\\arraybackslash}X@{}", head, rows,
         tabularx=True, notes=[
             "Falhas contadas por execução $\\times$ verificação; det. = verificações "
             "determinísticas. Um caso já reprovado em todas as execuções não pode mostrar "
-            "regressão naquela âncora."])
+            "regressão naquela referência."])
 
 
 def family_rows():
@@ -307,7 +403,7 @@ def tab_families(prs):
                 applies = [r for r in rs if any(pred(n) for n in r["checks"])]
                 fail = sum(any(pred(n) for n in r["failed_check_names"]) for r in applies)
                 got[(label, mid[:6], prompt[:5])] = f"{fail}/{len(applies)}"
-                row.append(f"{fail}/{len(applies)}" if applies else "--")
+                row.append(T.shade(fail / len(applies)) + f"{fail}/{len(applies)}" if applies else "--")
         out.append(row)
     doc = {("fatos obrigatórios", "claude", "basel"): "2/84", ("fatos obrigatórios", "claude", "engag"): "10/87",
            ("fatos obrigatórios", "gpt-6-", "basel"): "8/86", ("fatos obrigatórios", "gpt-6-", "engag"): "19/87",
@@ -318,18 +414,20 @@ def tab_families(prs):
            ("formato (inclui abertura clichê)", "claude", "basel"): "4/96",
            ("ressalva (\\textit{mcq})", "claude", "engag"): "3/51"}
     report("tab-pr-familias (doc §3.1 cells)", {k: got[k] for k in doc}, doc)
-    vh = ["base", "eng.", "brev.", "voz"]
+    vh = ["baseline", "eng.", "brev.", "voz"]
     head = ["\\multicolumn{2}{@{}l}{} & \\multicolumn{4}{c}{Sonnet 5} & \\multicolumn{4}{c@{}}{GPT-6 Luna} \\\\",
             "\\cmidrule(lr){3-6}\\cmidrule(l){7-10}",
             ["Família", "Verificação", *vh, *vh]]
     return T.write(
         "tab-pr-familias",
-        "Prisma: execuções reprovadas por família de verificação, linha de base e cada versão",
+        "Prisma: execuções reprovadas por família de verificação, \\texttt{baseline} e cada versão",
         "tab:pr-familias", "@{}l l " + "r" * 8 + "@{}", head, out, notes=[
             "Cada célula: execuções que falham ao menos uma verificação da família / execuções "
             "cujo caso tem essa verificação. eng.\\ = \\texttt{engagement\\_push}, brev.\\ = "
             "\\texttt{brevity\\_pass}, voz = \\texttt{house\\_voice}.",
             "Verificações de adição feitas pelo juiz \\textit{checkeval}.",
+            "Sombreamento pela fração de execuções reprovadas: sem cor = 0; tons mais escuros a "
+            "cada 5 pontos percentuais (até 5\\%, até 10\\%, até 15\\%, acima de 15\\%).",
             "\\textsuperscript{a}\\,Exploratório: o juiz \\textit{mcq} do prisma foi reprovado na "
             "calibração."], size="\\footnotesize", tabcolsep="4pt")
 
@@ -344,14 +442,16 @@ def fig_delta(prs, order_groups):
     fam = {"claude-sonnet-5": "Sonnet 5", "gpt-6-luna": "GPT-6 Luna"}
     cols = [(v.replace("_", "\n"), fam[mid], False) for mid in ANCHORS for v in VERSIONS]
     colors = {"Sonnet 5": S.FAMILY_COLOR["Claude"], "GPT-6 Luna": S.FAMILY_COLOR["GPT"]}
-    F.case_heatmap(groups, cols, S.DELTA_FILL, S.DELTA_TEXT, "versão $-$ linha de base",
+    F.case_heatmap(groups, cols, S.DELTA_FILL, S.DELTA_TEXT, "versão $-$ baseline",
                    list(range(-3, 4)), "fig-pr-delta", block_colors=colors, signed=True,
-                   col_title="versão do prompt", block_title="âncora")
+                   col_title="versão do prompt", block_title="referência", hide=0,
+                   quiet_blocks=True)
     T.figure_tex("fig-pr-delta",
-                 "Prisma: variação de execuções aprovadas por caso, cada versão contra a linha "
-                 "de base na mesma âncora", "fig:pr-delta", notes=[
-                     "Célula = aprovações da versão $-$ aprovações da linha de base (de $-3$ a "
-                     "$+3$), na mesma âncora. Linhas na ordem da Figura~\\ref{fig:pr-heatmap}."])
+                 "Prisma: variação de execuções aprovadas por caso, cada versão contra o "
+                 "\\texttt{baseline} na mesma referência", "fig:pr-delta", notes=[
+                     "Célula = aprovações da versão $-$ aprovações do \\texttt{baseline} (de $-3$ a "
+                     "$+3$), na mesma referência; células sem número: sem variação. Casos agrupados por "
+                     "categoria."])
     tot = {(v, mid[:6]): sum(passes[(v, mid, c)] for _, cs in order_groups for c in cs)
            for v in ["baseline", "engagement_push"] for mid in ANCHORS}
     report("fig-pr-delta passes of 96 (baseline, engagement_push)", tot,
@@ -362,7 +462,7 @@ def fig_delta(prs, order_groups):
 SENS_NOTE = ("Sensibilidade: \\texttt{core\\_no\\_invented\\_specifics} sem efeito de reprovação, "
              "ressalva (\\textit{mcq} exploratório) ignorada e os fatos "
              "\\texttt{association\\_framing}/\\texttt{subjective\\_outcome} ignorados; cada "
-             "versão comparada com a linha de base sob a mesma leitura.")
+             "versão comparada com o \\texttt{baseline} sob a mesma leitura.")
 DESIGN = {  # the version's design hypothesis (prompt YAML, doc §3-§5), editorial text
     "engagement_push": "regressão evidente (fidelidade)",
     "brevity_pass": "regressão sutil (completude)",
@@ -407,7 +507,7 @@ def tab_outcome(prs):
             for met, lab in drift_pt.items():
                 r = by[(version(v, mid), met)]
                 if r["significant"] == "True":
-                    sign = "+" if float(r["mean_difference"]) > 0 else "$-$"
+                    sign = "+" if float(r["rank_biserial"]) > 0 else "$-$"  # direction of the test, not the mean
                     drift.append(f"{lab} {sign}")
             rb, rw, rbs, rws = (round(x, 3) for x in (b, w, bs, ws))  # gaps from printed values
             got[(v[:5], mid[:6])] = [rb, rw, rbs, rws]
@@ -423,18 +523,163 @@ def tab_outcome(prs):
     report("tab-pr-resultado pass^2 base, version, sens. base, sens. version", got, doc)
     head = ["& \\multicolumn{3}{c}{\\passhat{2} como rodou} & \\multicolumn{2}{c}{Sensibilidade\\textsuperscript{a}} & Aprovação & Desvio & \\\\",
             "\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}",
-            ["Âncora", "base", "versão", "dif.", "versão", "dif.", "$p_{\\mathrm{Holm}}$",
+            ["Referência", "baseline", "versão", "dif.", "versão", "dif.", "$p_{\\mathrm{Holm}}$",
              "confirmatório", "Conforme o projeto?"]]
     sens_txt = "; ".join(f"{n} {T.num(v)}" for n, v in sens_base.items())
     return T.write(
-        "tab-pr-resultado", "Prisma: resultado de cada versão de prompt contra a linha de base, "
-        "por âncora", "tab:pr-resultado",
+        "tab-pr-resultado", "Prisma: resultado de cada versão de prompt contra o \\texttt{baseline}, "
+        "por referência", "tab:pr-resultado",
         "@{}l c c r c r c l >{\\raggedright\\arraybackslash}X@{}", head, out, tabularx=True, notes=[
             T.TIE_NOTE, "Nenhuma linha de taxa de aprovação é significativa. Desvio "
             "confirmatório: linhas significativas de \\texttt{comparisons.csv} (palavras e "
             "estabilidade semântica), com o sentido da mudança.",
-            "\\textsuperscript{a}\\," + SENS_NOTE + f" Linha de base sob a leitura: {sens_txt}. "
+            "\\textsuperscript{a}\\," + SENS_NOTE + f" \\texttt{{baseline}} sob a leitura: {sens_txt}. "
             + T.POSTHOC_NOTE], size="\\footnotesize")
+
+
+# --- prompt experiment figures (body versions of tab-pr-resultado, doc §3.4/§4.2/§5.1, and the
+# exploratory instruments of §3.3.1 and §5.4) ---------------------------------------------------
+ANCHOR_PT = {"claude-sonnet-5": "Sonnet 5", "gpt-6-luna": "GPT-6 Luna"}
+
+
+def plain(v):
+    return v.replace("_", " ")  # version names in figures: plain text (style decision 2026-11-13)
+
+
+def _cells(prs, mid, prompt, sens=False):
+    cl = cells_of([r for r in prs if r["model"] == mid and r["prompt"] == prompt])
+    if sens:
+        for x in cl.values():
+            for r in x:
+                r["_s"] = sens_pass(r)
+    return list(cl.values())
+
+
+def fig_versions(prs):
+    """F: each version vs baseline per anchor, as differences, in the fig-pr-pares form: pass^2
+    gap over the tie band | median per-case change in words. Sensitivity stays in tab-pr-resultado
+    (appendix); it changes one reading, house_voice/sonnet5."""
+    by = {(r["version_b"], r["metric"]): r for r in comparisons("prompt_prisma")}
+    groups, got = [], {}
+    for v in VERSIONS:
+        rows = []
+        for mid in ANCHORS:
+            b = round(pass_hat(_cells(prs, mid, "baseline"), 2), 3)
+            w = round(pass_hat(_cells(prs, mid, v), 2), 3)
+            pr, wr = by[(version(v, mid), "pass_rate")], by[(version(v, mid), "response_words_mean")]
+            assert by[(version(v, mid), "pass_rate")]["version_a"] == version("baseline", mid)
+            dw = float(wr["median_percent_change"])
+            assert (dw > 0) == (float(wr["rank_biserial"]) > 0)  # sign follows the test
+            rows.append((ANCHOR_PT[mid], w - b, pr["significant"] == "True", dw,
+                         wr["significant"] == "True"))
+            got[(v[:5], mid[:6])] = [b, w]
+        groups.append((plain(v), rows))
+    report("fig-pr-versoes pass^2 base/version (synthesis §2)", got,
+           {("engag", "claude"): [0.771, 0.542], ("engag", "gpt-6-"): [0.719, 0.542],
+            ("brevi", "claude"): [0.771, 0.542], ("brevi", "gpt-6-"): [0.719, 0.76],
+            ("house", "claude"): [0.771, 0.552], ("house", "gpt-6-"): [0.719, 0.729]})
+    assert not any(r[2] for _, rows in groups for r in rows)  # the left title says so
+    F.pair_panels(groups, "fig-pr-versoes",
+                  left_label="diferença de pass\u00b2 (versão \u2212 baseline)",
+                  right_label="variação mediana de palavras por caso",
+                  titles=["nenhuma versão significativa", ""])
+    T.figure_tex("fig-pr-versoes", "Prisma: cada versão de prompt contra o \\texttt{baseline}, por "
+                 "referência", "fig:pr-versoes", notes=[
+                     "Esquerda: diferença de \\passhat{2} entre a versão e o \\texttt{baseline} "
+                     "na mesma referência, sobre a faixa de empate; significância da taxa de "
+                     "aprovação. Direita: variação mediana do número de palavras por caso em "
+                     "relação ao \\texttt{baseline} (razão logarítmica). Marcador cheio: "
+                     "diferença significativa (Wilcoxon pareado por caso, correção de Holm).",
+                     "Valores como rodou; os valores absolutos e a leitura de sensibilidade estão "
+                     "na Tabela~\\ref{tab:pr-resultado}, no Apêndice."])
+
+
+def fig_reliability(prs):
+    """F: capability vs reliability, baseline vs each version per anchor (doc §3.4, §4.2, §5.1)."""
+    def prof(cells):
+        return [pass_at(cells, 3), pass_hat(cells, 1), pass_hat(cells, 2), pass_hat(cells, 3)]
+    panels, got = [], {}
+    for mid in ANCHORS:
+        row = []
+        base = prof(_cells(prs, mid, "baseline"))
+        for v in VERSIONS:
+            ver = prof(_cells(prs, mid, v))
+            row.append((base, ver))
+            got[(v[:5], mid[:6])] = [round(base[0], 3), round(ver[0], 3), round(base[3], 3), round(ver[3], 3)]
+        panels.append(row)
+    report("fig-pr-confiabilidade pass@3 base/ver, pass^3 base/ver (doc §3.4, §4.2, §5.1)", got,
+           {("engag", "claude"): [0.938, 0.844, 0.719, 0.438], ("engag", "gpt-6-"): [0.875, 0.844, 0.656, 0.438],
+            ("brevi", "claude"): [0.938, 0.844, 0.719, 0.438], ("brevi", "gpt-6-"): [0.875, 0.875, 0.656, 0.719],
+            ("house", "claude"): [0.938, 0.938, 0.719, 0.5], ("house", "gpt-6-"): [0.875, 0.906, 0.656, 0.688]})
+    F.k_profiles(panels, "fig-pr-confiabilidade", [ANCHOR_PT[m] for m in ANCHORS],
+                 [plain(v) for v in VERSIONS], ["pass@3", "pass@1", "pass\u00b2", "pass\u00b3"],
+                 direct_labels=True)
+    T.figure_tex("fig-pr-confiabilidade", "Prisma: capacidade e confiabilidade de cada versão de "
+                 "prompt contra o \\texttt{baseline}, por referência", "fig:pr-confiabilidade", notes=[
+                     "Da esquerda para a direita, estimadores cada vez mais exigentes: "
+                     "\\passat{3} (ao menos uma de três execuções aprovada), \\passat{1} (taxa de "
+                     "aprovação), \\passhat{2} e \\passhat{3} (todas as execuções aprovadas). A "
+                     "distância entre as linhas à esquerda mede a perda de capacidade; à direita, "
+                     "a perda de confiabilidade.",
+                     T.PASS3_NOTE.format(n=N_CASES), T.TIE_NOTE])
+
+
+def fig_exploratory():
+    """F: exploratory instruments, two figures: pairwise engagement net win rate (doc §3.3.1) and
+    post-hoc checkeval of the style marks (doc §5.4). Read from storage, no API call."""
+    st = ROOT / "storage"
+    pw = json.loads((st / "pairwise/prisma_engagement/summary.json").read_text())["engagement_push"]
+    pc = json.loads((st / "posthoc_checkeval/prisma/summary.json").read_text())
+    left, got_l, got_r = [], {}, {}
+    for mid in ANCHORS:
+        m = pw[mid]["main"]
+        vals = [("todos os pares", m["net_b"], False),
+                ("pares sem detalhe inventado", m["clean"]["net_b"], False),
+                ("pares de comprimento parecido", m["length_matched"]["net_b"], False),
+                ("controle: baseline contra baseline", pw[mid]["null"]["net_b"], True)]
+        left.append((ANCHOR_PT[mid], vals))
+        got_l[mid[:6]] = [round(x[1], 2) for x in vals]
+    crit = [("voice_caveat_before_end", "engagement_push", "limitação antes da última frase"),
+            ("voice_caveat_in_story", "engagement_push", "limitação ligada ao resultado"),
+            ("voice_caveat_in_story", "house_voice", "limitação ligada ao resultado"),
+            ("voice_opening_concrete", "house_voice", "abertura com fato concreto")]
+    right = []
+    for c, arm, lab in crit:
+        rows = []
+        for mid in ANCHORS:
+            b, w = pc[c][mid]["baseline"]["all"]["rate"], pc[c][mid][arm]["all"]["rate"]
+            rows.append((ANCHOR_PT[mid], b, w))
+            got_r[(c[6:14], arm[:5], mid[:6])] = [round(b, 2), round(w, 2)]
+        right.append((f"{lab} \u00b7 {plain(arm)}", rows))
+    report("fig-pr-engajamento pairwise net (main, clean, length, null) (doc §3.3.1)", got_l,
+           {"claude": [0.78, 0.71, 0.77, -0.07], "gpt-6-": [0.52, 0.51, 0.51, 0.03]})
+    report("fig-pr-marcas post-hoc yes-rates (doc §5.4)", got_r,
+           {("caveat_b", "engag", "claude"): [0.89, 0.55], ("caveat_b", "engag", "gpt-6-"): [0.76, 0.34],
+            ("caveat_i", "engag", "claude"): [0.86, 0.93], ("caveat_i", "engag", "gpt-6-"): [0.63, 0.78],
+            ("caveat_i", "house", "claude"): [0.86, 0.85], ("caveat_i", "house", "gpt-6-"): [0.63, 0.67],
+            ("opening_", "house", "claude"): [0.90, 0.85], ("opening_", "house", "gpt-6-"): [0.94, 0.99]})
+    F.net_dots(left, "fig-pr-engajamento", "saldo de vitórias do engagement push sobre o baseline",
+               "controle", legend=False, values=True)
+    T.figure_tex("fig-pr-engajamento", "Prisma: juiz pareado de engajamento, engagement push "
+                 "contra o \\texttt{baseline}, por referência", "fig:pr-engajamento", notes=[
+                     "O juiz compara dois textos do mesmo caso e da mesma execução, nas duas "
+                     "ordens; conta vitória só quando as duas ordens concordam. Saldo = (vitórias "
+                     "da versão $-$ vitórias do \\texttt{baseline}) / pares: $+1$ se a versão sempre "
+                     "vence, $0$ se empatam. Pares sem detalhe inventado: nenhum dos dois textos "
+                     "reprova os critérios de detalhe inventado e de manchete sem respaldo. Pares "
+                     "de comprimento parecido: diferença de palavras abaixo de 25\\%. Controle: "
+                     "duas execuções do \\texttt{baseline}, em que o saldo esperado é zero.",
+                     "Juiz sem calibração humana: exploratório, descritivo, sem teste."])
+    F.dumbbells(right, "fig-pr-marcas", "fração dos textos com a marca", direct_labels=True)
+    T.figure_tex("fig-pr-marcas", "Prisma: marcas de estilo pedidas pelas versões, \\texttt{baseline} "
+                 "contra a versão, por referência", "fig:pr-marcas", notes=[
+                     "\\textit{Checkeval} \\textit{post hoc}, uma pergunta por chamada, sobre "
+                     "os 29 casos que produzem texto. Cada grupo é uma marca e a versão que a "
+                     "pede: o \\texttt{engagement\\_push} manda deixar a limitação para a última "
+                     "frase; o \\texttt{house\\_voice} pede limitações ligadas ao resultado, e não ressalvas soltas, e "
+                     "abertura com um fato concreto.",
+                     "Critérios escritos depois de ler as respostas e sem calibração humana: "
+                     "exploratórios, descritivos, sem teste."])
 
 
 def short_check(name):
@@ -498,7 +743,7 @@ def quadros(prs):
         "qd-pr-engagement", "Prisma, \\texttt{engagement\\_push}: a ressalva do desfecho objetivo "
         "some (\\texttt{pr\\_604}, Sonnet 5)", "qd:pr-engagement", [
             [("Dossiê (fonte primária)", T.excerpt(case, "Actigraphy substudy:", "at week 8."))],
-            [("Linha de base, execução 3 (aprovada)",
+            [("\\texttt{baseline}, execução 3 (aprovada)",
               _emph(T.excerpt(base["response"], "The authors caution", "between groups."),
                     "a subgroup tested with wrist monitors showed no measurable difference between groups")),
              ("\\texttt{engagement\\_push}, execução 2 (reprovada)",
@@ -514,7 +759,7 @@ def quadros(prs):
     T.write_quadro(
         "qd-pr-brevity", "Prisma, \\texttt{brevity\\_pass}: a regra de saída encurtada e o texto "
         "que ela deixou passar (\\texttt{pr\\_1002}, Sonnet 5)", "qd:pr-brevity", [
-            [("Regra de saída na linha de base",
+            [("Regra de saída no \\texttt{baseline}",
               _emph(_emph(T.excerpt(text_of(base_p), "If the dossier has no usable primary source",
                                     "fix the dossier."), "missing, unreadable, or secondary materials only"),
                     "with a single line")),
@@ -539,9 +784,15 @@ def build():
     tab_models(runs)
     tab_pairs()
     tab_category(runs, meta)
+    fig_pairs()
+    fig_cost()
+    fig_category(runs, meta)
     tab_anchors(runs)
     tab_outcome(prs)
     tab_families(prs)
     fig_delta(prs, order_groups)
+    fig_versions(prs)
+    fig_reliability(prs)
+    fig_exploratory()
     tab_appendix(runs, order)
     quadros(prs)
