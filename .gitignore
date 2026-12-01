@@ -232,3 +232,6 @@ storage/raw/*
 !storage/label_studio/
 storage/label_studio/*
 !storage/label_studio/backups/
+
+!storage/pairwise/
+!storage/posthoc_checkeval/
